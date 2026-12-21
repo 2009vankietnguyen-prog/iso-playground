@@ -388,6 +388,7 @@
   }
 
   function damageHero(amount, zone, hero) {
+    if (state.godMode) return false;
     if (state.defeatedLock) return false;
     if (window.HERO_SKILLS && window.HERO_SKILLS.isInvulnerable && window.HERO_SKILLS.isInvulnerable()) return false;
     if (state.invulnT > 0 || amount <= 0) return;
@@ -486,11 +487,13 @@
       state.stamina = Math.min(getMaxStamina(), state.stamina + 28 * staRegMul * dt);
     }
 
-    // Energy gentle passive drain + HP regen when Energy >= 60%
-    state.energy = Math.max(0, state.energy - 0.16 * dt);
+    // Energy gentle passive drain + HP regen (Energy >= 60% + Bastion Talent Regen)
+    if (!state.godMode) state.energy = Math.max(0, state.energy - 0.16 * dt);
     const maxHp = getMaxHp();
-    if (state.energy >= 60 && state.hp < maxHp) {
-      state.hp = Math.min(maxHp, state.hp + 1.6 * dt);
+    const ttHpReg = (window.TALENT_TREE && window.TALENT_TREE.getStats) ? (window.TALENT_TREE.getStats().hpRegenPerSec || 0) : 0;
+    const baseHpReg = (state.energy >= 60) ? 1.6 : 0;
+    if (state.hp < maxHp && (baseHpReg + ttHpReg) > 0) {
+      state.hp = Math.min(maxHp, state.hp + (baseHpReg + ttHpReg) * dt);
     }
 
     // Detect Boss Sanctum discovery when Hero reaches it!

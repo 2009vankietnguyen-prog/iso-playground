@@ -324,9 +324,15 @@
       return true;
     }
 
-    // B) SWING ANIMATION SETUP (Weapon / Axe / Pickaxe / Bare Hand)
-    state.actionCd = 0.24;
-    state.swingDur = 0.24;
+    // B) SWING ANIMATION SETUP (Weapon / Axe / Pickaxe / Bare Hand — faster with higher-tier axes!)
+    const eqTool = (window.CRAFTING && window.CRAFTING.getEquippedTool) ? window.CRAFTING.getEquippedTool(inv) : null;
+    const ttGather = (window.TALENT_TREE && window.TALENT_TREE.getStats) ? (window.TALENT_TREE.getStats().gatherMul || 1.0) : 1.0;
+    const isGatherTool = item.kind === 'axe' || item.kind === 'pickaxe';
+    const swingCd = isGatherTool
+      ? Math.max(0.11, (0.24 * (eqTool && eqTool.cdMul ? eqTool.cdMul : 1.0)) / Math.sqrt(ttGather))
+      : 0.24;
+    state.actionCd = swingCd;
+    state.swingDur = swingCd;
     state.swingT = state.swingDur;
     state.swingDir = -state.swingDir;
     state.swingAimAng = state.aimScreenAng;

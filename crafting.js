@@ -695,10 +695,20 @@
   }
 
   function getEquippedTool(inv) {
-    if (inv && countItem(inv, 'stone_axe') > 0) return { id: 'stone_axe', label: 'Rìu đá', iconId: 'stone_axe', damage: 2 };
-    if (inv && countItem(inv, 'iron_axe') > 0)  return { id: 'iron_axe',  label: 'Rìu sắt', iconId: 'iron_axe',  damage: 2 };
-    if (inv && countItem(inv, 'wooden_axe') > 0) return { id: 'wooden_axe', label: 'Rìu gỗ', iconId: 'wooden_axe', damage: 1 };
-    return { id: 'hand', label: 'Tay không', iconId: null, damage: 1 };
+    const heldId = (window.HOTBAR_SYSTEM && window.HOTBAR_SYSTEM.getHeldItemId)
+      ? window.HOTBAR_SYSTEM.getHeldItemId() : null;
+    const AXE_SPECS = {
+      iron_axe:   { id: 'iron_axe',   label: 'Rìu sắt',   iconId: 'iron_axe',   damage: 3, bushDamage: 10, cdMul: 0.60 },
+      stone_axe:  { id: 'stone_axe',  label: 'Rìu đá',    iconId: 'stone_axe',  damage: 2, bushDamage: 5,  cdMul: 0.72 },
+      wooden_axe: { id: 'wooden_axe', label: 'Rìu gỗ',    iconId: 'wooden_axe', damage: 1, bushDamage: 3,  cdMul: 0.85 }
+    };
+    if (heldId && AXE_SPECS[heldId] && inv && countItem(inv, heldId) > 0) {
+      return AXE_SPECS[heldId];
+    }
+    if (inv && countItem(inv, 'iron_axe') > 0)   return AXE_SPECS.iron_axe;
+    if (inv && countItem(inv, 'stone_axe') > 0)  return AXE_SPECS.stone_axe;
+    if (inv && countItem(inv, 'wooden_axe') > 0) return AXE_SPECS.wooden_axe;
+    return { id: 'hand', label: 'Tay không', iconId: null, damage: 1, bushDamage: 1, cdMul: 1.0 };
   }
 
   function loadProgress(inv) {
@@ -799,7 +809,7 @@
         isBush: true,
         noShadow: true,
         chopped: false,
-        hp: 2, maxHp: 2,
+        hp: 10, maxHp: 10,
         shakeT: 0, regrowT: 0,
         regrowDuration: 75,
         actionLabel: 'Phá bụi cây',

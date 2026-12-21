@@ -400,7 +400,7 @@
 <link rel="stylesheet" href="hero_skills_ui.css?v=6" />
 <link rel="stylesheet" href="rpg_ui_overhaul.css?v=11" />
 <link rel="stylesheet" href="codex_index.css?v=12" />
-<link rel="stylesheet" href="talent_tree.css?v=13" />
+<link rel="stylesheet" href="talent_tree.css?v=16" />
 </head>
 <body>
 
@@ -559,7 +559,7 @@
 <script src="world_rings_gen.js?v=13"></script>
 <script src="meadow_town_layout.js?v=13"></script>
 <script src="biome_layouts.js?v=11"></script>
-<script src="world_borders.js?v=11"></script>
+<script src="world_borders.js?v=16"></script>
 <script src="biome_mechanics.js?v=3"></script>
 <script src="rpg_systems.js?v=13"></script>
 <script src="audio_sfx.js?v=6"></script>
@@ -567,20 +567,20 @@
 <script src="save_manager.js?v=11"></script>
 <script src="i18n.js?v=3"></script>
 <script src="dialogue_system.js?v=11"></script>
-<script src="level_system.js?v=13"></script>
-<script src="survival_rebuild.js?v=13"></script>
-<script src="boss_system.js?v=13"></script>
+<script src="level_system.js?v=16"></script>
+<script src="survival_rebuild.js?v=16"></script>
+<script src="boss_system.js?v=16"></script>
 <script src="world_life.js?v=5"></script>
-<script src="adventure_world.js?v=13"></script>
+<script src="adventure_world.js?v=16"></script>
 <script src="quest_system.js?v=2"></script>
 <script src="relics_system.js"></script>
 <script src="keybinds.js?v=6"></script>
 <script src="hotbar_system.js?v=10"></script>
 <script src="inventory_relics_ui.js?v=11"></script>
-<script src="tree_guard.js"></script>
+<script src="tree_guard.js?v=16"></script>
 <script src="minimap_radar.js?v=4"></script>
 <script src="fullmap_system.js?v=6"></script>
-<script src="dev_tools.js?v=10"></script>
+<script src="dev_tools.js?v=16"></script>
 <script src="training_dummy.js?v=12"></script>
 <script src="hero_skills_system.js?v=13"></script>
 <script src="title_screen.js"></script>
@@ -597,13 +597,13 @@
 <script src="house_interiors_data.js?v=3"></script>
 <script src="interiors.js?v=13"></script>
 <script src="castle_interiors.js?v=3"></script>
-<script src="crafting.js?v=13"></script>
-<script src="held_item_action.js?v=10"></script>
+<script src="crafting.js?v=16"></script>
+<script src="held_item_action.js?v=16"></script>
 <script src="compass_nav.js?v=10"></script>
 <script src="tutorial_system.js?v=10"></script>
 <script src="vfx_combat_juice.js?v=12"></script>
 <script src="codex_index.js?v=12"></script>
-<script src="talent_tree.js?v=13"></script>
+<script src="talent_tree.js?v=16"></script>
 <script>
 (() => {
   'use strict';
@@ -2647,7 +2647,7 @@
           ox: 14, oy: 17,
           stump: (regionKey === 'FOUNDRY' && SPRITES.stumpFoundry) ? SPRITES.stumpFoundry : SPRITES.stumpWood,
           stOx: 15, stOy: 18,
-          hp: 2, resourceId: 'oak_wood', dropQty: 1,
+          hp: 10, resourceId: 'oak_wood', dropQty: 1,
           rareId: 'forest_berry', rareChance: 0.45,
           chipCol: '#48b842', leafCol: '#8ef066', label: 'Clear'
         }
@@ -3811,10 +3811,14 @@
       window.TREE_GUARD.normalizeNode(prop, rk, SPRITES, ITEM_DEFS);
     }
 
+    const eqTool = (window.CRAFTING && window.CRAFTING.getEquippedTool)
+      ? window.CRAFTING.getEquippedTool(inventory)
+      : { id: 'hand', damage: 1, bushDamage: 1, cdMul: 1.0 };
+
     hero.facingLeft = (prop.gx - prop.gy) < (hero.gx - hero.gy);
-    hero.chopAnimT = 0.28;
-    hero.chopCooldown = 0.26;
-    prop.shakeT = 0.26;
+    hero.chopAnimT = Math.max(0.14, 0.26 * (eqTool.cdMul || 1.0));
+    hero.chopCooldown = Math.max(0.11, 0.25 * (eqTool.cdMul || 1.0));
+    prop.shakeT = 0.24;
 
     const pw = gridToWorld(prop.gx, prop.gy);
     // Gate large trees when player has no axe yet!
@@ -3825,7 +3829,7 @@
       return;
     }
 
-    const dmg = (!prop.isBush && window.CRAFTING) ? window.CRAFTING.getEquippedTool(inventory).damage : 1;
+    const dmg = prop.isBush ? (eqTool.bushDamage || 1) : (eqTool.damage || 1);
     prop.hp = (Number.isFinite(prop.hp) ? prop.hp : 3) - dmg;
     if (window.SURVIVAL_REBUILD) window.SURVIVAL_REBUILD.consumeChopCost();
     if (prop.hp <= 0 && window.RELICS_SYSTEM) {
@@ -7096,6 +7100,7 @@
         cam.x = cam.targetX = p.wx;
         cam.y = cam.targetY = gy;
       },
+      getInventory: () => inventory,
       showToast,
       addItem: (id, qty) => addItemToInventory(id, qty),
       enterBiome: (rk) => enterZone(rk, { force: true }),

@@ -390,7 +390,8 @@
     if (b) {
       const dist = Math.hypot(b.gx - hero.gx, b.gy - hero.gy);
       if (dist <= reach) {
-        damageBoss(dmg, crit, zone);
+        const bossMul = (tt && tt.bossDmgMul) ? tt.bossDmgMul : 1.0;
+        damageBoss(Math.round(dmg * bossMul), crit, zone);
         anyHit = true;
       }
     }
@@ -411,6 +412,10 @@
     }
     if (anyHit) {
       if (window.TALENT_TREE && window.TALENT_TREE.onBasicHit) window.TALENT_TREE.onBasicHit();
+      if (tt && tt.manaOnHit > 0 && window.HERO_SKILLS && window.HERO_SKILLS.state) {
+        const mxMp = window.HERO_SKILLS.getMaxMana ? window.HERO_SKILLS.getMaxMana() : 100;
+        window.HERO_SKILLS.state.mana = Math.min(mxMp, (window.HERO_SKILLS.state.mana || 0) + tt.manaOnHit);
+      }
       if (window.SURVIVAL_REBUILD && window.SURVIVAL_REBUILD.state) {
         const mxHp = window.SURVIVAL_REBUILD.getMaxHp();
         if (wp && wp.lifesteal) {

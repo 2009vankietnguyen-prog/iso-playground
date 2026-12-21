@@ -26,6 +26,7 @@
 
   const state = {
     open: false,
+    activeTab: 'hero',
     clickTpEnabled: false,
     isOverviewZoom: false,
     savedNormalZoom: 1.05,
@@ -361,39 +362,132 @@
   }
 
   // =========================================================================
-  // 5. [F4] DEV TELEPORT & ZOOM PANEL (BILINGUAL VI/EN)
+  // 5. [F4] DEV CONSOLE v16 — CLEAN 4-TAB OBSIDIAN/BRASS UI
   // =========================================================================
+  const ALL_WEAPON_IDS = [
+    'wooden_sword', 'stone_sword', 'iron_sword',
+    'emerald_glaive', 'verdant_reaper',
+    'solar_blade', 'eclipse_scimitar',
+    'crystal_sword', 'frost_battleaxe',
+    'magma_hammer', 'supernova_cleaver',
+    'neon_katana', 'singularity_edge'
+  ];
+  const ALL_TOOL_IDS = ['wooden_axe', 'stone_axe', 'iron_axe', 'torch', 'brass_lantern'];
+  const ALL_ARMOR_IDS = ['iron_helmet', 'iron_armor', 'iron_leggings', 'swift_boots', 'crystal_shield', 'boss_crown'];
+  const ALL_MAT_IDS = [
+    'stick', 'fiber', 'stone', 'oak_wood', 'woods_log', 'palm_wood',
+    'frost_pine', 'charred_wood', 'holo_timber', 'iron_ore',
+    'glow_shroom', 'resin', 'desert_amber', 'ice_shard', 'neon_core',
+    'starlight_dust', 'ancient_relic', 'upgrade_stone'
+  ];
+
+  function ensureBagCap32() {
+    if (window.RPG_SYSTEMS && window.RPG_SYSTEMS.state && window.RPG_SYSTEMS.state.shopItems) {
+      window.RPG_SYSTEMS.state.shopItems.bag_expand = true;
+      if (window.RPG_SYSTEMS.save) window.RPG_SYSTEMS.save();
+    }
+  }
+
   function ensurePanel() {
     if (panelEl) return panelEl;
     const style = document.createElement('style');
     style.textContent = `
       #dev-tools-panel {
-        position: fixed; top: 58px; right: 14px; width: 312px; max-height: calc(100vh - 135px);
-        overflow-y: auto; z-index: 9500; display: none;
-        background: rgba(18, 15, 29, 0.95); border: 2px solid #d6a25e;
-        box-shadow: 0 0 0 2px #0d0a16, 0 10px 28px rgba(0,0,0,0.75);
-        border-radius: 6px; padding: 10px 12px; color: #f5ebd4;
-        font: 700 11px/1.4 Consolas, monospace;
+        position: fixed; top: 54px; right: 14px; width: 392px; max-width: calc(100vw - 24px);
+        max-height: calc(100vh - 118px); display: none; flex-direction: column;
+        z-index: 9500; overflow: hidden;
+        background: linear-gradient(180deg, rgba(22, 19, 34, 0.97) 0%, rgba(13, 11, 22, 0.98) 100%);
+        border: 2px solid #d6a25e;
+        box-shadow: 0 0 0 2px #090710, 0 18px 42px rgba(0, 0, 0, 0.82);
+        border-radius: 10px; color: #f5ebd4;
+        font-family: 'Segoe UI', system-ui, Consolas, monospace;
       }
-      #dev-tools-panel.open { display: block; }
-      .dt-head { display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid #493b5c; padding-bottom:6px; margin-bottom:8px; }
-      .dt-title { color:#ffd166; font-size:12px; font-weight:900; letter-spacing:0.4px; }
-      .dt-close { background:#2a223d; border:1px solid #6b5a85; color:#f5ebd4; cursor:pointer; padding:2px 7px; border-radius:3px; font-weight:900; }
-      .dt-sec { color:#9c8db5; font-size:10px; text-transform:uppercase; margin:8px 0 4px; letter-spacing:0.5px; }
-      .dt-grid { display:grid; grid-template-columns:1fr 1fr; gap:5px; }
-      .dt-grid3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:4px; }
+      #dev-tools-panel.open { display: flex; }
+
+      .dt-head {
+        display: flex; align-items: center; justify-content: space-between;
+        padding: 10px 13px;
+        background: linear-gradient(180deg, rgba(46, 36, 26, 0.92), rgba(24, 20, 36, 0.96));
+        border-bottom: 1px solid rgba(214, 162, 94, 0.42);
+      }
+      .dt-title { color: #ffe08a; font-size: 13px; font-weight: 800; letter-spacing: 0.5px; display: flex; align-items: center; gap: 6px; }
+      .dt-ver { font-size: 9.5px; padding: 1px 6px; border-radius: 999px; background: rgba(94, 242, 255, 0.14); border: 1px solid rgba(94, 242, 255, 0.45); color: #8af6ff; }
+      .dt-close {
+        background: #2b223b; border: 1px solid rgba(255, 115, 130, 0.5); color: #ffb8c0;
+        cursor: pointer; padding: 3px 9px; border-radius: 6px; font-size: 12px; font-weight: 800;
+      }
+      .dt-close:hover { background: #4a2330; color: #fff; }
+
+      .dt-status-bar {
+        display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;
+        padding: 7px 11px; background: rgba(9, 8, 16, 0.72);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+        font-size: 10.5px; font-family: Consolas, monospace;
+      }
+      .dt-stat-pill {
+        background: rgba(30, 26, 48, 0.75); border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 5px; padding: 3px 5px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
+      .dt-stat-pill span { color: #8c96b8; font-size: 9px; display: block; line-height: 1.1; }
+      .dt-stat-pill b { color: #67f3ff; font-size: 11px; }
+
+      .dt-tabs {
+        display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;
+        padding: 7px 10px; background: rgba(16, 14, 28, 0.9);
+        border-bottom: 1px solid rgba(214, 162, 94, 0.25);
+      }
+      .dt-tab {
+        background: #1d1930; border: 1px solid rgba(130, 120, 165, 0.35);
+        color: #b7c0dc; padding: 6px 4px; border-radius: 6px; cursor: pointer;
+        font-size: 11px; font-weight: 700; text-align: center; transition: all 0.12s;
+      }
+      .dt-tab:hover { border-color: #d6a25e; color: #fff; }
+      .dt-tab.active {
+        background: linear-gradient(180deg, #4b3820, #2c2012);
+        border-color: #ffd478; color: #ffe8a6;
+        box-shadow: 0 0 10px rgba(255, 208, 102, 0.22);
+      }
+
+      .dt-body {
+        padding: 10px 12px 12px; overflow-y: auto; flex: 1; min-height: 0;
+      }
+      .dt-card {
+        background: rgba(25, 22, 40, 0.72); border: 1px solid rgba(214, 162, 94, 0.22);
+        border-radius: 8px; padding: 8px 9px; margin-bottom: 9px;
+      }
+      .dt-card:last-child { margin-bottom: 0; }
+      .dt-sec {
+        color: #e6ba73; font-size: 10.5px; font-weight: 800; text-transform: uppercase;
+        letter-spacing: 0.6px; margin: 0 0 6px; display: flex; justify-content: space-between; align-items: center;
+      }
+      .dt-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+      .dt-grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5px; }
+      .dt-grid4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 5px; }
+
       .dt-btn {
-        background:#261f38; border:1px solid #594a75; color:#f3ead8; padding:5px 6px;
-        border-radius:4px; cursor:pointer; font:700 10.5px Consolas,monospace; text-align:left;
-        white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+        background: linear-gradient(180deg, #2a2440, #1e1930);
+        border: 1px solid #4e4470; color: #f3ead8;
+        padding: 7px 8px; border-radius: 6px; cursor: pointer;
+        font-size: 11.5px; font-weight: 700; text-align: left;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        transition: transform 0.1s, border-color 0.12s, background 0.12s;
       }
-      .dt-btn:hover { background:#382d52; border-color:#ffd166; color:#fff; }
-      .dt-btn.on { background:#3a2b18; border-color:#ffd166; color:#ffe6a3; }
-      .dt-btn.boss { background:#3a1924; border-color:#ff5d7a; color:#ffd4dc; }
-      .dt-btn.ws { background:#152c3b; border-color:#38f8ff; color:#c8fbff; }
-      .dt-coord { display:flex; gap:5px; align-items:center; margin-top:4px; }
-      .dt-inp { width:68px; background:#120f1e; border:1px solid #594a75; color:#5ef2ff; padding:4px 6px; border-radius:3px; font:700 11px Consolas,monospace; }
-      .dt-hint { font-size:9.5px; color:#9e92b5; margin-top:6px; line-height:1.35; }
+      .dt-btn:hover { background: #393059; border-color: #ffd166; color: #fff; transform: translateY(-1px); }
+      .dt-btn:active { transform: translateY(0); }
+      .dt-btn.center { text-align: center; }
+      .dt-btn.span2 { grid-column: span 2; }
+      .dt-btn.gold { background: linear-gradient(180deg, #5e4219, #3c2910); border-color: #f3c46b; color: #fff2c4; }
+      .dt-btn.on { background: linear-gradient(180deg, #244b38, #163024); border-color: #52e89c; color: #d6ffea; }
+      .dt-btn.boss { background: linear-gradient(180deg, #4f1d2c, #31121c); border-color: #ff5d7a; color: #ffd9e0; }
+      .dt-btn.ws { background: linear-gradient(180deg, #17364a, #0f2433); border-color: #46e8ff; color: #d1fbff; }
+      .dt-btn.dim { opacity: 0.62; }
+
+      .dt-coord { display: flex; gap: 6px; align-items: center; }
+      .dt-inp {
+        width: 78px; background: #100d1c; border: 1px solid #594a75; color: #5ef2ff;
+        padding: 6px 8px; border-radius: 6px; font: 700 12px Consolas, monospace;
+      }
+      .dt-hint { font-size: 10.5px; color: #9ea8c9; line-height: 1.45; margin-top: 6px; }
     `;
     document.head.appendChild(style);
 
@@ -418,117 +512,363 @@
     const lmEnt = zone && zone.enterables && zone.enterables.find((e) => e.poiType === 'landmark');
     const wsList = (zone && zone.fixedWaystones) || (window.ADVENTURE_WORLD && window.ADVENTURE_WORLD.getWaystones && window.ADVENTURE_WORLD.getWaystones(rk)) || [];
 
-    const curZ = cam ? cam.zoom.toFixed(3) : '1.05';
-    const heroCoord = hero ? `(${Math.round(hero.gx)}, ${Math.round(hero.gy)})` : '(0,0)';
+    const curZ = cam ? cam.zoom.toFixed(2) : '1.05';
+    const heroCoord = hero ? `${Math.round(hero.gx)},${Math.round(hero.gy)}` : '0,0';
+    const curLv = (window.LEVEL_SYSTEM && window.LEVEL_SYSTEM.state) ? window.LEVEL_SYSTEM.state.level : 1;
+    const curTime = (window.ATMOSPHERE && window.ATMOSPHERE.getTimeString) ? window.ATMOSPHERE.getTimeString() : '12:00';
+    const mobCnt = (zone && window.ADVENTURE_WORLD && window.ADVENTURE_WORLD.getZoneData)
+      ? ((window.ADVENTURE_WORLD.getZoneData(zone) || {}).monsters || []).length
+      : 0;
 
     const devKey = (window.KEYBINDS && window.KEYBINDS.getLabel) ? window.KEYBINDS.getLabel('devPanel') : 'F4';
     const zKey = (window.KEYBINDS && window.KEYBINDS.getLabel) ? window.KEYBINDS.getLabel('zoomFullMap') : '0';
+    const godOn = !!(window.SURVIVAL_REBUILD && window.SURVIVAL_REBUILD.state && window.SURVIVAL_REBUILD.state.godMode);
+    const freezeOn = !!(window.ADVENTURE_WORLD && window.ADVENTURE_WORLD.state && window.ADVENTURE_WORLD.state.freezeMobs);
+    const unlockSk = !!(window.HERO_SKILLS && window.HERO_SKILLS.state && window.HERO_SKILLS.state.devUnlockAll);
+    const noCd = !!(window.HERO_SKILLS && window.HERO_SKILLS.state && window.HERO_SKILLS.state.noCdInfMana);
+    const tutOn = !!(window.TUTORIAL_SYSTEM && window.TUTORIAL_SYSTEM.isActive && window.TUTORIAL_SYSTEM.isActive());
+    const timePaused = !!(window.ATMOSPHERE && window.ATMOSPHERE.worldTime && window.ATMOSPHERE.worldTime.paused);
+
+    let tabBody = '';
+    if (state.activeTab === 'hero') {
+      tabBody = `
+        <div class="dt-card">
+          <div class="dt-sec"><span>🗡 Vũ Khí, Trang Bị & Nguyên Liệu</span></div>
+          <div class="dt-grid">
+            <button class="dt-btn gold span2" id="dt-unlock-weapons">🗡 ${tr('Unlock Full Vũ Khí (13 Vũ Khí + 3 Rìu + Đèn)', 'Unlock ALL Weapons (13 Weapons + 3 Axes + Lantern)')}</button>
+            <button class="dt-btn on" id="dt-dev-give-gear">🛡 ${tr('Full Giáp, Khiên & Bình', 'Full Armor, Shield & Pots')}</button>
+            <button class="dt-btn ws" id="dt-give-mats">📦 ${tr('+50 Full Nguyên Liệu', '+50 All Materials')}</button>
+          </div>
+        </div>
+
+        <div class="dt-card">
+          <div class="dt-sec"><span>👑 Cấp Độ (Cap LV.500) & Thiên Phú</span><span>LV.${curLv}/500</span></div>
+          <div class="dt-grid">
+            <button class="dt-btn gold span2" id="dt-max-lv">👑 ${tr('MAX LEVEL (LV. 500) + Hồi Đầy', 'MAX LEVEL (LV. 500) + Full Heal')}</button>
+            <button class="dt-btn" id="dt-add-lv10">⬆ +10 LV</button>
+            <button class="dt-btn" id="dt-add-lv50">⬆ +50 LV</button>
+            <button class="dt-btn ws" id="dt-add-tp">🌳 ${tr('+50 Điểm Thiên Phú', '+50 Talent Points')}</button>
+            <button class="dt-btn" id="dt-reset-lv">↺ ${tr('Reset LV. 1', 'Reset LV. 1')}</button>
+          </div>
+        </div>
+
+        <div class="dt-card">
+          <div class="dt-sec"><span>⚡ Chiến Đấu & Bất Tử</span></div>
+          <div class="dt-grid">
+            <button class="dt-btn ${godOn ? 'on' : ''}" id="dt-god-mode">🛡 God Mode: <b>${godOn ? 'ON' : 'OFF'}</b></button>
+            <button class="dt-btn on" id="dt-full-heal">❤ ${tr('Hồi Đầy HP/MP/STA', 'Full HP/MP/STA')}</button>
+            <button class="dt-btn ${unlockSk ? 'on' : ''}" id="dt-dev-unlock-skills">🔓 ${tr('Full 15 Skill', 'All 15 Skills')}: <b>${unlockSk ? 'ON' : 'OFF'}</b></button>
+            <button class="dt-btn ${noCd ? 'on' : ''}" id="dt-dev-nocd-mana">⚡ ${tr('0s CD & ∞ MP', '0s CD & ∞ MP')}: <b>${noCd ? 'ON' : 'OFF'}</b></button>
+            <button class="dt-btn gold span2" id="dt-add-gold">🪙 ${tr('+100,000 Vàng (Test Shop / Rèn)', '+100,000 Gold (Shop / Forge)')}</button>
+          </div>
+        </div>
+      `;
+    } else if (state.activeTab === 'combat') {
+      tabBody = `
+        <div class="dt-card">
+          <div class="dt-sec"><span>👹 Quái Hoang Dã</span><span>${mobCnt} con</span></div>
+          <div class="dt-grid">
+            <button class="dt-btn boss" id="dt-dev-spawn-mobs">👹 ${tr('Spawn 8 Quái (+Elite)', 'Spawn 8 Mobs (+Elite)')}</button>
+            <button class="dt-btn ${freezeOn ? 'on' : ''}" id="dt-freeze-mobs">❄ ${tr('Đóng Băng Quái', 'Freeze Mobs')}: <b>${freezeOn ? 'ON' : 'OFF'}</b></button>
+            <button class="dt-btn" id="dt-clear-mobs">🧹 ${tr('Xóa Hết Quái Map', 'Clear All Mobs')}</button>
+            <button class="dt-btn ws" id="dt-reset-mobs">🔄 ${tr('Reset Phân Bố Quái', 'Respawn Zone Mobs')}</button>
+          </div>
+        </div>
+
+        <div class="dt-card">
+          <div class="dt-sec"><span>👑 Boss 2 Dạng & Bù Nhìn</span></div>
+          <div class="dt-grid">
+            <button class="dt-btn boss" id="dt-dev-respawn-boss">🔄 ${tr('Respawn Boss Dạng 1', 'Respawn Boss F1')}</button>
+            <button class="dt-btn boss" id="dt-dev-boss-p2">🔥 ${tr('Ép Phase 2 Ngay', 'Force Phase 2')}</button>
+            <button class="dt-btn ws span2" id="dt-dev-dummy">🎯 ${tr('TP Bù Nhìn Tập Luyện / Gọi 3 Dummy', 'TP Training Dummy / 3× Dummies')}</button>
+          </div>
+        </div>
+
+        <div class="dt-card">
+          <div class="dt-sec"><span>📖 Hướng Dẫn Tân Thủ (Tutorial)</span><span>${tutOn ? 'ĐANG BẬT' : 'ĐÃ TẮT'}</span></div>
+          <div class="dt-grid">
+            <button class="dt-btn ${!tutOn ? 'on' : 'gold'}" id="dt-skip-tut">✅ ${tr('Bỏ Qua Tutorial Ngay', 'Skip Tutorial Now')}</button>
+            <button class="dt-btn" id="dt-dev-replay-tut">📖 ${tr('Chạy Lại Tutorial', 'Replay Tutorial')}</button>
+          </div>
+          <div class="dt-hint">${tr('Khi Tutorial đang bật, xung quanh khu vực tân thủ tự động tắt sạch quái.', 'While Tutorial is active, monsters around the starter area are suppressed.')}</div>
+        </div>
+      `;
+    } else if (state.activeTab === 'map') {
+      tabBody = `
+        <div class="dt-card">
+          <div class="dt-sec"><span>📷 Camera & Bản Đồ</span></div>
+          <div class="dt-grid">
+            <button class="dt-btn ${cam && cam.userBaseZoom < OVERVIEW_ZOOM_THRESHOLD ? 'on' : ''}" id="dt-zoom-fit">🗺 [${zKey}] ${tr('Zoom Full Map', 'Full-Map Fit')}</button>
+            <button class="dt-btn" id="dt-zoom-norm">🔍 ${tr('Zoom Chuẩn 1.05×', 'Reset 1.05×')}</button>
+            <button class="dt-btn ${state.clickTpEnabled ? 'on' : ''} span2" id="dt-click-tp">⚡ ${tr('Click-TP Trên Map', 'Canvas Click-TP')}: <b>${state.clickTpEnabled ? 'ON' : 'OFF'}</b> (${tr('hoặc Alt+Click', 'or Alt+Click')})</button>
+            <button class="dt-btn ws" id="dt-clear-fog">☀ ${tr('Xóa Sương Mù 100%', 'Reveal 100% Map')}</button>
+            <button class="dt-btn ws" id="dt-light-ws">❖ ${tr('Thắp 4 Waystone', 'Light 4 Waystones')}</button>
+          </div>
+        </div>
+
+        <div class="dt-card">
+          <div class="dt-sec"><span>📍 Dịch Chuyển Nhanh</span></div>
+          <div class="dt-grid">
+            <button class="dt-btn" id="dt-tp-spawn">🚩 ${tr('Điểm Spawn', 'Spawn Point')}</button>
+            <button class="dt-btn" id="dt-tp-center">🏛 ${tr('Tòa Trung Tâm', 'Town Center')}</button>
+            <button class="dt-btn boss" id="dt-tp-boss">🏰 ${tr('Pháo Đài Boss', 'Boss Fortress')}</button>
+            <button class="dt-btn boss" id="dt-tp-hall">⚔ ${tr('Vào Khán Phòng Boss', 'Enter Boss Hall')}</button>
+          </div>
+          <div class="dt-grid" style="margin-top:6px;">
+            ${wsList.slice(0, 4).map((ws, i) => `
+              <button class="dt-btn ws" data-ws-idx="${i}" title="(${ws.gx},${ws.gy})">❖ ${lang() === 'en' ? (ws.en || ws.vi) : (ws.vi || ws.en)}</button>
+            `).join('')}
+          </div>
+          <div class="dt-grid4" style="margin-top:6px;">
+            <button class="dt-btn center" data-corner="26,26">↖ NW</button>
+            <button class="dt-btn center" data-corner="${N - 26},26">↗ NE</button>
+            <button class="dt-btn center" data-corner="26,${N - 26}">↙ SW</button>
+            <button class="dt-btn center" data-corner="${N - 26},${N - 26}">↘ SE</button>
+          </div>
+          <div class="dt-coord" style="margin-top:6px;">
+            <input class="dt-inp" id="dt-tx" type="number" value="${hero ? Math.round(hero.gx) : C}" min="18" max="${N - 18}" />
+            <input class="dt-inp" id="dt-ty" type="number" value="${hero ? Math.round(hero.gy) : C}" min="18" max="${N - 18}" />
+            <button class="dt-btn gold center" id="dt-tp-custom" style="flex:1;">⚡ TP</button>
+          </div>
+        </div>
+
+        <div class="dt-card">
+          <div class="dt-sec"><span>🏝 Chuyển Nhanh Biome</span></div>
+          <div class="dt-grid3">
+            ${BIOME_LIST.map((b) => {
+              const locked = !!(window.WORLD_HUB && window.WORLD_HUB.isLockedRegion && window.WORLD_HUB.isLockedRegion(b.key));
+              return `<button class="dt-btn center ${b.key === rk ? 'gold' : (locked ? 'dim' : '')}" data-biome="${b.key}">${locked ? '🔒 ' : ''}${lang() === 'en' ? b.en.split(' ')[0] : b.vi}</button>`;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    } else {
+      tabBody = `
+        <div class="dt-card">
+          <div class="dt-sec"><span>🌤 Điều Khiển Thời Gian (Test Quái Đêm)</span><span>${curTime}</span></div>
+          <div class="dt-grid">
+            <button class="dt-btn" id="dt-time-dawn">🌅 ${tr('Sáng (07:00)', 'Morning (07:00)')}</button>
+            <button class="dt-btn gold" id="dt-time-noon">☀ ${tr('Trưa (12:00)', 'Noon (12:00)')}</button>
+            <button class="dt-btn" id="dt-time-dusk">🌇 ${tr('Hoàng Hôn (18:00)', 'Dusk (18:00)')}</button>
+            <button class="dt-btn boss" id="dt-time-night">🌙 ${tr('Đêm (22:00)', 'Night (22:00)')}</button>
+            <button class="dt-btn ${timePaused ? 'on' : ''} span2" id="dt-time-pause">⏸ ${tr('Tạm Dừng Thời Gian', 'Pause Day/Night')}: <b>${timePaused ? 'ON' : 'OFF'}</b></button>
+          </div>
+          <div class="dt-hint">${tr('Bấm Đêm (22:00) để test ngay quái yếu (Slime...) xuất hiện quanh viền vòng tròn trung tâm!', 'Click Night (22:00) to immediately test weak nocturnal rim mobs around Town Ring!')}</div>
+        </div>
+
+        <div class="dt-card">
+          <div class="dt-sec"><span>🧰 Mở Nhanh Giao Diện</span></div>
+          <div class="dt-grid">
+            <button class="dt-btn ws" id="dt-dev-open-craft">⚒ ${tr('Bàn Chế Tạo', 'Crafting Bench')}</button>
+            <button class="dt-btn gold" id="dt-open-talent">🌳 ${tr('Cây Thiên Phú [U]', 'Talent Tree [U]')}</button>
+            <button class="dt-btn" id="dt-open-codex">📖 ${tr('Bách Khoa [B]', 'Codex [B]')}</button>
+            <button class="dt-btn" id="dt-open-quest">📜 ${tr('Nhiệm Vụ [L]', 'Quests [L]')}</button>
+          </div>
+        </div>
+      `;
+    }
 
     el.innerHTML = `
       <div class="dt-head">
-        <span class="dt-title">🛠 ${tr(`DEV TELEPORT & ZOOM [${devKey}]`, `DEV TELEPORT & ZOOM [${devKey}]`)}</span>
+        <span class="dt-title">🛠 DEV CONSOLE [${devKey}] <span class="dt-ver">v16</span></span>
         <button class="dt-close" id="dt-close-btn">✕</button>
       </div>
-      <div style="font-size:10px;color:#5ef2ff;margin-bottom:6px;">
-        Biome: <b>${rk}</b> • Pos: <b id="dt-pos-val">${heroCoord}</b> • Zoom: <b id="dt-zoom-val">${curZ}×</b>
+      <div class="dt-status-bar">
+        <div class="dt-stat-pill"><span>BIOME</span><b>${rk}</b></div>
+        <div class="dt-stat-pill"><span>HERO</span><b>LV.${curLv}</b></div>
+        <div class="dt-stat-pill"><span>POS</span><b id="dt-pos-val">${heroCoord}</b></div>
+        <div class="dt-stat-pill"><span>ZOOM</span><b id="dt-zoom-val">${curZ}×</b></div>
       </div>
-
-      <div class="dt-sec">${tr('Camera & Click-TP', 'Camera & Click-TP')}</div>
-      <div class="dt-grid">
-        <button class="dt-btn ${cam && cam.userBaseZoom < OVERVIEW_ZOOM_THRESHOLD ? 'on' : ''}" id="dt-zoom-fit">🗺 ${tr(`[${zKey}] Zoom Full Map`, `[${zKey}] Full-Map Fit`)}</button>
-        <button class="dt-btn" id="dt-zoom-norm">🔍 ${tr('Zoom Chuẩn 1.05×', 'Reset 1.05×')}</button>
-        <button class="dt-btn ${state.clickTpEnabled ? 'on' : ''}" id="dt-click-tp" style="grid-column:span 2;">
-          ⚡ ${tr('Click-TP Trên Map', 'Canvas Click-TP')}: <b>${state.clickTpEnabled ? 'ON' : 'OFF'}</b> (${tr('hoặc Alt+Click', 'or Alt+Click')})
-        </button>
+      <div class="dt-tabs">
+        <button class="dt-tab ${state.activeTab === 'hero' ? 'active' : ''}" data-dt-tab="hero">⚔ Hero</button>
+        <button class="dt-tab ${state.activeTab === 'combat' ? 'active' : ''}" data-dt-tab="combat">👹 Quái</button>
+        <button class="dt-tab ${state.activeTab === 'map' ? 'active' : ''}" data-dt-tab="map">🗺 Map</button>
+        <button class="dt-tab ${state.activeTab === 'world' ? 'active' : ''}" data-dt-tab="world">🌤 Giờ</button>
       </div>
-
-      <div class="dt-sec">${tr('⚡ Kỹ Năng, Boss 2 Dạng (Vài Tỉ HP)', '⚡ Skills & 2-Form Billion-HP Boss')}</div>
-      <div class="dt-grid">
-        <button class="dt-btn ${window.HERO_SKILLS && window.HERO_SKILLS.state.devUnlockAll ? 'on' : ''}" id="dt-dev-unlock-skills" style="grid-column:span 2;">
-          🔓 DEV_UNLOCK_ALL (10 Skill): <b>${window.HERO_SKILLS && window.HERO_SKILLS.state.devUnlockAll ? 'ON' : 'OFF'}</b>
-        </button>
-        <button class="dt-btn ${window.HERO_SKILLS && window.HERO_SKILLS.state.noCdInfMana ? 'on' : ''}" id="dt-dev-nocd-mana">
-          ⚡ ${tr('0s CD & ∞ Mana', '0s CD & ∞ MP')}: <b>${window.HERO_SKILLS && window.HERO_SKILLS.state.noCdInfMana ? 'ON' : 'OFF'}</b>
-        </button>
-        <button class="dt-btn ws" id="dt-dev-dummy">
-          🎯 ${tr('TP Bù Nhìn / 3 Dummy', 'TP Dummy / 3×')}
-        </button>
-        <button class="dt-btn boss" id="dt-dev-respawn-boss">
-          🔄 ${tr('Respawn Boss (8K→25Qa)', 'Respawn Boss (8K→25Qa)')}
-        </button>
-        <button class="dt-btn boss" id="dt-dev-boss-p2">
-          🔥 ${tr('Biến Hình Phase 2 Ngay', 'Trigger Phase 2 Now')}
-        </button>
-        <button class="dt-btn boss" id="dt-dev-spawn-mobs">
-          👹 ${tr('Spawn 8 Quái + Elite', 'Spawn 8 Mobs + Elite')}
-        </button>
-        <button class="dt-btn on" id="dt-dev-give-gear">
-          🛡 ${tr('Full Giáp + 6 Vũ Khí', 'Armor + T1–T6 Weapons')}
-        </button>
-        <button class="dt-btn ws" id="dt-dev-open-craft">
-          ⚒ ${tr('Mở Bàn Chế Tạo', 'Open Crafting Bench')}
-        </button>
-        <button class="dt-btn" id="dt-dev-replay-tut">
-          📖 ${tr('Chạy Lại Tutorial', 'Replay Tutorial')}
-        </button>
-      </div>
-
-      <div class="dt-sec">${tr('Điểm Nhanh Biome Hiện Tại', 'Quick Landmarks')}</div>
-      <div class="dt-grid">
-        <button class="dt-btn" id="dt-tp-spawn">🚩 ${tr('Điểm Spawn', 'Spawn Point')}</button>
-        <button class="dt-btn" id="dt-tp-center">🏛 ${tr('Tòa Trung Tâm', 'Town Center')}</button>
-        <button class="dt-btn boss" id="dt-tp-boss">🏰 ${tr('Pháo Đài Boss', 'Boss Fortress')}</button>
-        <button class="dt-btn boss" id="dt-tp-hall">⚔ ${tr('Vào Khán Phòng Boss', 'Enter Boss Hall')}</button>
-      </div>
-
-      <div class="dt-sec">${tr('4 Cột Waystone', '4 Waystones')}</div>
-      <div class="dt-grid">
-        ${wsList.slice(0, 4).map((ws, i) => `
-          <button class="dt-btn ws" data-ws-idx="${i}" title="(${ws.gx},${ws.gy})">❖ ${lang() === 'en' ? (ws.en || ws.vi) : (ws.vi || ws.en)}</button>
-        `).join('')}
-      </div>
-
-      <div class="dt-sec">${tr('4 Góc Biên Giới (640×640)', '4 Border Corners')}</div>
-      <div class="dt-grid">
-        <button class="dt-btn" data-corner="26,26">↖ NW (26,26)</button>
-        <button class="dt-btn" data-corner="${N - 26},26">↗ NE (${N - 26},26)</button>
-        <button class="dt-btn" data-corner="26,${N - 26}">↙ SW (26,${N - 26})</button>
-        <button class="dt-btn" data-corner="${N - 26},${N - 26}">↘ SE (${N - 26},${N - 26})</button>
-      </div>
-
-      <div class="dt-sec">${tr('Tọa Độ Tự Do (tx, ty)', 'Custom Coordinates')}</div>
-      <div class="dt-coord">
-        <input class="dt-inp" id="dt-tx" type="number" value="${hero ? Math.round(hero.gx) : C}" min="18" max="${N - 18}" />
-        <input class="dt-inp" id="dt-ty" type="number" value="${hero ? Math.round(hero.gy) : C}" min="18" max="${N - 18}" />
-        <button class="dt-btn on" id="dt-tp-custom" style="flex:1;text-align:center;">⚡ TP</button>
-      </div>
-
-      <div class="dt-sec">${tr('Chuyển Nhanh 6 Biome', 'Switch Biome')}</div>
-      <div class="dt-grid3">
-        ${BIOME_LIST.map((b) => `
-          <button class="dt-btn ${b.key === rk ? 'on' : ''}" data-biome="${b.key}">${lang() === 'en' ? b.en.split(' ')[0] : b.vi}</button>
-        `).join('')}
-      </div>
-
-      <div class="dt-hint">
-        • ${tr('Lăn chuột: Zoom mượt 0.05× → 2.2×', 'Mouse Wheel: Smooth Zoom 0.05× → 2.2×')}<br/>
-        • ${tr('Full Map [Tab]: Shift+Click hoặc Click Đúp để Teleport', 'Full Map [Tab]: Shift+Click or Double-Click to Teleport')}
-      </div>
+      <div class="dt-body">${tabBody}</div>
     `;
 
     el.querySelector('#dt-close-btn').onclick = () => setOpen(false);
-    const btnUnlock = el.querySelector('#dt-dev-unlock-skills');
-    if (btnUnlock) btnUnlock.onclick = () => {
+    el.querySelectorAll('[data-dt-tab]').forEach((t) => {
+      t.onclick = () => {
+        state.activeTab = t.dataset.dtTab;
+        renderPanel();
+      };
+    });
+
+    const bind = (id, fn) => {
+      const b = el.querySelector(id);
+      if (b) b.onclick = fn;
+    };
+
+    // TAB 1: HERO & GEAR
+    bind('#dt-unlock-weapons', () => {
+      ensureBagCap32();
+      if (state.hooks.addItem) {
+        ALL_WEAPON_IDS.forEach((id) => state.hooks.addItem(id, 1));
+        ALL_TOOL_IDS.forEach((id) => state.hooks.addItem(id, 1));
+      }
+      if (state.hooks.showToast) {
+        state.hooks.showToast(
+          tr('🗡 Đã Mở Khóa Full Vũ Khí & Công Cụ!', '🗡 Unlocked All Weapons & Tools!'),
+          tr('Đủ 13 vũ khí (T1→T6) + 3 Rìu + Đuốc/Đèn Lồng (tự mở rộng 32 ô túi)!', 'All 13 weapons (T1–T6) + 3 Axes + Torch/Lantern added!')
+        );
+      }
+      renderPanel();
+    });
+
+    bind('#dt-dev-give-gear', () => {
+      ensureBagCap32();
+      if (state.hooks.addItem) {
+        ALL_ARMOR_IDS.forEach((id) => state.hooks.addItem(id, 1));
+        ['hp_potion', 'mana_potion', 'stamina_potion', 'herb_soup'].forEach((id) => state.hooks.addItem(id, 15));
+      }
+      if (state.hooks.showToast) {
+        state.hooks.showToast(
+          tr('🛡 Đã nhận Full Giáp, Khiên & Bình Hồi!', '🛡 Received Full Armor, Shield & Potions!'),
+          tr('Mở Túi Đồ [E] rồi Chuột phải để mặc ngay!', 'Open Bag [E] and Right-Click to equip!')
+        );
+      }
+      renderPanel();
+    });
+
+    bind('#dt-give-mats', () => {
+      ensureBagCap32();
+      if (state.hooks.addItem) {
+        ALL_MAT_IDS.forEach((id) => state.hooks.addItem(id, 50));
+      }
+      if (state.hooks.showToast) state.hooks.showToast('📦 +50 Full Nguyên Liệu', tr('Thoải mái chế tạo & cường hóa mọi món!', 'Ready to craft & forge anything!'));
+      renderPanel();
+    });
+
+    bind('#dt-max-lv', () => {
+      if (window.LEVEL_SYSTEM && window.LEVEL_SYSTEM.setLevel) {
+        window.LEVEL_SYSTEM.setLevel(window.LEVEL_SYSTEM.MAX_LEVEL || 500);
+      }
+      if (state.hooks.showToast) state.hooks.showToast('👑 MAX LEVEL 500!', tr('Đã đạt cấp tối đa LV.500 & +499 Điểm Thiên Phú [U]!', 'Reached Max LV.500 & 499 Talent Points [U]!'));
+      renderPanel();
+    });
+
+    bind('#dt-add-lv10', () => {
+      if (window.LEVEL_SYSTEM && window.LEVEL_SYSTEM.setLevel) {
+        window.LEVEL_SYSTEM.setLevel((window.LEVEL_SYSTEM.state.level || 1) + 10);
+      }
+      renderPanel();
+    });
+
+    bind('#dt-add-lv50', () => {
+      if (window.LEVEL_SYSTEM && window.LEVEL_SYSTEM.setLevel) {
+        window.LEVEL_SYSTEM.setLevel((window.LEVEL_SYSTEM.state.level || 1) + 50);
+      }
+      renderPanel();
+    });
+
+    bind('#dt-reset-lv', () => {
+      if (window.LEVEL_SYSTEM && window.LEVEL_SYSTEM.setLevel) {
+        window.LEVEL_SYSTEM.setLevel(1, { silent: true });
+      }
+      renderPanel();
+    });
+
+    bind('#dt-add-tp', () => {
+      if (window.TALENT_TREE && window.TALENT_TREE.addBonusPoints) {
+        window.TALENT_TREE.addBonusPoints(50);
+        if (state.hooks.showToast) state.hooks.showToast('🌳 +50 Điểm Thiên Phú', tr('Bấm [U] để nâng Cây Thiên Phú 6 nhánh!', 'Press [U] to spend on the 6-Branch Talent Tree!'));
+      }
+      renderPanel();
+    });
+
+    bind('#dt-add-gold', () => {
+      if (window.RPG_SYSTEMS && window.RPG_SYSTEMS.addGold) window.RPG_SYSTEMS.addGold(100000);
+      if (state.hooks.showToast) state.hooks.showToast('🪙 +100,000 Vàng', '');
+      renderPanel();
+    });
+
+    bind('#dt-god-mode', () => {
+      if (window.SURVIVAL_REBUILD && window.SURVIVAL_REBUILD.state) {
+        window.SURVIVAL_REBUILD.state.godMode = !window.SURVIVAL_REBUILD.state.godMode;
+        if (window.SURVIVAL_REBUILD.state.godMode) {
+          window.SURVIVAL_REBUILD.state.hp = window.SURVIVAL_REBUILD.getMaxHp();
+          window.SURVIVAL_REBUILD.state.stamina = window.SURVIVAL_REBUILD.getMaxStamina();
+          window.SURVIVAL_REBUILD.state.energy = 100;
+        }
+        if (state.hooks.showToast) state.hooks.showToast(`🛡 God Mode: ${window.SURVIVAL_REBUILD.state.godMode ? 'ON' : 'OFF'}`, '');
+      }
+      renderPanel();
+    });
+
+    bind('#dt-full-heal', () => {
+      if (window.SURVIVAL_REBUILD && window.SURVIVAL_REBUILD.state) {
+        window.SURVIVAL_REBUILD.state.hp = window.SURVIVAL_REBUILD.getMaxHp();
+        window.SURVIVAL_REBUILD.state.stamina = window.SURVIVAL_REBUILD.getMaxStamina();
+        window.SURVIVAL_REBUILD.state.energy = 100;
+        if (window.SURVIVAL_REBUILD.refreshHud) window.SURVIVAL_REBUILD.refreshHud(true);
+      }
+      if (window.HERO_SKILLS && window.HERO_SKILLS.state) {
+        window.HERO_SKILLS.state.mana = window.HERO_SKILLS.getMaxMana ? window.HERO_SKILLS.getMaxMana() : 100;
+      }
+      if (state.hooks.showToast) state.hooks.showToast('❤ Đã Hồi Đầy 100%', 'HP • Mana • Thể Lực • Năng Lượng');
+      renderPanel();
+    });
+
+    bind('#dt-dev-unlock-skills', () => {
       if (window.HERO_SKILLS) window.HERO_SKILLS.toggleDevUnlockAll();
       renderPanel();
-    };
-    const btnNoCd = el.querySelector('#dt-dev-nocd-mana');
-    if (btnNoCd) btnNoCd.onclick = () => {
+    });
+    bind('#dt-dev-nocd-mana', () => {
       if (window.HERO_SKILLS) window.HERO_SKILLS.toggleNoCdInfMana();
       renderPanel();
-    };
-    const btnDummy = el.querySelector('#dt-dev-dummy');
-    if (btnDummy) btnDummy.onclick = () => {
+    });
+
+    // TAB 2: COMBAT & BOSS
+    bind('#dt-dev-spawn-mobs', () => {
+      if (!zone || !hero || !window.ADVENTURE_WORLD || !window.ADVENTURE_WORLD.spawnMobPackNearHero) return;
+      const n = window.ADVENTURE_WORLD.spawnMobPackNearHero(zone, hero, 8);
+      if (state.hooks.showToast) {
+        state.hooks.showToast(
+          n > 0 ? tr(`👹 Đã gọi ${n} Quái (gồm 1 Elite)!`, `👹 Spawned ${n} Mobs (incl. 1 Elite)!`)
+                : tr('Chỉ gọi được quái ngoài trời!', 'Monsters can only spawn outdoors!'),
+          ''
+        );
+      }
+      renderPanel();
+    });
+    bind('#dt-freeze-mobs', () => {
+      if (window.ADVENTURE_WORLD && window.ADVENTURE_WORLD.toggleFreezeMonsters) {
+        const f = window.ADVENTURE_WORLD.toggleFreezeMonsters();
+        if (state.hooks.showToast) state.hooks.showToast(`❄ Đóng Băng Quái: ${f ? 'ON' : 'OFF'}`, '');
+      }
+      renderPanel();
+    });
+    bind('#dt-clear-mobs', () => {
+      if (zone && window.ADVENTURE_WORLD && window.ADVENTURE_WORLD.clearMonsters) {
+        const n = window.ADVENTURE_WORLD.clearMonsters(zone);
+        if (state.hooks.showToast) state.hooks.showToast(`🧹 Đã xóa ${n} quái trên map`, '');
+      }
+      renderPanel();
+    });
+    bind('#dt-reset-mobs', () => {
+      if (zone && window.ADVENTURE_WORLD && window.ADVENTURE_WORLD.resetZoneMonsters) {
+        window.ADVENTURE_WORLD.resetZoneMonsters(zone);
+        if (state.hooks.showToast) state.hooks.showToast('🔄 Đã tạo lại phân bố quái theo độ sâu rừng!', '');
+      }
+      renderPanel();
+    });
+    bind('#dt-dev-respawn-boss', () => {
+      if (!zone || !hero || !window.BOSS_SYSTEM || !window.BOSS_SYSTEM.respawnBoss) return;
+      const b = window.BOSS_SYSTEM.respawnBoss(zone, hero);
+      if (b && state.hooks.showToast) {
+        const hpStr = window.BOSS_SYSTEM.formatCompact ? window.BOSS_SYSTEM.formatCompact(b.maxHp) : b.maxHp;
+        state.hooks.showToast(tr('🔄 Đã Respawn Boss Dạng 1!', '🔄 Boss Form 1 Respawned!'), `${lang() === 'en' ? b.def.en : b.def.vi} — ${hpStr} HP`);
+      }
+      renderPanel();
+    });
+    bind('#dt-dev-boss-p2', () => {
+      if (!zone || !hero || !window.BOSS_SYSTEM || !window.BOSS_SYSTEM.forcePhase2) return;
+      window.BOSS_SYSTEM.forcePhase2(zone, hero);
+      renderPanel();
+    });
+    bind('#dt-dev-dummy', () => {
       if (!zone || !window.TRAINING_DUMMY) return;
       const dummies = window.TRAINING_DUMMY.getDummies ? window.TRAINING_DUMMY.getDummies(zone) : [];
       if (dummies && dummies.length > 0) {
@@ -541,86 +881,59 @@
         }
       }
       renderPanel();
-    };
-    const btnRespawnBoss = el.querySelector('#dt-dev-respawn-boss');
-    if (btnRespawnBoss) btnRespawnBoss.onclick = () => {
-      if (!zone || !hero || !window.BOSS_SYSTEM || !window.BOSS_SYSTEM.respawnBoss) return;
-      const b = window.BOSS_SYSTEM.respawnBoss(zone, hero);
-      if (b && state.hooks.showToast) {
-        const hpStr = window.BOSS_SYSTEM.formatCompact ? window.BOSS_SYSTEM.formatCompact(b.maxHp) : b.maxHp;
-        state.hooks.showToast(
-          tr('🔄 Đã Respawn Boss Dạng 1!', '🔄 Boss Form 1 Respawned!'),
-          `${lang() === 'en' ? b.def.en : b.def.vi} — ${hpStr} HP`
-        );
+    });
+    bind('#dt-skip-tut', () => {
+      if (window.TUTORIAL_SYSTEM && window.TUTORIAL_SYSTEM.skip) {
+        window.TUTORIAL_SYSTEM.skip();
+        if (state.hooks.showToast) state.hooks.showToast('✅ Đã tắt Tutorial', tr('Quái ngoài rừng đã kích hoạt bình thường!', 'Wild monsters are now active!'));
       }
       renderPanel();
-    };
-    const btnBossP2 = el.querySelector('#dt-dev-boss-p2');
-    if (btnBossP2) btnBossP2.onclick = () => {
-      if (!zone || !hero || !window.BOSS_SYSTEM || !window.BOSS_SYSTEM.forcePhase2) return;
-      window.BOSS_SYSTEM.forcePhase2(zone, hero);
+    });
+    bind('#dt-dev-replay-tut', () => {
+      if (window.TUTORIAL_SYSTEM) window.TUTORIAL_SYSTEM.replay();
+      setOpen(false);
+    });
+
+    // TAB 3: MAP & TELEPORT
+    bind('#dt-zoom-fit', () => toggleFullMapZoom());
+    bind('#dt-zoom-norm', () => {
+      if (cam) { cam.userBaseZoom = 1.05; cam.targetZoom = 1.05; state.isOverviewZoom = false; renderPanel(); }
+    });
+    bind('#dt-click-tp', () => {
+      state.clickTpEnabled = !state.clickTpEnabled;
       renderPanel();
-    };
-    const btnSpawnMobs = el.querySelector('#dt-dev-spawn-mobs');
-    if (btnSpawnMobs) btnSpawnMobs.onclick = () => {
-      if (!zone || !hero || !window.ADVENTURE_WORLD || !window.ADVENTURE_WORLD.spawnMobPackNearHero) return;
-      const n = window.ADVENTURE_WORLD.spawnMobPackNearHero(zone, hero, 8);
-      if (state.hooks.showToast) {
-        state.hooks.showToast(
-          n > 0 ? tr(`👹 Đã gọi ${n} Quái mới (gồm 1 Elite)!`, `👹 Spawned ${n} Mobs (incl. 1 Elite)!`)
-                : tr('Chỉ gọi được quái ngoài trời!', 'Monsters can only spawn outdoors!'),
-          ''
-        );
-      }
-      renderPanel();
-    };
-    const btnGiveGear = el.querySelector('#dt-dev-give-gear');
-    if (btnGiveGear) btnGiveGear.onclick = () => {
-      if (state.hooks.addItem) {
-        ['iron_helmet', 'iron_armor', 'iron_leggings', 'swift_boots', 'crystal_shield', 'iron_sword', 'verdant_reaper', 'eclipse_scimitar', 'frost_battleaxe', 'supernova_cleaver', 'singularity_edge'].forEach((id) => state.hooks.addItem(id, 1));
-        if (state.hooks.showToast) {
-          state.hooks.showToast(
-            tr('🛡 Đã nhận Full Bộ Giáp & Khiên!', '🛡 Received Full Armor & Shield Set!'),
-            tr('Mở Túi Đồ [E] rồi Chuột phải / Kéo thả lên người Hero!', 'Open Bag [E] and Right-click / Drag onto Hero Doll!')
-          );
+    });
+    bind('#dt-clear-fog', () => {
+      if (zone && window.MINIMAP_RADAR && window.MINIMAP_RADAR.ensureExplored) {
+        const exp = window.MINIMAP_RADAR.ensureExplored(zone);
+        if (exp) {
+          exp.fill(1);
+          window.MINIMAP_RADAR.saveExplored(zone);
+          if (state.hooks.showToast) state.hooks.showToast('☀ Đã Xóa Sương Mù 100%', tr('Toàn bộ bản đồ hiện tại đã sáng rõ!', 'Entire map revealed!'));
         }
       }
       renderPanel();
-    };
-    const btnOpenCraft = el.querySelector('#dt-dev-open-craft');
-    if (btnOpenCraft) btnOpenCraft.onclick = () => {
-      if (window.CRAFTING) window.CRAFTING.openModal();
-      setOpen(false);
-    };
-    const btnReplayTut = el.querySelector('#dt-dev-replay-tut');
-    if (btnReplayTut) btnReplayTut.onclick = () => {
-      if (window.TUTORIAL_SYSTEM) window.TUTORIAL_SYSTEM.replay();
-      setOpen(false);
-    };
-    el.querySelector('#dt-zoom-fit').onclick = () => toggleFullMapZoom();
-    el.querySelector('#dt-zoom-norm').onclick = () => {
-      if (cam) { cam.userBaseZoom = 1.05; cam.targetZoom = 1.05; state.isOverviewZoom = false; renderPanel(); }
-    };
-    el.querySelector('#dt-click-tp').onclick = () => {
-      state.clickTpEnabled = !state.clickTpEnabled;
+    });
+    bind('#dt-light-ws', () => {
+      if (zone && window.ADVENTURE_WORLD && window.ADVENTURE_WORLD.lightAllWaystones) {
+        const c = window.ADVENTURE_WORLD.lightAllWaystones(zone);
+        if (state.hooks.showToast) state.hooks.showToast(`❖ Đã thắp sáng ${c} Waystone`, tr('Mở [Tab] để dịch chuyển nhanh!', 'Open [Tab] to Fast Travel!'));
+      }
       renderPanel();
-    };
-    el.querySelector('#dt-tp-spawn').onclick = () => {
+    });
+    bind('#dt-tp-spawn', () => {
       if (zone && zone.spawn) safeTeleport(zone.spawn.gx, zone.spawn.gy, tr('🚩 Điểm Spawn', '🚩 Spawn Point'));
-    };
-    el.querySelector('#dt-tp-center').onclick = () => {
+    });
+    bind('#dt-tp-center', () => {
       safeTeleport(C, C + 12, tr('🏛 Tòa Trung Tâm', '🏛 Town Center'));
-    };
-    el.querySelector('#dt-tp-boss').onclick = () => {
+    });
+    bind('#dt-tp-boss', () => {
       if (lmEnt) safeTeleport(lmEnt.gx, lmEnt.gy + 2, tr('🏰 Pháo Đài Boss', '🏰 Boss Fortress'));
       else if (rc) safeTeleport(rc.gx, rc.gy + 28, tr('🏰 Pháo Đài Boss', '🏰 Boss Fortress'));
-    };
-    el.querySelector('#dt-tp-hall').onclick = () => {
-      if (state.hooks.enterBossHall) {
-        state.hooks.enterBossHall(rk);
-        setOpen(false);
-      }
-    };
+    });
+    bind('#dt-tp-hall', () => {
+      if (state.hooks.enterBossHall) { state.hooks.enterBossHall(rk); setOpen(false); }
+    });
     el.querySelectorAll('[data-ws-idx]').forEach((btn) => {
       btn.onclick = () => {
         const ws = wsList[Number(btn.dataset.wsIdx)];
@@ -633,11 +946,11 @@
         safeTeleport(tx, ty, btn.textContent.trim());
       };
     });
-    el.querySelector('#dt-tp-custom').onclick = () => {
+    bind('#dt-tp-custom', () => {
       const tx = Number(el.querySelector('#dt-tx').value);
       const ty = Number(el.querySelector('#dt-ty').value);
       if (Number.isFinite(tx) && Number.isFinite(ty)) safeTeleport(tx, ty, tr('⚡ Tọa Độ Tự Do', '⚡ Custom TP'));
-    };
+    });
     el.querySelectorAll('[data-biome]').forEach((btn) => {
       btn.onclick = () => {
         if (state.hooks.enterBiome) {
@@ -646,6 +959,29 @@
         }
       };
     });
+
+    // TAB 4: WORLD TIME & SHORTCUTS
+    const setHr = (h, lbl) => {
+      if (window.ATMOSPHERE && window.ATMOSPHERE.setTime) {
+        window.ATMOSPHERE.setTime(h, 0);
+        if (state.hooks.showToast) state.hooks.showToast(`🕒 Đã chuyển giờ: ${lbl}`, '');
+      }
+      renderPanel();
+    };
+    bind('#dt-time-dawn',  () => setHr(7,  '07:00 Sáng'));
+    bind('#dt-time-noon',  () => setHr(12, '12:00 Trưa'));
+    bind('#dt-time-dusk',  () => setHr(18, '18:00 Hoàng Hôn'));
+    bind('#dt-time-night', () => setHr(22, '22:00 Đêm'));
+    bind('#dt-time-pause', () => {
+      if (window.ATMOSPHERE && window.ATMOSPHERE.setPaused && window.ATMOSPHERE.worldTime) {
+        window.ATMOSPHERE.setPaused(!window.ATMOSPHERE.worldTime.paused);
+      }
+      renderPanel();
+    });
+    bind('#dt-dev-open-craft', () => { if (window.CRAFTING) window.CRAFTING.openModal(); setOpen(false); });
+    bind('#dt-open-talent', () => { if (window.TALENT_TREE) window.TALENT_TREE.open(); setOpen(false); });
+    bind('#dt-open-codex',  () => { if (window.CODEX_INDEX) window.CODEX_INDEX.toggle(); setOpen(false); });
+    bind('#dt-open-quest',  () => { if (window.QUEST_SYSTEM) window.QUEST_SYSTEM.toggleModal(); setOpen(false); });
   }
 
   function setOpen(flag) {
@@ -661,7 +997,7 @@
     if (!state.open || !panelEl) return;
     const cam = state.hooks.getCam ? state.hooks.getCam() : null;
     const zEl = panelEl.querySelector('#dt-zoom-val');
-    if (cam && zEl) zEl.textContent = `${(cam.targetZoom || cam.zoom).toFixed(3)}×`;
+    if (cam && zEl) zEl.textContent = `${(cam.targetZoom || cam.zoom).toFixed(2)}×`;
   }
 
   function registerHooks(h) {

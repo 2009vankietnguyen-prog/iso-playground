@@ -191,7 +191,7 @@
       }
 
       // Guarantee valid HP / Drop / Labels (NEVER undefined or NaN!)
-      if (!Number.isFinite(prop.maxHp) || prop.maxHp <= 0) prop.maxHp = isBush ? 1 : 3;
+      if (!Number.isFinite(prop.maxHp) || prop.maxHp <= 0) prop.maxHp = isBush ? 10 : 3;
       if (!Number.isFinite(prop.hp)) prop.hp = prop.maxHp;
 
       let resId = prop.resourceId || prop.dropId || (isBush ? 'stick' : def.dropId);

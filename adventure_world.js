@@ -12,48 +12,55 @@
 
   const STORAGE_KEY = 'iso_adventure_world_v1';
 
+  // Town Ring Road radius per biome (daytime center safe zone; night rim spawns weak tier-1 mobs)
+  const TOWN_RING_RADIUS = {
+    MEADOW: 86, WOODS: 84, PYRAMID: 84, FROST: 84, FOUNDRY: 84, CYBER: 84
+  };
+
+  // Multi-Level & Dynamic Size Scaling per Monster Model (Hero height = 39px):
+  // e.g. Grass Slime Lv.1 = 21px (~0.54x Hero) -> Lv.10-12 = 60px (~1.54x Hero)
   const MONSTER_DEFS = {
-    // TIER 1 — Central Meadow (Dangerous Starter Pack: 420 - 3.2K HP; requires Wooden/Stone Sword!)
+    // TIER 1 — Central Meadow (Rim Lv.1-6 -> Mid Lv.5-14 -> Deep Lv.10-22)
     MEADOW: [
-      { id: 'grass_slime',  lv: 2,   exp: 48,     spriteKey: 'mob_meadow_slime',     size: 40, hover: false, vi: 'Slime Cỏ',              en: 'Grass Slime',       kind: 'melee',  hp: 420,                 dmg: 14,  spd: 4.0, gold: 24,    drop: 'forest_berry', c1: '#52d669', c2: '#2c8a43' },
-      { id: 'forest_imp',   lv: 3,   exp: 62,     spriteKey: 'mob_meadow_goblin',    size: 44, hover: false, vi: 'Yêu Tinh Rừng',         en: 'Forest Imp',        kind: 'ranged', hp: 580,                 dmg: 17,  spd: 3.8, gold: 30,    drop: 'stick',        c1: '#86e35b', c2: '#3f6b2c' },
-      { id: 'meadow_boar',  lv: 5,   exp: 105,    spriteKey: 'mob_meadow_boar', model: 'boar',  size: 56, hover: false, vi: 'Heo Rừng Giáp Gai',     en: 'Armored Wild Boar', kind: 'charge', hp: 980,                 dmg: 22,  spd: 4.8, gold: 52,    drop: 'oak_wood',     c1: '#8c5a3c', c2: '#52301e', accent: '#f5d08a' },
-      { id: 'sun_golem',    lv: 8,   exp: 220,    spriteKey: 'mob_meadow_golem', model: 'golem', isElite: true,     size: 62, hover: false, vi: 'Vệ Binh Đá Thảo Nguyên',en: 'Sunstone Sentinel', kind: 'slam',   hp: 3200,                dmg: 28,  spd: 3.5, gold: 120,   drop: 'stone',        c1: '#b8c4d4', c2: '#637185', accent: '#ffe066' }
+      { id: 'grass_slime',  lv: 3,   lvMin: 1,   lvMax: 12,  sizeMin: 21, sizeMax: 60, exp: 48,     spriteKey: 'mob_meadow_slime',     size: 38, hover: false, vi: 'Slime Cỏ',              en: 'Grass Slime',       kind: 'melee',  hp: 420,                 dmg: 14,  spd: 4.0, gold: 24,    drop: 'forest_berry', c1: '#52d669', c2: '#2c8a43' },
+      { id: 'forest_imp',   lv: 6,   lvMin: 3,   lvMax: 15,  sizeMin: 29, sizeMax: 58, exp: 68,     spriteKey: 'mob_meadow_goblin',    size: 42, hover: false, vi: 'Yêu Tinh Rừng',         en: 'Forest Imp',        kind: 'ranged', hp: 580,                 dmg: 17,  spd: 3.8, gold: 32,    drop: 'stick',        c1: '#86e35b', c2: '#3f6b2c' },
+      { id: 'meadow_boar',  lv: 10,  lvMin: 6,   lvMax: 19,  sizeMin: 38, sizeMax: 68, exp: 115,    spriteKey: 'mob_meadow_boar', model: 'boar',  size: 54, hover: false, vi: 'Heo Rừng Giáp Gai',     en: 'Armored Wild Boar', kind: 'charge', hp: 980,                 dmg: 22,  spd: 4.8, gold: 56,    drop: 'oak_wood',     c1: '#8c5a3c', c2: '#52301e', accent: '#f5d08a' },
+      { id: 'sun_golem',    lv: 16,  lvMin: 12,  lvMax: 24,  sizeMin: 56, sizeMax: 84, exp: 260,    spriteKey: 'mob_meadow_golem', model: 'golem', isElite: true,     size: 66, hover: false, vi: 'Vệ Binh Đá Thảo Nguyên',en: 'Sunstone Sentinel', kind: 'slam',   hp: 3200,                dmg: 28,  spd: 3.5, gold: 135,   drop: 'stone',        c1: '#b8c4d4', c2: '#637185', accent: '#ffe066' }
     ],
-    // TIER 2 — Emerald Woods (52K - 420K HP)
+    // TIER 2 — Emerald Woods (Rim Lv.18-28 -> Mid Lv.25-38 -> Deep Lv.34-52)
     WOODS: [
-      { id: 'moss_wolf',    lv: 18,  exp: 280,    spriteKey: 'mob_woods_wolf',       size: 48, hover: false, vi: 'Sói Rêu',               en: 'Moss Wolf',         kind: 'melee',  hp: 52000,               dmg: 26,  spd: 5.2, gold: 120,   drop: 'oak_wood',     c1: '#3fa362', c2: '#1f5436' },
-      { id: 'spore_shroom', lv: 20,  exp: 340,    spriteKey: 'mob_woods_mushroom',   size: 44, hover: false, vi: 'Nấm Bào Tử',            en: 'Spore Shroom',      kind: 'ranged', hp: 74000,               dmg: 30,  spd: 3.4, gold: 140,   drop: 'glow_shroom',  c1: '#a864ff', c2: '#5a2e99' },
-      { id: 'shadow_owl',   lv: 22,  exp: 460,    spriteKey: 'mob_woods_owl', model: 'owl',     size: 58, hover: true,  vi: 'Cú Bóng Đêm',           en: 'Phantom Night-Owl', kind: 'burst',  hp: 115000,              dmg: 36,  spd: 4.7, gold: 210,   drop: 'resin',        c1: '#4c3a75', c2: '#261b42', accent: '#7cf7ff' },
-      { id: 'treant_brute', lv: 25,  exp: 880,    spriteKey: 'mob_woods_treant', model: 'treant', isElite: true,    size: 64, hover: false, vi: 'Mộc Tinh Khổng Lồ',     en: 'Ancient Treant',    kind: 'slam',   hp: 420000,              dmg: 46,  spd: 3.4, gold: 440,   drop: 'ancient_leaf', c1: '#5c3c24', c2: '#2b6b38', accent: '#9eff66' }
+      { id: 'moss_wolf',    lv: 22,  lvMin: 18,  lvMax: 34,  sizeMin: 27, sizeMax: 60, exp: 310,    spriteKey: 'mob_woods_wolf',       size: 44, hover: false, vi: 'Sói Rêu',               en: 'Moss Wolf',         kind: 'melee',  hp: 52000,               dmg: 26,  spd: 5.2, gold: 130,   drop: 'oak_wood',     c1: '#3fa362', c2: '#1f5436' },
+      { id: 'spore_shroom', lv: 26,  lvMin: 22,  lvMax: 38,  sizeMin: 24, sizeMax: 58, exp: 380,    spriteKey: 'mob_woods_mushroom',   size: 42, hover: false, vi: 'Nấm Bào Tử',            en: 'Spore Shroom',      kind: 'ranged', hp: 74000,               dmg: 30,  spd: 3.4, gold: 155,   drop: 'glow_shroom',  c1: '#a864ff', c2: '#5a2e99' },
+      { id: 'shadow_owl',   lv: 34,  lvMin: 28,  lvMax: 44,  sizeMin: 38, sizeMax: 68, exp: 520,    spriteKey: 'mob_woods_owl', model: 'owl',     size: 54, hover: true,  vi: 'Cú Bóng Đêm',           en: 'Phantom Night-Owl', kind: 'burst',  hp: 115000,              dmg: 36,  spd: 4.7, gold: 230,   drop: 'resin',        c1: '#4c3a75', c2: '#261b42', accent: '#7cf7ff' },
+      { id: 'treant_brute', lv: 42,  lvMin: 36,  lvMax: 52,  sizeMin: 58, sizeMax: 88, exp: 960,    spriteKey: 'mob_woods_treant', model: 'treant', isElite: true,    size: 70, hover: false, vi: 'Mộc Tinh Khổng Lồ',     en: 'Ancient Treant',    kind: 'slam',   hp: 420000,              dmg: 46,  spd: 3.4, gold: 480,   drop: 'ancient_leaf', c1: '#5c3c24', c2: '#2b6b38', accent: '#9eff66' }
     ],
-    // TIER 3 — Sunken Pyramid (12M - 95M HP)
+    // TIER 3 — Sunken Pyramid (Rim Lv.45-60 -> Mid Lv.56-74 -> Deep Lv.68-90)
     PYRAMID: [
-      { id: 'sand_scorp',   lv: 36,  exp: 1200,   spriteKey: 'mob_desert_scorpion',  size: 46, hover: false, vi: 'Bọ Cạp Cát',            en: 'Sand Scorpion',     kind: 'melee',  hp: 12000000,            dmg: 42,  spd: 5.1, gold: 350,   drop: 'desert_amber', c1: '#e89d3c', c2: '#8a4f1b' },
-      { id: 'tomb_mummy',   lv: 38,  exp: 1450,   spriteKey: 'mob_desert_mummy',     size: 48, hover: false, vi: 'Xác Ướp Canh Mộ',       en: 'Tomb Mummy',        kind: 'ranged', hp: 18000000,            dmg: 48,  spd: 3.7, gold: 400,   drop: 'stone',        c1: '#e0d3b8', c2: '#8f7d60' },
-      { id: 'sand_djinn',   lv: 42,  exp: 2100,   spriteKey: 'mob_desert_djinn', model: 'djinn', size: 62, hover: true, vi: 'Tinh Linh Bão Cát',     en: 'Dune Tempest Djinn',kind: 'burst',  hp: 28000000,            dmg: 58,  spd: 4.8, gold: 600,   drop: 'desert_amber', c1: '#d99a42', c2: '#8f4f1c', accent: '#5ef2ff' },
-      { id: 'anubis_guard', lv: 45,  exp: 3600,   spriteKey: 'mob_desert_anubis', model: 'anubis', isElite: true,    size: 64, hover: false, vi: 'Chiến Binh Anubis',     en: 'Anubis Halberdier', kind: 'slam',   hp: 95000000,            dmg: 72,  spd: 4.2, gold: 1150,  drop: 'ancient_relic',c1: '#2b2738', c2: '#d9a438', accent: '#5ef2ff' }
+      { id: 'sand_scorp',   lv: 52,  lvMin: 45,  lvMax: 64,  sizeMin: 24, sizeMax: 58, exp: 1350,   spriteKey: 'mob_desert_scorpion',  size: 42, hover: false, vi: 'Bọ Cạp Cát',            en: 'Sand Scorpion',     kind: 'melee',  hp: 12000000,            dmg: 42,  spd: 5.1, gold: 370,   drop: 'desert_amber', c1: '#e89d3c', c2: '#8a4f1b' },
+      { id: 'tomb_mummy',   lv: 58,  lvMin: 52,  lvMax: 72,  sizeMin: 34, sizeMax: 62, exp: 1650,   spriteKey: 'mob_desert_mummy',     size: 46, hover: false, vi: 'Xác Ướp Canh Mộ',       en: 'Tomb Mummy',        kind: 'ranged', hp: 18000000,            dmg: 48,  spd: 3.7, gold: 430,   drop: 'stone',        c1: '#e0d3b8', c2: '#8f7d60' },
+      { id: 'sand_djinn',   lv: 68,  lvMin: 60,  lvMax: 80,  sizeMin: 42, sizeMax: 72, exp: 2350,   spriteKey: 'mob_desert_djinn', model: 'djinn', size: 58, hover: true, vi: 'Tinh Linh Bão Cát',     en: 'Dune Tempest Djinn',kind: 'burst',  hp: 28000000,            dmg: 58,  spd: 4.8, gold: 650,   drop: 'desert_amber', c1: '#d99a42', c2: '#8f4f1c', accent: '#5ef2ff' },
+      { id: 'anubis_guard', lv: 78,  lvMin: 70,  lvMax: 92,  sizeMin: 60, sizeMax: 90, exp: 3900,   spriteKey: 'mob_desert_anubis', model: 'anubis', isElite: true,    size: 72, hover: false, vi: 'Chiến Binh Anubis',     en: 'Anubis Halberdier', kind: 'slam',   hp: 95000000,            dmg: 72,  spd: 4.2, gold: 1250,  drop: 'ancient_relic',c1: '#2b2738', c2: '#d9a438', accent: '#5ef2ff' }
     ],
-    // TIER 4 — Frost Citadel (3.6B - 28B HP)
+    // TIER 4 — Frost Citadel (Sealed Coming Soon — scales ready)
     FROST: [
-      { id: 'frost_wolf',   lv: 56,  exp: 4400,   spriteKey: 'mob_frost_wolf',       size: 48, hover: false, vi: 'Sói Tuyết',             en: 'Frost Wolf',        kind: 'melee',  hp: 3600000000,          dmg: 62,  spd: 5.4, gold: 820,   drop: 'frost_pine',   c1: '#b8f0ff', c2: '#4d8fb8' },
-      { id: 'ice_wisp',     lv: 58,  exp: 5200,   spriteKey: 'mob_frost_wisp',       size: 44, hover: true,  vi: 'Tinh Linh Băng',        en: 'Ice Wisp',          kind: 'ranged', hp: 5200000000,          dmg: 70,  spd: 4.2, gold: 920,   drop: 'ice_shard',    c1: '#6be3ff', c2: '#2d6ea3' },
-      { id: 'valkyrie',     lv: 62,  exp: 7200,   spriteKey: 'mob_frost_valkyrie', model: 'valkyrie',                 size: 56, hover: true,  vi: 'Nữ Chiến Binh Pha Lê',  en: 'Frost Valkyrie',    kind: 'charge', hp: 8200000000,          dmg: 82,  spd: 5.4, gold: 1400,  drop: 'ice_shard',    c1: '#d6f6ff', c2: '#3f84bd', accent: '#7ce8ff' },
-      { id: 'frost_yeti',   lv: 65,  exp: 12000,  spriteKey: 'mob_frost_yeti', model: 'yeti', isElite: true, size: 70, hover: false, vi: 'Người Tuyết Cuồng Nộ', en: 'Glacier Yeti', kind: 'slam', hp: 28000000000,         dmg: 98,  spd: 3.9, gold: 2700,  drop: 'ice_shard',    c1: '#eaf7ff', c2: '#7cb5db', accent: '#38f8ff' }
+      { id: 'frost_wolf',   lv: 95,  lvMin: 85,  lvMax: 115, sizeMin: 28, sizeMax: 60, exp: 4800,   spriteKey: 'mob_frost_wolf',       size: 46, hover: false, vi: 'Sói Tuyết',             en: 'Frost Wolf',        kind: 'melee',  hp: 3600000000,          dmg: 62,  spd: 5.4, gold: 820,   drop: 'frost_pine',   c1: '#b8f0ff', c2: '#4d8fb8' },
+      { id: 'ice_wisp',     lv: 105, lvMin: 95,  lvMax: 125, sizeMin: 24, sizeMax: 56, exp: 5600,   spriteKey: 'mob_frost_wisp',       size: 42, hover: true,  vi: 'Tinh Linh Băng',        en: 'Ice Wisp',          kind: 'ranged', hp: 5200000000,          dmg: 70,  spd: 4.2, gold: 920,   drop: 'ice_shard',    c1: '#6be3ff', c2: '#2d6ea3' },
+      { id: 'valkyrie',     lv: 120, lvMin: 110, lvMax: 140, sizeMin: 40, sizeMax: 68, exp: 7800,   spriteKey: 'mob_frost_valkyrie', model: 'valkyrie',                 size: 56, hover: true,  vi: 'Nữ Chiến Binh Pha Lê',  en: 'Frost Valkyrie',    kind: 'charge', hp: 8200000000,          dmg: 82,  spd: 5.4, gold: 1400,  drop: 'ice_shard',    c1: '#d6f6ff', c2: '#3f84bd', accent: '#7ce8ff' },
+      { id: 'frost_yeti',   lv: 135, lvMin: 125, lvMax: 160, sizeMin: 60, sizeMax: 90, exp: 13000,  spriteKey: 'mob_frost_yeti', model: 'yeti', isElite: true, size: 74, hover: false, vi: 'Người Tuyết Cuồng Nộ', en: 'Glacier Yeti', kind: 'slam', hp: 28000000000,         dmg: 98,  spd: 3.9, gold: 2700,  drop: 'ice_shard',    c1: '#eaf7ff', c2: '#7cb5db', accent: '#38f8ff' }
     ],
-    // TIER 5 — Iron Foundry (1.5T - 12T HP)
+    // TIER 5 — Iron Foundry (Sealed Coming Soon)
     FOUNDRY: [
-      { id: 'rust_beetle',  lv: 76,  exp: 15000,  spriteKey: 'mob_foundry_beetle',   size: 46, hover: false, vi: 'Bọ Sắt Rỉ',             en: 'Rust Beetle',       kind: 'melee',  hp: 1500000000000,       dmg: 86,  spd: 4.8, gold: 1850,  drop: 'iron_ore',     c1: '#b85c38', c2: '#5c2a1b' },
-      { id: 'magma_imp',    lv: 78,  exp: 18000,  spriteKey: 'mob_foundry_lava_imp', size: 44, hover: true,  vi: 'Quái Dung Nham',        en: 'Magma Imp',         kind: 'ranged', hp: 2200000000000,       dmg: 95,  spd: 4.2, gold: 2150,  drop: 'charred_wood', c1: '#ff6b2b', c2: '#8c2210' },
-      { id: 'slag_wyrm',    lv: 82,  exp: 26000,  spriteKey: 'mob_foundry_drake', model: 'drake',                    size: 58, hover: true,  vi: 'Rồng Xỉ Hỏa Ngục',      en: 'Slag Hell-Drake',   kind: 'burst',  hp: 3400000000000,       dmg: 112, spd: 5.0, gold: 3200,  drop: 'iron_ore',     c1: '#4d2b2b', c2: '#ff591c', accent: '#ffe066' },
-      { id: 'iron_jugger',  lv: 85,  exp: 44000,  spriteKey: 'mob_foundry_juggernaut', model: 'juggernaut', isElite: true,size: 68, hover: false, vi: 'Khổng Lồ Thép Nung',    en: 'Iron Juggernaut',   kind: 'slam',   hp: 12000000000000,      dmg: 132, spd: 3.6, gold: 6400,  drop: 'iron_ore',     c1: '#5c6170', c2: '#2e313b', accent: '#ff7b2b' }
+      { id: 'rust_beetle',  lv: 170, lvMin: 155, lvMax: 210, sizeMin: 26, sizeMax: 58, exp: 16000,  spriteKey: 'mob_foundry_beetle',   size: 44, hover: false, vi: 'Bọ Sắt Rỉ',             en: 'Rust Beetle',       kind: 'melee',  hp: 1500000000000,       dmg: 86,  spd: 4.8, gold: 1850,  drop: 'iron_ore',     c1: '#b85c38', c2: '#5c2a1b' },
+      { id: 'magma_imp',    lv: 190, lvMin: 170, lvMax: 230, sizeMin: 26, sizeMax: 58, exp: 19500,  spriteKey: 'mob_foundry_lava_imp', size: 42, hover: true,  vi: 'Quái Dung Nham',        en: 'Magma Imp',         kind: 'ranged', hp: 2200000000000,       dmg: 95,  spd: 4.2, gold: 2150,  drop: 'charred_wood', c1: '#ff6b2b', c2: '#8c2210' },
+      { id: 'slag_wyrm',    lv: 220, lvMin: 200, lvMax: 265, sizeMin: 42, sizeMax: 72, exp: 28000,  spriteKey: 'mob_foundry_drake', model: 'drake',                    size: 58, hover: true,  vi: 'Rồng Xỉ Hỏa Ngục',      en: 'Slag Hell-Drake',   kind: 'burst',  hp: 3400000000000,       dmg: 112, spd: 5.0, gold: 3200,  drop: 'iron_ore',     c1: '#4d2b2b', c2: '#ff591c', accent: '#ffe066' },
+      { id: 'iron_jugger',  lv: 260, lvMin: 240, lvMax: 300, sizeMin: 60, sizeMax: 92, exp: 48000,  spriteKey: 'mob_foundry_juggernaut', model: 'juggernaut', isElite: true,size: 74, hover: false, vi: 'Khổng Lồ Thép Nung',    en: 'Iron Juggernaut',   kind: 'slam',   hp: 12000000000000,      dmg: 132, spd: 3.6, gold: 6400,  drop: 'iron_ore',     c1: '#5c6170', c2: '#2e313b', accent: '#ff7b2b' }
     ],
-    // TIER 6 (STRONGEST!) — Neon Metropolis (750T - 6Qa HP)
+    // TIER 6 — Neon Metropolis (Sealed Coming Soon)
     CYBER: [
-      { id: 'sec_drone',    lv: 105, exp: 52000,  spriteKey: 'mob_neon_drone',       size: 46, hover: true,  vi: 'Drone Bảo Vệ',          en: 'Security Drone',    kind: 'ranged', hp: 750000000000000,     dmg: 118, spd: 4.9, gold: 4200,  drop: 'neon_core',    c1: '#38f8ff', c2: '#1a6885' },
-      { id: 'glitch_bot',   lv: 110, exp: 65000,  spriteKey: 'mob_neon_trooper',     size: 50, hover: false, vi: 'Lính Cyber Lỗi',        en: 'Glitch Trooper',    kind: 'melee',  hp: 1100000000000000,    dmg: 132, spd: 5.2, gold: 5200,  drop: 'scrap_wood',   c1: '#ff4fd8', c2: '#6b1d66' },
-      { id: 'neon_blade',   lv: 115, exp: 96000,  spriteKey: 'mob_neon_wraith', model: 'wraith', size: 62, hover: true, vi: 'Sát Thủ Quang Kiếm', en: 'Neon Katana Wraith', kind: 'charge', hp: 1650000000000000, dmg: 155, spd: 6.0, gold: 8000,  drop: 'holo_timber',  c1: '#2a2252', c2: '#ff4fd8', accent: '#38f8ff' },
-      { id: 'cyber_mech',   lv: 120, exp: 175000, spriteKey: 'mob_neon_mech', model: 'mech', isElite: true,      size: 68, hover: false, vi: 'Cơ Giáp Xung Kích',     en: 'Assault Mech',      kind: 'burst',  hp: 6000000000000000,    dmg: 185, spd: 3.9, gold: 15500, drop: 'neon_core',    c1: '#424b73', c2: '#212640', accent: '#ff5ee2' }
+      { id: 'sec_drone',    lv: 320, lvMin: 300, lvMax: 380, sizeMin: 28, sizeMax: 58, exp: 56000,  spriteKey: 'mob_neon_drone',       size: 44, hover: true,  vi: 'Drone Bảo Vệ',          en: 'Security Drone',    kind: 'ranged', hp: 750000000000000,     dmg: 118, spd: 4.9, gold: 4200,  drop: 'neon_core',    c1: '#38f8ff', c2: '#1a6885' },
+      { id: 'glitch_bot',   lv: 360, lvMin: 330, lvMax: 420, sizeMin: 34, sizeMax: 64, exp: 70000,  spriteKey: 'mob_neon_trooper',     size: 48, hover: false, vi: 'Lính Cyber Lỗi',        en: 'Glitch Trooper',    kind: 'melee',  hp: 1100000000000000,    dmg: 132, spd: 5.2, gold: 5200,  drop: 'scrap_wood',   c1: '#ff4fd8', c2: '#6b1d66' },
+      { id: 'neon_blade',   lv: 420, lvMin: 380, lvMax: 465, sizeMin: 44, sizeMax: 72, exp: 105000, spriteKey: 'mob_neon_wraith', model: 'wraith', size: 60, hover: true, vi: 'Sát Thủ Quang Kiếm', en: 'Neon Katana Wraith', kind: 'charge', hp: 1650000000000000, dmg: 155, spd: 6.0, gold: 8000,  drop: 'holo_timber',  c1: '#2a2252', c2: '#ff4fd8', accent: '#38f8ff' },
+      { id: 'cyber_mech',   lv: 470, lvMin: 440, lvMax: 500, sizeMin: 62, sizeMax: 94, exp: 195000, spriteKey: 'mob_neon_mech', model: 'mech', isElite: true,      size: 76, hover: false, vi: 'Cơ Giáp Xung Kích',     en: 'Assault Mech',      kind: 'burst',  hp: 6000000000000000,    dmg: 185, spd: 3.9, gold: 15500, drop: 'neon_core',    c1: '#424b73', c2: '#212640', accent: '#ff5ee2' }
     ]
   };
 
@@ -67,6 +74,8 @@
     zones: {},
     dmgTexts: [],
     respawnTick: 0,
+    nightRimTick: 0,
+    freezeMobs: false,
     hooks: {}
   };
 
@@ -76,9 +85,32 @@
   function lang() {
     return (window.I18N && window.I18N.getLang) ? window.I18N.getLang() : 'vi';
   }
+  function getGameHour() {
+    const wt = window.ATMOSPHERE && window.ATMOSPHERE.worldTime;
+    if (!wt) return 12;
+    if (typeof wt.minutes === 'number') {
+      return Math.floor((((wt.minutes % 1440) + 1440) % 1440) / 60);
+    }
+    return typeof wt.hour === 'number' ? wt.hour : 12;
+  }
   function isNight() {
-    const h = (window.ATMOSPHERE && window.ATMOSPHERE.worldTime) ? window.ATMOSPHERE.worldTime.hour : 12;
+    const h = getGameHour();
     return h >= 20 || h < 5;
+  }
+  function isTutorialActive() {
+    return !!(window.TUTORIAL_SYSTEM && window.TUTORIAL_SYSTEM.isActive && window.TUTORIAL_SYSTEM.isActive());
+  }
+  function getTownRingRadius(rk) {
+    return TOWN_RING_RADIUS[rk] || 84;
+  }
+  function isMobSuppressedByTutorial(zone, hero, m) {
+    if (!zone || zone.isCave || zone.isInterior || !isTutorialActive()) return false;
+    const C = Math.floor((zone.size || 640) / 2);
+    const rRing = getTownRingRadius(zone.regionKey || zone.key);
+    const dCenter = Math.hypot(m.gx - C, m.gy - C);
+    if (dCenter < rRing + 42) return true;
+    if (hero && Math.hypot(m.gx - hero.gx, m.gy - hero.gy) < 72) return true;
+    return false;
   }
   function formatCompact(n) {
     const v = Math.max(0, Math.round(n));
@@ -341,10 +373,64 @@
     }
   }
 
+  function pickDepthMonsterDef(defs, distFromCenter, rRing) {
+    const depth = Math.max(0, (distFromCenter - (rRing + 8)) / 185);
+    const roll = Math.random();
+    if (depth < 0.28) {
+      // Rim / outer edge of town ring: almost entirely weak tier-1 mobs (e.g. Slimes!)
+      return roll < 0.84 ? defs[0] : defs[1];
+    }
+    if (depth < 0.62) {
+      // Mid Forest: stronger tier-1 + ranged + charger bruisers
+      if (roll < 0.34) return defs[0];
+      if (roll < 0.70) return defs[1];
+      return defs[2];
+    }
+    // Deep Forest: heavy bruisers, ranged elites & Crowned Elites!
+    if (roll < 0.16) return defs[0];
+    if (roll < 0.46) return defs[1];
+    if (roll < 0.80) return defs[2];
+    return defs[3];
+  }
+
   function createMonsterObj(def, gx, gy, extra = {}) {
+    const lvMin = def.lvMin != null ? def.lvMin : Math.max(1, (def.lv || 1) - 2);
+    const lvMax = def.lvMax != null ? def.lvMax : ((def.lv || 1) + 6);
+    const span = Math.max(1, lvMax - lvMin);
+
+    let lv;
+    if (extra.forcedLv != null) {
+      lv = Math.max(lvMin, Math.min(lvMax, Math.round(extra.forcedLv)));
+    } else if (extra.depthRatio != null) {
+      const dr = Math.max(0, Math.min(1, extra.depthRatio));
+      const jitter = (Math.random() - 0.5) * 0.18;
+      const frac = Math.max(0, Math.min(1, dr + jitter));
+      lv = Math.round(lvMin + span * frac);
+    } else {
+      lv = Math.round(lvMin + span * (0.2 + Math.random() * 0.5));
+    }
+
+    const lvFrac = Math.max(0, Math.min(1, (lv - lvMin) / span));
+    const sizeMin = def.sizeMin != null ? def.sizeMin : Math.round((def.size || 42) * 0.72);
+    const sizeMax = def.sizeMax != null ? def.sizeMax : Math.round((def.size || 42) * 1.28);
+    // Smooth proportional growth per level (capped sensibly per creature)
+    const dynSize = Math.round(sizeMin + (sizeMax - sizeMin) * lvFrac);
+
+    const baseLv = def.lv || lvMin;
+    const lvDelta = lv - baseLv;
+    const hpMul = Math.max(0.42, Math.min(4.8, Math.pow(1.15, lvDelta)));
+    const dmgMul = Math.max(0.62, Math.min(2.35, 1 + lvDelta * 0.085));
+    const rewMul = Math.max(0.58, Math.min(3.4, 1 + lvDelta * 0.14));
+
+    const maxHp = Math.max(40, Math.round(def.hp * hpMul));
+    const dmg = Math.max(4, Math.round(def.dmg * dmgMul));
+    const exp = Math.max(10, Math.round((def.exp || 40) * rewMul));
+    const gold = Math.max(6, Math.round((def.gold || 20) * rewMul));
+
     return {
       def, gx, gy, homeX: gx, homeY: gy,
-      hp: def.hp, maxHp: def.hp,
+      lv, size: dynSize,
+      hp: maxHp, maxHp, dmg, exp, gold,
       vx: 0, vy: 0, kbX: 0, kbY: 0,
       atkCd: 0.45 + Math.random() * 0.65,
       teleT: 0, teleMax: def.isElite ? 0.52 : 0.36,
@@ -404,43 +490,53 @@
       return { ...w, spriteKey: wsSpriteKey, ...snapWalkable(zone, w.gx, w.gy) };
     });
 
-    // 2) 10 Monster Lairs (each guarded by 3 regular mobs + 1 Crowned Elite!)
+    const rRing = getTownRingRadius(rk);
+    const maxForestDist = Math.min(255, Math.floor(zone.size * 0.42));
+
+    // 2) 10 Monster Lairs — strictly OUTSIDE the Town Ring (Mid -> Deep Forest), scaled by radial depth!
     const lairs = [];
     const monsters = [];
     for (let i = 0; i < 10; i++) {
       const ang = (i / 10) * Math.PI * 2 + 0.25;
-      const dist = 76 + (i % 3) * 44;
+      const dist = Math.min(maxForestDist - 12, rRing + 46 + (i % 3) * 44);
       const pos = snapWalkable(zone, Math.round(C + Math.cos(ang) * dist), Math.round(C + Math.sin(ang) * dist));
       const lid = `${rk}_lair_${i}`;
       lairs.push({ id: lid, gx: pos.gx, gy: pos.gy });
       if (!state.lairsOpened[lid]) {
+        const dRatio = Math.max(0, Math.min(1, (dist - (rRing + 10)) / Math.max(40, maxForestDist - (rRing + 10))));
         for (let m = 0; m < 4; m++) {
           const ma = (m / 4) * Math.PI * 2;
           const mp = snapWalkable(zone, Math.round(pos.gx + Math.cos(ma) * 4.5), Math.round(pos.gy + Math.sin(ma) * 4.5));
-          const def = m === 3 ? defs[3] : defs[m % 3];
-          monsters.push(createMonsterObj(def, mp.gx, mp.gy, { lairId: lid }));
+          const def = (m === 3) ? defs[3] : pickDepthMonsterDef(defs, dist, rRing);
+          monsters.push(createMonsterObj(def, mp.gx, mp.gy, { lairId: lid, depthRatio: Math.min(1, dRatio + (m === 3 ? 0.15 : 0)) }));
         }
       }
     }
 
-    // 3) 48 Roaming Wild Monsters in 18 natural packs (dist 42..205) + 4 Field Elites!
-    for (let p = 0; p < 18; p++) {
-      const ang = (p / 18) * Math.PI * 2 + 0.12;
-      const dist = 44 + (p % 5) * 36;
+    // 3) 22 Depth-Graded Wilderness Packs — ZERO inside Town Ring during day!
+    //    Rim (rRing+14..132): small Lv.1-4 Slimes/Wolves -> Mid (132..188): mid mobs -> Deep (188..252): huge high-lv mobs & Elites!
+    for (let p = 0; p < 22; p++) {
+      const ang = (p / 22) * Math.PI * 2 + 0.14;
+      const band = p % 5; // 0=outer rim, 1=near forest, 2=mid forest, 3=deep forest, 4=abyssal woods
+      const dist = Math.min(maxForestDist, rRing + 16 + band * 34 + ((p * 7) % 11));
+      const dRatio = Math.max(0, Math.min(1, (dist - (rRing + 10)) / Math.max(40, maxForestDist - (rRing + 10))));
       const center = snapWalkable(zone, Math.round(C + Math.cos(ang) * dist), Math.round(C + Math.sin(ang) * dist));
-      const packSz = (p % 3 === 0) ? 3 : 2;
+      if (Math.hypot(center.gx - C, center.gy - C) < rRing + 10) continue;
+      const packSz = (band === 0) ? 2 : ((p % 3 === 0) ? 3 : 2);
       for (let j = 0; j < packSz; j++) {
         const jAng = (j / packSz) * Math.PI * 2 + p;
-        const mp = snapWalkable(zone, Math.round(center.gx + Math.cos(jAng) * 3.5), Math.round(center.gy + Math.sin(jAng) * 3.5));
-        const def = defs[(p + j) % 3];
-        monsters.push(createMonsterObj(def, mp.gx, mp.gy, { roaming: true }));
+        const mp = snapWalkable(zone, Math.round(center.gx + Math.cos(jAng) * 3.8), Math.round(center.gy + Math.sin(jAng) * 3.8));
+        if (Math.hypot(mp.gx - C, mp.gy - C) < rRing + 8) continue;
+        const def = pickDepthMonsterDef(defs, dist, rRing);
+        monsters.push(createMonsterObj(def, mp.gx, mp.gy, { roaming: true, depthRatio: dRatio }));
       }
     }
-    // 4 Patrol Field Elites (one in each quadrant!)
+    // 4 Patrol Field Elites strictly in Deep Forest (one in each quadrant!)
     for (let e = 0; e < 4; e++) {
       const ang = e * (Math.PI / 2) + 0.78;
-      const ep = snapWalkable(zone, Math.round(C + Math.cos(ang) * 115), Math.round(C + Math.sin(ang) * 115));
-      monsters.push(createMonsterObj(defs[3], ep.gx, ep.gy, { roaming: true }));
+      const eDist = Math.min(maxForestDist - 8, rRing + 112);
+      const ep = snapWalkable(zone, Math.round(C + Math.cos(ang) * eDist), Math.round(C + Math.sin(ang) * eDist));
+      monsters.push(createMonsterObj(defs[3], ep.gx, ep.gy, { roaming: true, depthRatio: 0.88 }));
     }
 
     // 4) 6 Shimmering Dig Spots
@@ -473,12 +569,16 @@
     if (!data) return 0;
     const defs = MONSTER_DEFS[data.rk] || MONSTER_DEFS.MEADOW;
     let added = 0;
+    const C = Math.floor((zone.size || 640) / 2);
+    const rRing = getTownRingRadius(data.rk);
+    const hDist = Math.hypot(hero.gx - C, hero.gy - C);
+    const baseDepth = Math.max(0, Math.min(1, (hDist - rRing) / 170));
     for (let i = 0; i < count; i++) {
       const a = (i / count) * Math.PI * 2 + Math.random() * 0.3;
       const r = 7 + Math.random() * 5;
       const sp = snapWalkable(zone, Math.round(hero.gx + Math.cos(a) * r), Math.round(hero.gy + Math.sin(a) * r));
       const def = (i === count - 1) ? defs[3] : defs[i % 3];
-      data.monsters.push(createMonsterObj(def, sp.gx, sp.gy, { roaming: true }));
+      data.monsters.push(createMonsterObj(def, sp.gx, sp.gy, { roaming: true, depthRatio: Math.min(1, baseDepth + (i / count) * 0.35), isDevSpawn: true }));
       added++;
     }
     return added;
@@ -501,7 +601,7 @@
     const ttStats = (window.TALENT_TREE && window.TALENT_TREE.getStats) ? window.TALENT_TREE.getStats() : null;
     const ttGoldMul = ttStats ? (ttStats.goldExpMul || 1.0) : 1.0;
     const ttRareAdd = ttStats ? (ttStats.rareDropBonus || 0) : 0;
-    const gold = Math.round(m.def.gold * (night ? 1.8 : 1.0) * goldMul * ttGoldMul);
+    const gold = Math.round((m.gold || m.def.gold) * (night ? 1.8 : 1.0) * goldMul * ttGoldMul);
     if (window.RPG_SYSTEMS) window.RPG_SYSTEMS.addGold(gold);
     if (window.RELICS_SYSTEM) window.RELICS_SYSTEM.onMonsterKilled(zone, hero, m.gx, m.gy);
     if (state.hooks.addItem) {
@@ -513,7 +613,7 @@
     }
     if (window.AudioSFX) window.AudioSFX.play('pickup');
     if (window.LEVEL_SYSTEM) {
-      const baseExp = m.def.exp || 40;
+      const baseExp = m.exp || m.def.exp || 40;
       const xpGain = Math.round(baseExp * (night ? 1.4 : 1.0));
       window.LEVEL_SYSTEM.addExp(xpGain, { gx: m.gx, gy: m.gy });
     }
@@ -555,6 +655,7 @@
 
     for (let i = data.monsters.length - 1; i >= 0; i--) {
       const m = data.monsters[i];
+      if (!m.isDevSpawn && isMobSuppressedByTutorial(zone, hero, m)) continue;
       const dx = m.gx - hero.gx, dy = m.gy - hero.gy;
       const dist = Math.hypot(dx, dy);
       if (dist > 4.8) continue;
@@ -603,6 +704,7 @@
 
     for (let i = data.monsters.length - 1; i >= 0; i--) {
       const m = data.monsters[i];
+      if (!m.isDevSpawn && isMobSuppressedByTutorial(zone, hero, m)) continue;
       if (opts.singleTarget && m !== opts.singleTarget) continue;
       const dx = m.gx - cx, dy = m.gy - cy;
       const dist = Math.hypot(dx, dy);
@@ -664,8 +766,9 @@
     for (const m of data.monsters) {
       const p = gridToWorld(m.gx, m.gy);
       const sy = getGroundScreenY(m.gx, m.gy, LAND_ELEV, 0);
-      const rad = m.def.isElite ? 30 : 22;
-      if (Math.abs(wx - p.wx) <= rad && wy >= sy - (m.def.size || 42) && wy <= sy + 8) return m;
+      const mSz = m.size || m.def.size || 42;
+      const rad = Math.max(16, Math.round(mSz * 0.45));
+      if (Math.abs(wx - p.wx) <= rad && wy >= sy - mSz && wy <= sy + 8) return m;
     }
     return null;
   }
@@ -865,23 +968,64 @@
     const fireGy = zone.isCave ? -9999 : (C + 7);
     const night = zone.isCave ? true : isNight();
 
-    // Auto-respawn wilderness packs if population drops below 42
+    const rRing = getTownRingRadius(data.rk);
+    const maxForestDist = Math.min(255, Math.floor((zone.size || 640) * 0.42));
+    const tutActive = isTutorialActive();
+
+    // Night Rim Patrol Spawner (20:00-05:00):
+    // Daytime = center ring completely clear! Nighttime = a few small weak tier-1 mobs (e.g. Slimes Lv.1-3) prowl right along the ring border!
+    if (!zone.isCave) {
+      if (!night) {
+        for (let i = data.monsters.length - 1; i >= 0; i--) {
+          if (data.monsters[i].isNightRim) data.monsters.splice(i, 1);
+        }
+      } else if (!tutActive) {
+        state.nightRimTick += dt;
+        if (state.nightRimTick >= 4.0) {
+          state.nightRimTick = 0;
+          const rimCnt = data.monsters.filter((m) => m.isNightRim).length;
+          if (rimCnt < 6) {
+            const defs = MONSTER_DEFS[data.rk] || MONSTER_DEFS.MEADOW;
+            const weakDef = defs[0];
+            const toSpawn = Math.min(2, 6 - rimCnt);
+            for (let k = 0; k < toSpawn; k++) {
+              const ang = Math.random() * Math.PI * 2;
+              const rimDist = rRing + 2 + Math.random() * 8;
+              const sp = snapWalkable(zone, Math.round(C + Math.cos(ang) * rimDist), Math.round(C + Math.sin(ang) * rimDist));
+              if (Math.hypot(sp.gx - hero.gx, sp.gy - hero.gy) > 10) {
+                const lowLv = (weakDef.lvMin || 1) + Math.floor(Math.random() * 3);
+                data.monsters.push(createMonsterObj(weakDef, sp.gx, sp.gy, {
+                  roaming: true,
+                  isNightRim: true,
+                  forcedLv: lowLv
+                }));
+              }
+            }
+          }
+        }
+      }
+    }
+
+    // Auto-respawn wilderness packs strictly OUTSIDE Town Ring with radial depth scaling
     state.respawnTick += dt;
-    if (!zone.isCave && state.respawnTick >= 12.0) {
+    if (!zone.isCave && !tutActive && state.respawnTick >= 12.0) {
       state.respawnTick = 0;
-      const roamingCount = data.monsters.filter((m) => m.roaming).length;
-      if (roamingCount < 42) {
+      const roamingCount = data.monsters.filter((m) => m.roaming && !m.isNightRim).length;
+      if (roamingCount < 44) {
         const defs = MONSTER_DEFS[data.rk] || MONSTER_DEFS.MEADOW;
         const ang = Math.random() * Math.PI * 2;
-        const dist = 36 + Math.random() * 44;
+        const dist = 36 + Math.random() * 48;
         const rx = Math.round(hero.gx + Math.cos(ang) * dist);
         const ry = Math.round(hero.gy + Math.sin(ang) * dist);
-        if (Math.hypot(rx - C, ry - C) > 34) {
+        const dCenter = Math.hypot(rx - C, ry - C);
+        if (dCenter > rRing + 14 && dCenter < maxForestDist + 8) {
           const sp = snapWalkable(zone, rx, ry);
+          const dRatio = Math.max(0, Math.min(1, (dCenter - (rRing + 10)) / Math.max(40, maxForestDist - (rRing + 10))));
           for (let j = 0; j < 3; j++) {
             const mp = snapWalkable(zone, sp.gx + (j - 1) * 2, sp.gy + (j % 2) * 2);
-            const def = (j === 2 && Math.random() < 0.35) ? defs[3] : defs[Math.floor(Math.random() * 3)];
-            data.monsters.push(createMonsterObj(def, mp.gx, mp.gy, { roaming: true }));
+            if (Math.hypot(mp.gx - C, mp.gy - C) < rRing + 10) continue;
+            const def = pickDepthMonsterDef(defs, dCenter, rRing);
+            data.monsters.push(createMonsterObj(def, mp.gx, mp.gy, { roaming: true, depthRatio: dRatio }));
           }
         }
       }
@@ -913,6 +1057,8 @@
 
     for (let i = 0; i < data.monsters.length; i++) {
       const m = data.monsters[i];
+      if (state.freezeMobs) continue;
+      if (!m.isDevSpawn && isMobSuppressedByTutorial(zone, hero, m)) continue;
       const distH = Math.hypot(hero.gx - m.gx, hero.gy - m.gy);
       if (distH > 54) continue;
 
@@ -957,6 +1103,16 @@
         tryMoveMonster(zone, m, Math.cos(a) * 4 * dt, Math.sin(a) * 4 * dt);
         continue;
       }
+      if (!zone.isCave && !m.isDevSpawn) {
+        const distRing = Math.hypot(m.gx - C, m.gy - C);
+        const safeLimit = m.isNightRim ? (rRing - 3) : (rRing + (night ? 1 : 7));
+        if (distRing < safeLimit) {
+          const outA = Math.atan2(m.gy - C, m.gx - C);
+          tryMoveMonster(zone, m, Math.cos(outA) * 4.5 * dt, Math.sin(outA) * 4.5 * dt);
+          m.aggroLock = 0;
+          continue;
+        }
+      }
 
       // Active charge dash burst for 'charge' archetype (checks collision so boar never climbs trees!)
       if (m.chargeT > 0) {
@@ -965,7 +1121,7 @@
           m.chargeT = 0; // bonked into tree/wall!
         }
         if (Math.hypot(hero.gx - m.gx, hero.gy - m.gy) <= 2.0 && window.SURVIVAL_REBUILD) {
-          window.SURVIVAL_REBUILD.damageHero(Math.round(m.def.dmg * (m.enraged ? 1.25 : 1.0)), zone, hero);
+          window.SURVIVAL_REBUILD.damageHero(Math.round((m.dmg || m.def.dmg) * (m.enraged ? 1.25 : 1.0)), zone, hero);
           m.chargeT = 0;
         }
         continue;
@@ -976,7 +1132,7 @@
         m.teleT -= dt;
         if (m.teleT <= 0) {
           const k = m.def.kind;
-          const strikeDmg = Math.round(m.def.dmg * (m.enraged ? 1.25 : 1.0));
+          const strikeDmg = Math.round((m.dmg || m.def.dmg) * (m.enraged ? 1.25 : 1.0));
           const leadT = Math.min(0.45, distH / 11.5);
           const predGx = hero.gx + _heroVx * leadT * 0.65;
           const predGy = hero.gy + _heroVy * leadT * 0.65;
@@ -1018,7 +1174,7 @@
         continue;
       }
 
-      const heroInSafe = !zone.isCave && Math.hypot(hero.gx - fireGx, hero.gy - fireGy) < 12;
+      const heroInSafe = !zone.isCave && !m.isDevSpawn && (Math.hypot(hero.gx - fireGx, hero.gy - fireGy) < 12 || Math.hypot(hero.gx - C, hero.gy - C) < (night ? (rRing - 8) : (rRing - 2)));
       const isAggro = (distH <= aggroR || (m.aggroLock > 0 && distH <= aggroR + 12)) && !heroInSafe;
       if (isAggro) {
         if (!m.aggroLock) {
@@ -1089,7 +1245,7 @@
       ctx.beginPath(); ctx.ellipse(w.wx, sy, tr, tr * 0.5, 0, 0, Math.PI * 2); ctx.stroke();
     }
     const spr = getMonsterSprite(m.def);
-    const sz = m.def.size || 42;
+    const sz = m.size || m.def.size || 42;
     const isHover = !!m.def.hover;
     const phase = now * (isHover ? 0.0055 : 0.012) + m.homeX;
     const bob = isHover ? (-5 + Math.sin(phase) * 3.5) : (-Math.abs(Math.sin(phase)) * 2.6);
@@ -1150,7 +1306,7 @@
     if (Math.hypot(hero.gx - m.gx, hero.gy - m.gy) <= 22 || showBar) {
       const crown = m.def.isElite ? (m.enraged ? '🔥👑 ' : '👑 ') : '';
       const hpTag = ` [${formatCompact(m.hp)}]`;
-      const mLbl = `${crown}LV.${m.def.lv || 1} ${lang() === 'en' ? m.def.en : m.def.vi}${hpTag}`;
+      const mLbl = `${crown}LV.${m.lv || m.def.lv || 1} ${lang() === 'en' ? m.def.en : m.def.vi}${hpTag}`;
       ctx.font = m.def.isElite ? '900 9.5px Consolas, monospace' : 'bold 9px Consolas, monospace';
       ctx.textAlign = 'center';
       const ly = Math.round(sy - sz - (showBar ? 11 : 4));
@@ -1176,6 +1332,7 @@
     if (!data || !data.monsters) return;
     for (let i = 0; i < data.monsters.length; i++) {
       const m = data.monsters[i];
+      if (!m.isDevSpawn && isMobSuppressedByTutorial(zone, hero, m)) continue;
       if (Math.hypot(hero.gx - m.gx, hero.gy - m.gy) > 48) continue;
       const mElev = window.WORLD_EXT ? window.WORLD_EXT.getElev(zone, Math.round(m.gx), Math.round(m.gy)) : 0;
       const depth = (m.gx + m.gy) * 8 + 1.8 + mElev * 0.5;
@@ -1307,6 +1464,7 @@
     // 6) Wild Monsters (fallback if not already depth-sorted into main drawList)
     if (!skipMonsters) {
       for (const m of data.monsters) {
+        if (!m.isDevSpawn && isMobSuppressedByTutorial(zone, hero, m)) continue;
         if (Math.hypot(hero.gx - m.gx, hero.gy - m.gy) > 48) continue;
         drawSingleMonster(ctx, m, zone, hero, gridToWorld, getGroundScreenY, LAND_ELEV, now);
       }
@@ -1331,13 +1489,46 @@
 
   load();
 
+  function clearMonsters(zone) {
+    const zKey = getZoneKey(zone);
+    if (!zKey || !state.zones[zKey]) return 0;
+    const n = state.zones[zKey].monsters.length;
+    state.zones[zKey].monsters = [];
+    state.zones[zKey].projectiles = [];
+    return n;
+  }
+
+  function resetZoneMonsters(zone) {
+    const zKey = getZoneKey(zone);
+    if (zKey && state.zones[zKey]) delete state.zones[zKey];
+    return ensureZoneAdventure(zone);
+  }
+
+  function toggleFreezeMonsters() {
+    state.freezeMobs = !state.freezeMobs;
+    return state.freezeMobs;
+  }
+
+  function lightAllWaystones(zone) {
+    const data = ensureZoneAdventure(zone);
+    if (!data || !data.waystones) return 0;
+    for (const ws of data.waystones) state.waystonesLit[ws.id] = true;
+    save();
+    return data.waystones.length;
+  }
+
   window.ADVENTURE_WORLD = {
     MONSTER_DEFS,
+    TOWN_RING_RADIUS,
     state,
     load,
     save,
     ensureZoneAdventure,
     spawnMobPackNearHero,
+    clearMonsters,
+    resetZoneMonsters,
+    toggleFreezeMonsters,
+    lightAllWaystones,
     damageMonstersInArc,
     damageMonstersInRadius,
     applyBlackHolePull,

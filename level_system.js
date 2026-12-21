@@ -11,17 +11,19 @@
    */
 
   const STORAGE_KEY = 'iso_level_system_v1';
-  const MAX_LEVEL = 120;
+  const MAX_LEVEL = 500;
 
   const TITLES = [
-    { lv: 1,   vi: 'Lữ Khách Tập Sự',        en: 'Apprentice Traveler' },
-    { lv: 5,   vi: 'Trinh Sát 6 Đảo',        en: 'Sky Island Scout' },
-    { lv: 15,  vi: 'Thợ Săn Rừng Ngọc',      en: 'Emerald Woods Hunter' },
-    { lv: 30,  vi: 'Kẻ Giải Mã Kim Tự Tháp', en: 'Pyramid Breaker' },
-    { lv: 50,  vi: 'Kỵ Sĩ Băng Cực',         en: 'Frost Citadel Knight' },
-    { lv: 75,  vi: 'Bậc Thầy Lò Cao',        en: 'Iron Foundry Master' },
-    { lv: 100, vi: 'Thần Chiến Đô Thị Neon', en: 'Neon Metropolis Overlord' },
-    { lv: 120, vi: 'Chí Tôn 6 Thế Giới',     en: 'Sovereign of Six Realms' }
+    { lv: 1,   vi: 'Lữ Khách Tập Sự',          en: 'Apprentice Traveler' },
+    { lv: 10,  vi: 'Trinh Sát Thảo Nguyên',    en: 'Meadow Scout' },
+    { lv: 25,  vi: 'Thợ Săn Rừng Ngọc',        en: 'Emerald Woods Hunter' },
+    { lv: 50,  vi: 'Kẻ Giải Mã Kim Tự Tháp',   en: 'Pyramid Breaker' },
+    { lv: 100, vi: 'Hiệp Sĩ Bầu Trời',         en: 'Skyward Knight' },
+    { lv: 160, vi: 'Chiến Tướng Cổ Đại',       en: 'Ancient Warlord' },
+    { lv: 240, vi: 'Bá Chủ Quần Đảo',          en: 'Archipelago Overlord' },
+    { lv: 330, vi: 'Huyền Thoại Tinh Tú',      en: 'Astral Legend' },
+    { lv: 420, vi: 'Thần Chiến Vô Song',       en: 'Peerless War God' },
+    { lv: 500, vi: 'Chí Tôn Vĩnh Hằng (LV.500)', en: 'Eternal Sovereign (LV.500)' }
   ];
 
   const state = {
@@ -70,11 +72,11 @@
   // PERMANENT RPG STAT BONUSES
   // =========================================================================
   function getLevelsGained() { return Math.max(0, state.level - 1); }
-  function getBonusMaxHp()      { return getLevelsGained() * 18; }
-  function getBonusMaxStamina() { return getLevelsGained() * 4; }
+  function getBonusMaxHp()      { return getLevelsGained() * 14; }
+  function getBonusMaxStamina() { return Math.min(300, getLevelsGained() * 2); }
   function getBonusAtk()        { return getLevelsGained() * 3; }
-  function getBonusCrit()       { return Math.min(0.42, getLevelsGained() * 0.005); } // +0.5% per level (cap +42%)
-  function getSpeedMul()        { return 1 + Math.min(0.45, Math.floor(state.level / 10) * 0.05); } // +5% per 10 levels (cap +45%)
+  function getBonusCrit()       { return Math.min(0.45, getLevelsGained() * 0.004); } // +0.4% per level (cap +45%)
+  function getSpeedMul()        { return 1 + Math.min(0.45, Math.floor(state.level / 15) * 0.04); } // +4% per 15 levels (cap +45%)
 
   function getTitle() {
     let cur = TITLES[0];
@@ -98,10 +100,10 @@
   function showLevelUpBanner(newLv, gainedCount) {
     const el = ensureBanner();
     const isEn = lang() === 'en';
-    const hpAdd = gainedCount * 12;
+    const hpAdd = gainedCount * 14;
     const atkAdd = gainedCount * 3;
-    const critAdd = gainedCount;
-    const spdNote = (newLv % 5 === 0) ? (isEn ? ' • +5% SPD' : ' • +5% TỐC') : '';
+    const critAdd = (gainedCount * 0.4).toFixed(1).replace(/\.0$/, '');
+    const spdNote = (newLv % 15 === 0) ? (isEn ? ' • +4% SPD' : ' • +4% TỐC') : '';
     const tpNote = isEn ? ` • +${gainedCount} Talent Pt [U]` : ` • +${gainedCount} Điểm Thiên Phú [U]`;
     el.innerHTML = `
       <div class="lu-title">✦ LEVEL UP! LV. ${newLv} ✦</div>
@@ -300,6 +302,31 @@
     ctx.restore();
   }
 
+  function setLevel(targetLv, opts = {}) {
+    const clamped = Math.max(1, Math.min(MAX_LEVEL, Math.floor(Number(targetLv) || 1)));
+    const prev = state.level;
+    state.level = clamped;
+    state.exp = 0;
+    if (window.SURVIVAL_REBUILD && window.SURVIVAL_REBUILD.state) {
+      const maxHp = window.SURVIVAL_REBUILD.getMaxHp ? window.SURVIVAL_REBUILD.getMaxHp() : 100;
+      const maxSta = window.SURVIVAL_REBUILD.getMaxStamina ? window.SURVIVAL_REBUILD.getMaxStamina() : (100 + getBonusMaxStamina());
+      window.SURVIVAL_REBUILD.state.hp = maxHp;
+      window.SURVIVAL_REBUILD.state.stamina = maxSta;
+      if (window.SURVIVAL_REBUILD.save) window.SURVIVAL_REBUILD.save();
+      if (window.SURVIVAL_REBUILD.refreshHud) window.SURVIVAL_REBUILD.refreshHud(true);
+    }
+    if (clamped > prev && !opts.silent) {
+      state.pillarT = 1.6;
+      if (window.AudioSFX) window.AudioSFX.play('shard_fanfare');
+      showLevelUpBanner(clamped, clamped - prev);
+    }
+    save();
+    refreshHud();
+    if (window.TALENT_TREE && window.TALENT_TREE.refreshBadge) window.TALENT_TREE.refreshBadge();
+    if (window.INVENTORY_RELICS_UI && window.INVENTORY_RELICS_UI.isOpen) window.INVENTORY_RELICS_UI.render();
+    return state.level;
+  }
+
   load();
 
   window.LEVEL_SYSTEM = {
@@ -309,6 +336,7 @@
     save,
     xpToNext,
     addExp,
+    setLevel,
     getBonusMaxHp,
     getBonusMaxStamina,
     getBonusAtk,

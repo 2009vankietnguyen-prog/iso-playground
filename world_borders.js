@@ -346,7 +346,7 @@
               if (spr) list.push(makeProp(gx, gy, spr, { spriteKey: `tree_${rk}`, nameKey: `prop.tree.${rk}`, choppable: true, isBush: false, hp: 3, maxHp: 3, resourceId: dropId, dropId, dropQty: 2 }));
             } else if (kindRoll < 0.90 && bushPool.length) {
               const spr = bushPool[Math.floor(h2(gx, gy, seed + 5) * bushPool.length)];
-              if (spr) list.push(makeProp(gx, gy, spr, { spriteKey: `bush_${rk}`, nameKey: `prop.bush.${rk}`, choppable: true, isBush: true, hp: 1, maxHp: 1, resourceId: 'stick', dropId: 'stick', dropQty: 1 }));
+              if (spr) list.push(makeProp(gx, gy, spr, { spriteKey: `bush_${rk}`, nameKey: `prop.bush.${rk}`, choppable: true, isBush: true, hp: 10, maxHp: 10, resourceId: 'stick', dropId: 'stick', dropQty: 1 }));
             } else if (rockPool.length) {
               const spr = rockPool[Math.floor(h2(gx, gy, seed + 6) * rockPool.length)];
               if (spr) list.push(makeProp(gx, gy, spr, { spriteKey: `rock_${rk}`, nameKey: `prop.rock.${rk}`, choppable: false }));
