@@ -24,6 +24,16 @@
     return !!(rk && LOCKED_REGIONS.has(rk));
   }
 
+  // Optimal zero-overlap nameplate anchor side: top-row islands float above crown, bottom-row below cliff
+  const LABEL_PLACEMENT = {
+    WOODS:   'top',
+    CYBER:   'top',
+    FROST:   'top',
+    MEADOW:  'bottom',
+    PYRAMID: 'bottom',
+    FOUNDRY: 'bottom'
+  };
+
   // Balanced 6-island layout modeled on Emerald Woods (~5.1-5.2 radius)
   const HUB_ISLAND_LAYOUT = {
     CYBER:   { cx: 12, cy: 12, rx: 5.1, ry: 5.0, seed: 11 },
@@ -633,62 +643,22 @@
       );
     }
 
+    // Pure pitch-black shadow silhouette (ZERO internal details — only exact outer shape & spires!)
     try {
       const imgData = ctx.getImageData(0, 0, sw, sh);
       const data = imgData.data;
-      const alphaCopy = new Uint8Array(sw * sh);
-      for (let i = 0, p = 0; p < alphaCopy.length; i += 4, p++) {
-        alphaCopy[p] = data[i + 3];
-      }
-
-      for (let y = 0; y < sh; y++) {
-        const rowOff = y * sw;
-        const vNorm = y / Math.max(1, sh - 1);
-        for (let x = 0; x < sw; x++) {
-          const pIdx = rowOff + x;
-          const a = alphaCopy[pIdx];
-          if (a <= 10) continue;
-
-          const idx = pIdx * 4;
-          const lum = (0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2]) / 255;
-
-          // Detect upper/outer silhouette rim for crisp dark-obsidian readability
-          const upEmpty = (y === 0) || (alphaCopy[pIdx - sw] <= 10);
-          const leftEmpty = (x === 0) || (alphaCopy[pIdx - 1] <= 10);
-          const rightEmpty = (x === sw - 1) || (alphaCopy[pIdx + 1] <= 10);
-          const downEmpty = (y === sh - 1) || (alphaCopy[pIdx + sw] <= 10);
-
-          // Map luminance into sleek dark obsidian-charcoal tones (subtle spire/roof contrast, never flat blob)
-          const tone = Math.pow(lum, 1.15) * (1.0 - vNorm * 0.28);
-          let nr = Math.round(10 + tone * 34);
-          let ng = Math.round(12 + tone * 40);
-          let nb = Math.round(20 + tone * 54);
-
-          if (upEmpty || leftEmpty) {
-            nr = Math.min(255, nr + 28);
-            ng = Math.min(255, ng + 34);
-            nb = Math.min(255, nb + 48);
-          } else if (downEmpty || rightEmpty) {
-            nr = Math.max(6, nr - 6);
-            ng = Math.max(7, ng - 6);
-            nb = Math.max(12, nb - 8);
-          }
-
-          data[idx] = nr;
-          data[idx + 1] = ng;
-          data[idx + 2] = nb;
-        }
+      for (let i = 0; i < data.length; i += 4) {
+        if (data[i + 3] <= 10) continue;
+        data[i] = 4;
+        data[i + 1] = 5;
+        data[i + 2] = 8;
       }
       ctx.putImageData(imgData, 0, 0);
     } catch (_) {
-      // Taint-safe fallback (e.g., file:// protocol): exact alpha silhouette via source-atop, ZERO black box
+      // Taint-safe fallback (e.g., file:// protocol): solid pitch-black via source-atop, ZERO black box
       ctx.save();
       ctx.globalCompositeOperation = 'source-atop';
-      const grad = ctx.createLinearGradient(0, 0, 0, sh);
-      grad.addColorStop(0, 'rgba(30, 37, 54, 0.90)');
-      grad.addColorStop(0.55, 'rgba(16, 20, 31, 0.92)');
-      grad.addColorStop(1, 'rgba(9, 11, 18, 0.95)');
-      ctx.fillStyle = grad;
+      ctx.fillStyle = '#040508';
       ctx.fillRect(0, 0, sw, sh);
       ctx.restore();
     }
@@ -1061,10 +1031,8 @@
         ctx.drawImage(tileSpr, Math.round(it.wx - 16 - minX), Math.round(it.wy - 8 - LAND_ELEV - minY), 32, 30);
       }
 
-      // Compute clean nameplate anchor right below the island's southern rock skirt
-      const labelY = Math.round(maxTileWy + 28);
-
-      // Track full visual bounds (including tall landmarks & expanded hover nameplates)
+      // Track full visual bounds (including tall landmarks) for this island
+      let islTopY = minY;
       if (minX < gMinWx) gMinWx = minX;
       if (maxX > gMaxWx) gMaxWx = maxX;
       if (minY < gMinWy) gMinWy = minY;
@@ -1075,14 +1043,24 @@
         const right = left + p.sprite.width;
         const top = p.wy - LAND_ELEV - p.oy;
         const bot = top + p.sprite.height;
+        if (top < islTopY) islTopY = top;
         if (left < gMinWx) gMinWx = left;
         if (right > gMaxWx) gMaxWx = right;
         if (top < gMinWy) gMinWy = top;
         if (bot > gMaxWy) gMaxWy = bot;
       }
 
-      // Reserve space for expanded RPG nameplate (with subtitle line)
-      if (labelY + 22 > gMaxWy) gMaxWy = labelY + 22;
+      // Optimal zero-overlap nameplate anchor: top-row floats above landmark crown, bottom-row below cliff
+      const labelSide = LABEL_PLACEMENT[r.key] || 'bottom';
+      const labelY = (labelSide === 'top')
+        ? Math.round(islTopY - 11)
+        : Math.round(maxTileWy + 26);
+
+      // Reserve camera margin for active (unlocked) nameplates
+      if (!isLockedRegion(r.key)) {
+        if (labelSide === 'top' && labelY - 28 < gMinWy) gMinWy = labelY - 28;
+        if (labelSide === 'bottom' && labelY + 30 > gMaxWy) gMaxWy = labelY + 30;
+      }
 
       const lockedSil = isLockedRegion(r.key)
         ? bakeLockedIslandSilhouette(c, minX, minY, props)
@@ -1103,6 +1081,7 @@
         wy: centerW.wy,
         footY: maxTileWy + 16,
         labelY,
+        labelSide,
         shadowRx: Math.round((maxX - minX) * 0.42),
         shadowRy: Math.round((maxY - minY) * 0.24)
       };
@@ -1461,31 +1440,40 @@
   }
 
   /**
-   * Draw a chamfered Hi-Bit RPG nameplate (#1c1926 fill, #d6a25e brass border)
-   * with optional expanded biome tag + explored % on hover.
+   * Draw an ornate Hi-Bit RPG ribbon crest nameplate for active islands:
+   * - Swallowtail gold-trimmed ribbon wings, vertical obsidian-velvet gradient, faceted biome gem
+   * - Top-row islands anchor cleanly above their crown (pointer down); bottom-row below cliff (pointer up)
+   * - Smoothly expands on hover to reveal biome tag, explored %, and a sleek micro progress bar
    */
   function drawRpgNameplate(ctx, reg, ic, lift, hoverAmt, shakeX) {
-    const locked = isLockedRegion(reg.key);
+    if (isLockedRegion(reg.key)) return;
     const style = BIOME_STYLE[reg.key] || BIOME_STYLE.MEADOW;
     const title = reg.name.toUpperCase();
-    const expanded = hoverAmt > 0.15;
+    const expanded = hoverAmt > 0.14;
     const pct = exploredCache[reg.key] || 0;
-    const sub = locked ? 'COMING SOON...' : `${style.shortTag} • ${pct}%`;
+    const sub = `${style.shortTag} • ${pct}%`;
+    const isTop = ic.labelSide === 'top';
 
-    ctx.font = 'bold 8.5px "Segoe UI", Consolas, monospace';
+    ctx.font = 'bold 9px "Segoe UI", Consolas, monospace';
     const titleW = ctx.measureText(title).width;
-    let boxW = Math.ceil(titleW + 24);
+    let boxW = Math.ceil(titleW + 30);
     if (expanded) {
-      ctx.font = '700 7px "Segoe UI", Consolas, monospace';
+      ctx.font = '700 6.8px "Segoe UI", Consolas, monospace';
       const subW = ctx.measureText(sub).width;
-      boxW = Math.max(boxW, Math.ceil(subW + 18));
+      boxW = Math.max(boxW, Math.ceil(subW + 24));
     }
 
-    const boxH = expanded ? 24 : 15;
+    const boxH = expanded ? 28 : 17;
     const cx = Math.round(ic.wx + (shakeX || 0));
-    const by = Math.round(ic.labelY - lift - (expanded ? 3 : 0));
+    const anchorY = Math.round(ic.labelY - lift);
+    const by = isTop
+      ? (anchorY - boxH - (expanded ? 2 : 0))
+      : (anchorY - (expanded ? 2 : 0));
     const bx = Math.round(cx - boxW / 2);
-    const ch = 3; // chamfer cut size
+    const ch = 3;
+    const wingW = 6;
+    const wingH = Math.min(11, boxH - 4);
+    const wingY = by + Math.round((boxH - wingH) / 2);
 
     const traceChamfer = (x, y, w, h, cut) => {
       ctx.beginPath();
@@ -1500,77 +1488,161 @@
       ctx.closePath();
     };
 
-    // Subtle aura behind hovered nameplate
-    if (hoverAmt > 0.05) {
-      ctx.fillStyle = locked
-        ? `rgba(214, 162, 94, ${(0.16 * hoverAmt).toFixed(2)})`
-        : `rgba(${style.glowRgb}, ${(0.22 * hoverAmt).toFixed(2)})`;
-      traceChamfer(bx - 2, by - 2, boxW + 4, boxH + 4, ch + 1);
+    const drawRibbonWing = (isRight) => {
+      const sx = isRight ? (bx + boxW - 1) : (bx + 1);
+      const dir = isRight ? 1 : -1;
+      const tipX = sx + dir * wingW;
+      const notchX = sx + dir * (wingW - 2.6);
+      const midY = wingY + wingH / 2;
+
+      // Ink shadow
+      ctx.fillStyle = '#08060e';
+      ctx.beginPath();
+      ctx.moveTo(sx, wingY - 1);
+      ctx.lineTo(tipX + dir * 1, wingY - 1);
+      ctx.lineTo(notchX + dir * 1, midY);
+      ctx.lineTo(tipX + dir * 1, wingY + wingH + 2);
+      ctx.lineTo(sx, wingY + wingH + 2);
+      ctx.closePath();
+      ctx.fill();
+
+      // Velvet wing fill
+      ctx.fillStyle = hoverAmt > 0.2 ? '#29213a' : '#191525';
+      ctx.beginPath();
+      ctx.moveTo(sx, wingY);
+      ctx.lineTo(tipX, wingY);
+      ctx.lineTo(notchX, midY);
+      ctx.lineTo(tipX, wingY + wingH);
+      ctx.lineTo(sx, wingY + wingH);
+      ctx.closePath();
+      ctx.fill();
+
+      // Gold ribbon edge trim
+      ctx.strokeStyle = hoverAmt > 0.2 ? '#f7d586' : '#c6934b';
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      ctx.moveTo(sx, wingY + 0.5);
+      ctx.lineTo(tipX - dir * 0.4, wingY + 0.5);
+      ctx.lineTo(notchX - dir * 0.4, midY);
+      ctx.lineTo(tipX - dir * 0.4, wingY + wingH - 0.5);
+      ctx.lineTo(sx, wingY + wingH - 0.5);
+      ctx.stroke();
+    };
+
+    ctx.save();
+
+    // Subtle hover biome aura behind crest
+    if (hoverAmt > 0.04) {
+      ctx.fillStyle = `rgba(${style.glowRgb}, ${(0.22 * hoverAmt).toFixed(2)})`;
+      traceChamfer(bx - 3, by - 3, boxW + 6, boxH + 6, ch + 1);
       ctx.fill();
     }
 
+    // Swallowtail ribbon wings behind main plaque
+    drawRibbonWing(false);
+    drawRibbonWing(true);
+
+    // Directional crest pointer connecting plaque cleanly to its island
+    const ptrY = isTop ? (by + boxH) : by;
+    const ptrDir = isTop ? 1 : -1;
+    ctx.fillStyle = '#08060e';
+    ctx.beginPath();
+    ctx.moveTo(cx - 5, ptrY);
+    ctx.lineTo(cx + 5, ptrY);
+    ctx.lineTo(cx, ptrY + ptrDir * 5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = hoverAmt > 0.2 ? '#f7d586' : '#d6a25e';
+    ctx.beginPath();
+    ctx.moveTo(cx - 3.5, ptrY);
+    ctx.lineTo(cx + 3.5, ptrY);
+    ctx.lineTo(cx, ptrY + ptrDir * 3.5);
+    ctx.closePath();
+    ctx.fill();
+
     // Outer pixel ink shadow
-    ctx.fillStyle = '#0a0810';
+    ctx.fillStyle = '#08060e';
     traceChamfer(bx - 1, by - 1, boxW + 2, boxH + 3, ch);
     ctx.fill();
 
-    // Dark RPG slate panel
-    if (locked) {
-      ctx.fillStyle = hoverAmt > 0.2 ? '#1e1c29' : '#13131b';
+    // Vertical obsidian-velvet gradient body
+    const bgGrad = ctx.createLinearGradient(0, by, 0, by + boxH);
+    if (hoverAmt > 0.2) {
+      bgGrad.addColorStop(0, '#302744');
+      bgGrad.addColorStop(1, '#191426');
     } else {
-      ctx.fillStyle = hoverAmt > 0.2 ? '#241f31' : '#1c1926';
+      bgGrad.addColorStop(0, '#241e33');
+      bgGrad.addColorStop(1, '#13101d');
     }
+    ctx.fillStyle = bgGrad;
     traceChamfer(bx, by, boxW, boxH, ch);
     ctx.fill();
 
-    // Border (muted steel -> weathered brass when locked; warm brass -> gold when unlocked)
-    if (locked) {
-      ctx.strokeStyle = hoverAmt > 0.2 ? '#d6a25e' : '#585f75';
-    } else {
-      ctx.strokeStyle = hoverAmt > 0.2 ? '#f3ca78' : '#d6a25e';
-    }
-    ctx.lineWidth = hoverAmt > 0.2 ? 1.4 : 1.0;
+    // Subtle sunlit top inner bevel gleam
+    ctx.fillStyle = 'rgba(255, 244, 214, 0.14)';
+    ctx.fillRect(bx + ch + 1, by + 1, boxW - (ch + 1) * 2, 1);
+
+    // Brushed antiqued gold border
+    ctx.strokeStyle = hoverAmt > 0.2 ? '#ffe08a' : '#d6a25e';
+    ctx.lineWidth = hoverAmt > 0.2 ? 1.35 : 1.05;
     traceChamfer(bx + 0.5, by + 0.5, boxW - 1, boxH - 1, ch);
     ctx.stroke();
 
-    // Left indicator: tiny pixel padlock for locked islands, biome gem for unlocked islands
-    const gemX = bx + 7;
-    const gemY = by + 7.5;
-    if (locked) {
-      const lkCol = hoverAmt > 0.2 ? '#e2b66d' : '#7b849e';
-      ctx.fillStyle = lkCol;
-      ctx.fillRect(gemX - 1.5, gemY - 3, 3, 1);
-      ctx.fillRect(gemX - 2, gemY - 2, 1, 2);
-      ctx.fillRect(gemX + 1, gemY - 2, 1, 2);
-      ctx.fillRect(gemX - 2.5, gemY, 5, 3.5);
-      ctx.fillStyle = '#13131b';
-      ctx.fillRect(gemX - 0.5, gemY + 1, 1, 1.5);
-    } else {
-      ctx.fillStyle = style.glow;
-      ctx.fillRect(gemX - 2, gemY - 1, 4, 2);
-      ctx.fillRect(gemX - 1, gemY - 2, 2, 4);
-    }
+    // Left faceted biome diamond crest (with soft glow + white specular spark)
+    const gemX = bx + 9;
+    const titleY = by + 8.8;
+    ctx.fillStyle = `rgba(${style.glowRgb}, 0.28)`;
+    ctx.beginPath();
+    ctx.arc(gemX, titleY, 4.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#0a0812';
+    ctx.fillRect(gemX - 3, titleY - 1, 6, 2);
+    ctx.fillRect(gemX - 1, titleY - 3, 2, 6);
+    ctx.fillStyle = style.glow;
+    ctx.fillRect(gemX - 2, titleY - 1, 4, 2);
+    ctx.fillRect(gemX - 1, titleY - 2, 2, 4);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(gemX - 1, titleY - 1, 1, 1);
 
-    // Island Name
+    // Right symmetrical gold stud accent
+    const studX = bx + boxW - 9;
+    ctx.fillStyle = hoverAmt > 0.2 ? '#ffe08a' : '#c6934b';
+    ctx.fillRect(studX - 1.5, titleY - 0.5, 3, 1);
+    ctx.fillRect(studX - 0.5, titleY - 1.5, 1, 3);
+
+    // Crisp Island Name with 1px ink drop shadow
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.font = 'bold 8.5px "Segoe UI", Consolas, monospace';
-    if (locked) {
-      ctx.fillStyle = hoverAmt > 0.2 ? '#ede2cc' : '#969fb5';
-    } else {
-      ctx.fillStyle = hoverAmt > 0.2 ? '#fff4d4' : '#f3ead8';
-    }
-    ctx.fillText(title, cx + 3.5, by + 7.5);
+    ctx.font = 'bold 9px "Segoe UI", Consolas, monospace';
+    ctx.fillStyle = '#07050c';
+    ctx.fillText(title, cx + 1, titleY + 1);
+    ctx.fillStyle = hoverAmt > 0.2 ? '#fff6dc' : '#f5ecda';
+    ctx.fillText(title, cx, titleY);
 
-    // Subtitle line smoothly revealed on hover
+    // Expanded hover tier: hairline gold divider + biome subtitle + micro explored bar
     if (expanded) {
-      ctx.save();
-      ctx.globalAlpha = Math.min(1, (hoverAmt - 0.15) / 0.6);
-      ctx.font = '700 7px "Segoe UI", Consolas, monospace';
-      ctx.fillStyle = locked ? '#e8bc72' : style.glow;
-      ctx.fillText(sub, cx, by + 17.5);
-      ctx.restore();
+      const expAlpha = Math.min(1, (hoverAmt - 0.14) / 0.55);
+      ctx.globalAlpha = expAlpha;
+
+      ctx.fillStyle = 'rgba(214, 162, 94, 0.35)';
+      ctx.fillRect(bx + 8, by + 14.5, boxW - 16, 1);
+
+      ctx.font = '700 6.8px "Segoe UI", Consolas, monospace';
+      ctx.fillStyle = style.glow;
+      ctx.fillText(sub, cx, by + 20);
+
+      // Micro explored progress track at bottom
+      const barW = Math.max(36, boxW - 24);
+      const barX = Math.round(cx - barW / 2);
+      const barY = by + 24;
+      ctx.fillStyle = 'rgba(8, 7, 15, 0.8)';
+      ctx.fillRect(barX, barY, barW, 2);
+      const fillW = Math.round((barW * Math.max(4, pct)) / 100);
+      ctx.fillStyle = style.glow;
+      ctx.fillRect(barX, barY, Math.min(barW, fillW), 2);
     }
+
+    ctx.restore();
   }
 
   function updateBottomBanner(rk, REGIONS) {
@@ -1589,7 +1661,7 @@
       if (isLockedRegion(rk)) {
         bannerEl.classList.add('island-active');
         bannerEl.style.setProperty('--hub-accent', '#d6a25e');
-        mainEl.innerHTML = `<span class="ow-gem" style="background:#7e879f"></span><strong>${reg.name}</strong><span class="ow-sep">—</span><span class="ow-desc">Vùng đất đang bị phong ấn • Sắp ra mắt trong các bản cập nhật sau</span><span class="ow-pct" style="color:#f3ca78">COMING SOON...</span>`;
+        mainEl.innerHTML = `<span class="ow-gem" style="background:#555b6e"></span><strong>???</strong><span class="ow-sep">—</span><span class="ow-desc">Vùng đất bí ẩn đang bị phong ấn • Sắp ra mắt</span><span class="ow-pct" style="color:#f3ca78">COMING SOON...</span>`;
         if (subEl) subEl.textContent = '';
       } else {
         const style = BIOME_STYLE[rk] || BIOME_STYLE.MEADOW;
@@ -1692,13 +1764,13 @@
         ctx.ellipse(ic.wx + shakeX, ic.wy - totalLift - 4, auraR, auraR * 0.64, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        // Crisp rim highlight along cliff edge
-        ctx.fillStyle = locked
-          ? `rgba(214, 162, 94, ${(0.45 * hAmt).toFixed(2)})`
-          : `rgba(${style.glowRgb}, ${(0.68 * hAmt).toFixed(2)})`;
-        for (let i = 0; i < ic.edgeTiles.length; i++) {
-          const et = ic.edgeTiles[i];
-          ctx.fillRect(Math.round(et.wx - 14 + shakeX), Math.round(et.wy + 11 - totalLift), 28, 2);
+        // Crisp rim highlight along cliff edge (unlocked islands only; locked stay pure shadow silhouette)
+        if (!locked) {
+          ctx.fillStyle = `rgba(${style.glowRgb}, ${(0.68 * hAmt).toFixed(2)})`;
+          for (let i = 0; i < ic.edgeTiles.length; i++) {
+            const et = ic.edgeTiles[i];
+            ctx.fillRect(Math.round(et.wx - 14 + shakeX), Math.round(et.wy + 11 - totalLift), 28, 2);
+          }
         }
       }
 
@@ -1748,10 +1820,11 @@
       ctx.fillRect(Math.round(s.wx - sz / 2), Math.round(s.wy - sz / 2), sz, sz);
     }
 
-    // Dedicated top pass for Hi-Bit RPG Nameplates (never clipped by lower islands; hovered drawn last!)
+    // Dedicated top pass for Hi-Bit RPG Nameplates (active islands only — locked islands stay clean & unnamed!)
     if (scene === 'OVERWORLD') {
       let hoveredReg = null;
       for (const r of REGION_LIST) {
+        if (isLockedRegion(r.key)) continue;
         if (r.key === activeHoverKey) {
           hoveredReg = r;
           continue;
@@ -1760,7 +1833,7 @@
         const lf = islandLifts[r.key];
         if (ic && lf) drawRpgNameplate(ctx, r, ic, lf.totalLift, lf.hAmt, lf.shakeX);
       }
-      if (hoveredReg) {
+      if (hoveredReg && !isLockedRegion(hoveredReg.key)) {
         const ic = islandCaches[hoveredReg.key];
         const lf = islandLifts[hoveredReg.key];
         if (ic && lf) drawRpgNameplate(ctx, hoveredReg, ic, lf.totalLift, lf.hAmt, lf.shakeX);
