@@ -96,6 +96,21 @@
       en: 'Cyber Seraph MK-IX',      titleEn: 'Grid Overlord Seraph • Form 1 (25Qa HP)',
       p2Vi: 'Omega Overdrive Seraph',p2TitleVi: '⚠ Thiên Thần Quá Tải Omega • Thức Tỉnh (50Qa HP)',
       p2En: 'Omega Overdrive Seraph',p2TitleEn: '⚠ System Meltdown Omega • Form 2 (50Qa HP)'
+    },
+    SECRET_VOID: {
+      lv: 999, floor: 4,
+      assetKey: 'boss_secret_void', assetKeyP2: 'boss_secret_void_p2', fallbackKey: 'boss_secret_void',
+      maxHp: 999e21, p2MaxHp: 999e21, p2DR: 0.35,
+      color: '#8cd8ff', color2: '#ffd875',
+      p2Color: '#c084ff', p2Color2: '#ffd875',
+      scaleMult: 1.08, p2ScaleMult: 1.22,
+      hover: true, p2Hover: true,
+      gold: 1000000, bossExp: 500000, dmgScale: 3.4,
+      lootId: 'void_core', lootQty: 10, bonusLootId: 'boss_crown', bonusLootQty: 1,
+      vi: '🌌 AETERNUS — KẺ QUAN SÁT VÔ DIỆN', titleVi: 'Boss Bí Mật Tối Thượng • Dạng 1 (999Sx HP)',
+      en: '🌌 AETERNUS — THE SILENT COSMOS',    titleEn: 'Apex Secret Boss • Form 1 (999Sx HP)',
+      p2Vi: '✦ AETERNUS — KỲ DỊ THIÊN HÀ',      p2TitleVi: '✦ Siêu Việt Vô Diện • Thức Tỉnh (999Sx HP)',
+      p2En: '✦ AETERNUS — ASTRAL SINGULARITY',  p2TitleEn: '✦ Transcendent Cosmos • Form 2 (999Sx HP)'
     }
   };
 
@@ -198,6 +213,7 @@
   }
 
   function getBossDef(rk, floor = 1) {
+    if (rk === 'SECRET_VOID') return { ...BOSS_DEFS.SECRET_VOID, floor: 4 };
     const f = Math.max(1, Math.min(3, Math.floor(Number(floor) || 1)));
     if (f >= 2) {
       const custom = FLOOR_BOSS_DEFS[`${rk}_F${f}`];
@@ -225,7 +241,10 @@
   }
 
   function formatCompact(n) {
-    const v = Math.max(0, Math.round(n));
+    const v = Math.max(0, Number(n) || 0);
+    if (v >= 1e27) return (v / 1e27).toFixed(2).replace(/\.00$/, '') + 'Oc';
+    if (v >= 1e24) return (v / 1e24).toFixed(2).replace(/\.00$/, '') + 'Sp';
+    if (v >= 1e21) return (v / 1e21).toFixed(2).replace(/\.00$/, '') + 'Sx';
     if (v >= 1e18) return (v / 1e18).toFixed(2).replace(/\.00$/, '') + 'Qi';
     if (v >= 1e15) return (v / 1e15).toFixed(2).replace(/\.00$/, '') + 'Qa';
     if (v >= 1e12) return (v / 1e12).toFixed(2).replace(/\.00$/, '') + 'T';
@@ -434,6 +453,7 @@
     state.slashes.length = 0;
     state.particles.length = 0;
     state.callout = null;
+    if (window.SECRET_BOSS && window.SECRET_BOSS.clearFightVfx) window.SECRET_BOSS.clearFightVfx();
     refreshHud();
   }
 
@@ -456,7 +476,7 @@
   }
 
   function spawnBoss(rk, gx, gy, floorNum = 1) {
-    const floor = Math.max(1, Math.min(3, Math.floor(Number(floorNum) || 1)));
+    const floor = (rk === 'SECRET_VOID') ? 4 : Math.max(1, Math.min(3, Math.floor(Number(floorNum) || 1)));
     const def = getBossDef(rk, floor);
     state.telegraphs.length = 0;
     state.projectiles.length = 0;
@@ -513,6 +533,7 @@
     state.meteors.length = 0;
     state.beams.length = 0;
     state.hazards.length = 0;
+    if (window.SECRET_BOSS && window.SECRET_BOSS.clearFightVfx) window.SECRET_BOSS.clearFightVfx();
     b.roarT = 1.6;
     state.shakeT = 0.85;
 
@@ -685,7 +706,8 @@
       return false;
     }
     if (b.hp <= 0) return false;
-    if (Math.hypot(b.gx - gx, b.gy - gy) <= (radius + bPad)) {
+    const hitPad = (b.rk === 'SECRET_VOID') ? 5.6 : bPad;
+    if (Math.hypot(b.gx - gx, b.gy - gy) <= (radius + hitPad)) {
       damageBoss(dmg, crit, zone);
       return true;
     }
@@ -790,7 +812,28 @@
   // =========================================================================
   // AAA RAID BOSS SKILL ENGINE v19 (CHOREOGRAPHED MULTI-STAGE PATTERNS!)
   // =========================================================================
-  function fireBossPattern(b, hero) {
+  function makeSecretApi() {
+    return {
+      addSeq: addBossSeq,
+      addShockwave: addBossShockwave,
+      addPillar: addBossPillar,
+      addParticles: addBossParticles,
+      showCallout: showBossCallout,
+      pushProjectile: (p) => state.projectiles.push(p),
+      pushMeteor: (m) => state.meteors.push(m),
+      pushBeam: (bm) => state.beams.push(bm),
+      pushTelegraph: (tg) => state.telegraphs.push(tg),
+      pushLightning: (lt) => state.lightnings.push(lt),
+      shake: (t) => { state.shakeT = Math.max(state.shakeT, t); }
+    };
+  }
+
+  function fireBossPattern(b, hero, zone) {
+    if (b.rk === 'SECRET_VOID' && window.SECRET_BOSS && window.SECRET_BOSS.fireSecretPattern) {
+      window.SECRET_BOSS.fireSecretPattern(b, hero, zone, makeSecretApi());
+      enforceBossVfxCaps();
+      return;
+    }
     const p2 = b.form === 2;
     const enr = !!b.enraged;
     const fl = b.floor || 1;
@@ -1292,11 +1335,18 @@
       }
     }
 
-    // 2) Boss Attack Cadence
+    // 2) Boss Attack Cadence (Secret Boss attacks MUCH faster & deadlier!)
     b.atkCd -= dt;
     if (b.atkCd <= 0) {
-      fireBossPattern(b, hero);
-      b.atkCd = b.enraged ? 1.45 : (b.form === 2 ? 1.85 : 2.45);
+      fireBossPattern(b, hero, zone);
+      if (b.rk === 'SECRET_VOID') {
+        b.atkCd = b.enraged ? 0.90 : (b.form === 2 ? 1.10 : 1.48);
+      } else {
+        b.atkCd = b.enraged ? 1.45 : (b.form === 2 ? 1.85 : 2.45);
+      }
+    }
+    if (b.rk === 'SECRET_VOID' && window.SECRET_BOSS && window.SECRET_BOSS.updateSecret) {
+      window.SECRET_BOSS.updateSecret(dt, zone, hero, b, makeSecretApi());
     }
 
     const dmgScale = b.def.dmgScale || 1;
@@ -1470,6 +1520,11 @@
   function renderWorld(ctx, zone, hero, gridToWorld, getGroundScreenY, LAND_ELEV, now) {
     if (!zone || (!zone.isCastleInterior && (zone.isCave || zone.isInterior))) return;
 
+    // Render Hidden Astral Monolith Rift at Central Meadow Far SE Edge (598, 594)!
+    if (!zone.isCastleInterior && window.SECRET_BOSS && window.SECRET_BOSS.renderOverworldShrine) {
+      window.SECRET_BOSS.renderOverworldShrine(ctx, zone, hero, gridToWorld, getGroundScreenY, LAND_ELEV, now);
+    }
+
     ctx.save();
     ctx.imageSmoothingEnabled = false;
 
@@ -1546,7 +1601,7 @@
       const tProg = isTransforming ? (1 - b.transformT / (b.transformDur || 2.0)) : 1;
 
       const scaleMult = showP2Visual ? (b.def.p2ScaleMult || 1.22) : (b.def.scaleMult || 1.05);
-      const floorBaseH = b.floor === 3 ? 465 : (b.floor === 2 ? 318 : (inGrandCastle ? 222 : 200));
+      const floorBaseH = b.rk === 'SECRET_VOID' ? 485 : (b.floor === 3 ? 465 : (b.floor === 2 ? 318 : (inGrandCastle ? 222 : 200)));
       const baseH = floorBaseH * scaleMult;
       const ringRx = Math.round(baseH * 0.40);
       const ringRy = Math.round(ringRx * 0.46);
@@ -1618,6 +1673,11 @@
       const shakeAmp = isTransforming ? 8.5 : (b.roarT > 0 ? 6.0 : (b.hitFlashT > 0 ? 4.5 : 0));
       const hitShakeX = shakeAmp > 0 ? Math.sin(now * 0.11) * shakeAmp : 0;
 
+      const isSecretBoss = (b.rk === 'SECRET_VOID');
+      if (isSecretBoss && window.SECRET_BOSS && window.SECRET_BOSS.renderBossBackLayer) {
+        window.SECRET_BOSS.renderBossBackLayer(ctx, b, bp, by, baseH, showP2Visual, now);
+      }
+
       if (asset && asset.img) {
         let popMul = 1.0;
         if (isTransforming && showP2Visual) {
@@ -1655,10 +1715,16 @@
           ctx.fillRect(Math.round(px - sz / 2), Math.round(py - sz / 2), sz, sz);
         }
         ctx.restore();
+      } else if (isSecretBoss && window.SECRET_BOSS && window.SECRET_BOSS.drawProceduralSecretBody) {
+        window.SECRET_BOSS.drawProceduralSecretBody(ctx, Math.round(bp.wx + hitShakeX), Math.round(by + 14 + hoverLift), baseH, showP2Visual, now);
       } else {
         const bw = Math.round(baseH * 0.65), bh = Math.round(baseH);
         ctx.fillStyle = b.hitFlashT > 0 ? '#ffffff' : pCol1;
         ctx.fillRect(Math.round(bp.wx - bw / 2), Math.round(by - bh + hoverLift), bw, bh);
+      }
+
+      if (isSecretBoss && window.SECRET_BOSS && window.SECRET_BOSS.renderBossFrontLayer) {
+        window.SECRET_BOSS.renderBossFrontLayer(ctx, b, bp, by, baseH, showP2Visual, now, gridToWorld, getGroundScreenY, LAND_ELEV);
       }
 
       // Floating Boss Skill Cast Callout above the Boss!
@@ -1848,6 +1914,11 @@
       ctx.restore();
     }
 
+    // 7b) Secret Boss Custom Hand-Drawn Skill VFX (Matrix Lasers, 12 Spears, Gravity Wells, Donut Waves!)
+    if (window.SECRET_BOSS && window.SECRET_BOSS.renderSecretVfx) {
+      window.SECRET_BOSS.renderSecretVfx(ctx, zone, gridToWorld, getGroundScreenY, LAND_ELEV, now);
+    }
+
     // 8) Boss VFX Particles
     for (const pt of state.particles) {
       const p = gridToWorld(pt.gx, pt.gy);
@@ -1901,6 +1972,12 @@
     defeatKey,
     isFloorDefeated,
     getBossDef,
+    markAll9FloorsDefeated() {
+      for (const rk of ['MEADOW', 'WOODS', 'PYRAMID']) {
+        for (let fl = 1; fl <= 3; fl++) state.defeated[defeatKey(rk, fl)] = true;
+      }
+      save();
+    },
     state,
     load,
     save,

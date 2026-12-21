@@ -818,6 +818,26 @@
         }
       }
 
+      // 15b) Preload Secret Boss Square Arena & Faceless Cosmic Boss Sprites (v21)
+      tasks.push(
+        loadImage('assets/interiors/castle_interior_secret_void.png?v=21')
+          .then((img) => {
+            state.castleInteriors.secret_void = { img, w: img.naturalWidth, h: img.naturalHeight, file: 'assets/interiors/castle_interior_secret_void.png' };
+          })
+          .catch(() => {})
+      );
+      for (const sk of ['boss_secret_void', 'boss_secret_void_p2']) {
+        const sFile = `assets/bosses/${sk}.png`;
+        tasks.push(
+          loadImage(sFile + '?v=21')
+            .then((img) => {
+              const cleaned = processBossSprite(img);
+              state.bosses[sk] = { img: cleaned.img, w: cleaned.w, h: cleaned.h, file: sFile };
+            })
+            .catch(() => {})
+        );
+      }
+
       // 16) Preload 10 Unique House Interior Paintings (assets/interiors/house_interior_*.png)
       state.houseInteriors = state.houseInteriors || {};
       if (manifest.house_interiors) {

@@ -554,7 +554,7 @@
   </div>
 </div>
 
-<script src="asset_loader.js?v=20"></script>
+<script src="asset_loader.js?v=21"></script>
 <script src="world_elevation_caves.js?v=13"></script>
 <script src="world_rings_gen.js?v=13"></script>
 <script src="meadow_town_layout.js?v=13"></script>
@@ -569,7 +569,8 @@
 <script src="dialogue_system.js?v=11"></script>
 <script src="level_system.js?v=16"></script>
 <script src="survival_rebuild.js?v=16"></script>
-<script src="boss_system.js?v=20"></script>
+<script src="secret_boss.js?v=21"></script>
+<script src="boss_system.js?v=21"></script>
 <script src="world_life.js?v=5"></script>
 <script src="adventure_world.js?v=16"></script>
 <script src="quest_system.js?v=2"></script>
@@ -580,7 +581,7 @@
 <script src="tree_guard.js?v=16"></script>
 <script src="minimap_radar.js?v=4"></script>
 <script src="fullmap_system.js?v=6"></script>
-<script src="dev_tools.js?v=18"></script>
+<script src="dev_tools.js?v=21"></script>
 <script src="training_dummy.js?v=12"></script>
 <script src="hero_skills_system.js?v=17"></script>
 <script src="title_screen.js"></script>
@@ -596,7 +597,7 @@
 <script src="ui_settings.js?v=11"></script>
 <script src="house_interiors_data.js?v=3"></script>
 <script src="interiors.js?v=13"></script>
-<script src="castle_interiors.js?v=20"></script>
+<script src="castle_interiors.js?v=21"></script>
 <script src="crafting.js?v=16"></script>
 <script src="held_item_action.js?v=16"></script>
 <script src="compass_nav.js?v=10"></script>
@@ -4097,7 +4098,8 @@
     if (entMeta.poiType === 'portal' && activeZone.isCastleInterior) { returnToOverworld(); return; }
     if (entMeta.poiType === 'portal') return;
 
-    const floor = Math.max(1, Math.min(3, Math.floor(Number(castleFloor || entMeta.castleFloor) || 1)));
+    const isSecretVoid = !!(entMeta && (entMeta.isSecretVoid || entMeta.regionKey === 'SECRET_VOID'));
+    const floor = isSecretVoid ? 4 : Math.max(1, Math.min(3, Math.floor(Number(castleFloor || entMeta.castleFloor) || 1)));
     const isCastle = entMeta.poiType === 'landmark' && window.CASTLE_INTERIORS && window.CASTLE_INTERIORS.buildCastleInterior;
     const cacheKey = isCastle ? `${entMeta.id}_f${floor}` : entMeta.id;
     const surfZone = activeZone.isCave ? activeZone.surfaceZone : activeZone;
@@ -4109,7 +4111,7 @@
     if (window.BOSS_SYSTEM && window.BOSS_SYSTEM.clearFight) window.BOSS_SYSTEM.clearFight();
     closeDialogue(); closeInventory();
     trTitle.textContent = (isCastle ? floorTitle : entMeta.name).toUpperCase();
-    trSub.textContent = isCastle ? `TIẾN VÀO TẦNG ${floor}/3 • ĐẤU TRƯỜNG BOSS...` : `ĐANG VÀO ${entMeta.name.toUpperCase()}...`;
+    trSub.textContent = isSecretVoid ? '🌌 BƯỚC VÀO ĐIỆN VŨ TRỤ ẨN • AETERNUS (999Sx HP)...' : (isCastle ? `TIẾN VÀO TẦNG ${floor}/3 • ĐẤU TRƯỜNG BOSS...` : `ĐANG VÀO ${entMeta.name.toUpperCase()}...`);
     curtainEl.classList.add('active');
 
     setTimeout(() => {
@@ -4137,7 +4139,7 @@
       cam.zoom = cam.targetZoom = recZoom;
       cam.followHero = true;
 
-      modeBadge.textContent = (rz.isCastleInterior ? `CITADEL T${floor}/3 • ` : 'INTERIOR • ') + entMeta.name.toUpperCase();
+      modeBadge.textContent = isSecretVoid ? '🌌 SECRET BOSS • 999Sx HP' : ((rz.isCastleInterior ? `CITADEL T${floor}/3 • ` : 'INTERIOR • ') + entMeta.name.toUpperCase());
       hudBiome.textContent = isCastle ? floorTitle : entMeta.name;
       hudZoneTag.textContent = rz.roomLabel || 'NỘI THẤT 14×10';
       refreshPoiUI();
@@ -4150,6 +4152,23 @@
           : 'Bấm [F] nói chuyện hoặc bước ra thảm cửa phía Nam để ra ngoài.'
       );
     }, 280);
+  }
+
+  function enterSecretBossDimension() {
+    if (!window.CASTLE_INTERIORS) return;
+    const z = buildZone('MEADOW');
+    if (!activeZone || activeZone.isCave || activeZone.isInterior) activeZone = z;
+    const secretEnt = {
+      id: 'SECRET_VOID_ABYSS',
+      name: '🌌 ĐIỆN VŨ TRỤ ẨN — AETERNUS (999Sx)',
+      poiType: 'landmark',
+      regionKey: 'SECRET_VOID',
+      isSecretVoid: true,
+      castleFloor: 4,
+      gx: 598,
+      gy: 594
+    };
+    enterBuilding(secretEnt, 4);
   }
 
   function enterCastleFloor(rk, floor = 1) {
@@ -4554,6 +4573,9 @@
           if (nearObj && window.RPG_SYSTEMS.handleInteriorAction(nearObj, activeZone)) {
             return;
           }
+        }
+        if (window.SECRET_BOSS && window.SECRET_BOSS.handleOverworldInteract(activeZone, hero, { showToast, onEnterSecretBoss: enterSecretBossDimension })) {
+          return;
         }
         if (window.BOSS_SYSTEM && window.BOSS_SYSTEM.handleInteract(activeZone, hero)) {
           return;
@@ -7137,7 +7159,8 @@
       enterBiome: (rk) => enterZone(rk, { force: true }),
       enterBossHall: (rk, floor = 1) => {
         enterCastleFloor(rk, floor);
-      }
+      },
+      enterSecretBoss: () => enterSecretBossDimension()
     });
   }
   window.__GAME_QA_HOOKS__ = {

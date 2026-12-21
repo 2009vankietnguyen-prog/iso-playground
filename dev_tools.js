@@ -585,6 +585,12 @@
           <div class="dt-grid">
             <button class="dt-btn boss" id="dt-dev-respawn-boss">🔄 ${tr('Respawn Boss Dạng 1', 'Respawn Boss F1')}</button>
             <button class="dt-btn boss" id="dt-dev-boss-p2">🔥 ${tr('Ép Phase 2 Ngay', 'Force Phase 2')}</button>
+          </div>
+          <div class="dt-sec" style="margin-top:8px;"><span>🌌 ${tr('Boss Bí Mật (999Sx • Rìa Meadow)', 'Secret Apex Boss (999Sx)')}</span></div>
+          <div class="dt-grid">
+            <button class="dt-btn gold span2" id="dt-enter-secret-boss">🌌 ${tr('Vào Thẳng Boss Bí Mật — AETERNUS (999Sx)', 'Enter Secret Boss — AETERNUS (999Sx)')}</button>
+            <button class="dt-btn ws" id="dt-tp-secret-shrine">📍 ${tr('TP Khe Nứt Rìa Meadow', 'TP Secret Rift (Meadow)')}</button>
+            <button class="dt-btn on" id="dt-unlock-9boss">🔓 ${tr('Mở Khóa 9/9 Boss Tầng', 'Unlock 9/9 Floor Bosses')}</button>
             <button class="dt-btn ws span2" id="dt-dev-dummy">🎯 ${tr('TP Bù Nhìn Tập Luyện / Gọi 3 Dummy', 'TP Training Dummy / 3× Dummies')}</button>
           </div>
         </div>
@@ -870,6 +876,36 @@
         state.hooks.showToast(tr('🔄 Đã Respawn Boss Dạng 1!', '🔄 Boss Form 1 Respawned!'), `${lang() === 'en' ? b.def.en : b.def.vi} — ${hpStr} HP`);
       }
       renderPanel();
+    });
+    bind('#dt-enter-secret-boss', () => {
+      if (state.hooks.enterSecretBoss) {
+        state.hooks.enterSecretBoss();
+        setOpen(false);
+      }
+    });
+    bind('#dt-tp-secret-shrine', () => {
+      const zNow = state.hooks.getZone ? state.hooks.getZone() : null;
+      const curRk = zNow ? (zNow.regionKey || zNow.key) : '';
+      if (curRk !== 'MEADOW' && state.hooks.enterBiome) {
+        state.hooks.enterBiome('MEADOW');
+        setTimeout(() => {
+          safeTeleport(592, 590, tr('🌌 Khe Nứt Vũ Trụ Ẩn (Rìa Đông Nam Meadow)', '🌌 Hidden Astral Rift (Meadow SE Edge)'));
+        }, 560);
+      } else {
+        safeTeleport(592, 590, tr('🌌 Khe Nứt Vũ Trụ Ẩn (Rìa Đông Nam Meadow)', '🌌 Hidden Astral Rift (Meadow SE Edge)'));
+      }
+      setOpen(false);
+    });
+    bind('#dt-unlock-9boss', () => {
+      if (window.BOSS_SYSTEM && window.BOSS_SYSTEM.markAll9FloorsDefeated) {
+        window.BOSS_SYSTEM.markAll9FloorsDefeated();
+        if (state.hooks.showToast) {
+          state.hooks.showToast(
+            tr('🔓 Đã Mở Khóa 9/9 Boss Tầng!', '🔓 All 9/9 Floor Bosses Unlocked!'),
+            tr('Khe Nứt Vũ Trụ ở góc Đông Nam Meadow (598, 594) đã mở phong ấn!', 'The Astral Rift at Meadow SE Edge (598, 594) is now OPEN!')
+          );
+        }
+      }
     });
     bind('#dt-dev-boss-p2', () => {
       if (!zone || !hero || !window.BOSS_SYSTEM || !window.BOSS_SYSTEM.forcePhase2) return;

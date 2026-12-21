@@ -21,7 +21,8 @@
     CYBER: 'neon',
     PYRAMID: 'desert',
     FROST: 'frost',
-    FOUNDRY: 'foundry'
+    FOUNDRY: 'foundry',
+    SECRET_VOID: 'secret_void'
   };
 
   const BIOME_ACCENT = {
@@ -30,7 +31,8 @@
     CYBER: '#38f8ff',
     PYRAMID: '#ffd166',
     FROST: '#7ce8ff',
-    FOUNDRY: '#ff8a4c'
+    FOUNDRY: '#ff8a4c',
+    SECRET_VOID: '#c084ff'
   };
 
   const FLOOR_TITLES = {
@@ -48,6 +50,10 @@
       1: { vi: 'Tầng 1 • Đại Sảnh Sa Thạch',        en: 'Floor 1 • Sandstone Chamber' },
       2: { vi: 'Tầng 2 • Điện Vàng Nhật Quang',     en: 'Floor 2 • Grand Solar Treasury' },
       3: { vi: 'Tầng 3 • Thánh Đỉnh Nhật Thực (ĐẠI ĐẤU TRƯỜNG)', en: 'Floor 3 • Eclipse Sun-God Apex' }
+    },
+    SECRET_VOID: {
+      1: { vi: '🌌 ĐIỆN VŨ TRỤ ẨN • AETERNUS (999Sx)', en: '🌌 ASTRAL MONOLITH VAULT • AETERNUS (999Sx)' },
+      4: { vi: '🌌 ĐIỆN VŨ TRỤ ẨN • AETERNUS (999Sx)', en: '🌌 ASTRAL MONOLITH VAULT • AETERNUS (999Sx)' }
     }
   };
 
@@ -59,7 +65,8 @@
   const FLOOR_SPECS = {
     1: { gridN: 200, arenaGx: 32, arenaGy: 72, drawW: 3680, arenaRad: 26, hallZoom: 1.48, arenaZoom: 1.24 },
     2: { gridN: 240, arenaGx: 40, arenaGy: 88, drawW: 4480, arenaRad: 33, hallZoom: 1.28, arenaZoom: 1.04 },
-    3: { gridN: 280, arenaGx: 48, arenaGy: 104, drawW: 5600, arenaRad: 42, hallZoom: 1.06, arenaZoom: 0.84 }
+    3: { gridN: 280, arenaGx: 48, arenaGy: 104, drawW: 5600, arenaRad: 42, hallZoom: 1.06, arenaZoom: 0.84 },
+    4: { gridN: 280, arenaGx: 48, arenaGy: 104, drawW: 5800, arenaRad: 44, hallZoom: 1.02, arenaZoom: 0.80 }
   };
 
   const HERO_RENDER_SCALE = 1.30;
@@ -85,7 +92,7 @@
   }
 
   function getFloorBounds(floor = 1) {
-    const f = Math.max(1, Math.min(3, Math.floor(Number(floor) || 1)));
+    const f = Math.max(1, Math.min(4, Math.floor(Number(floor) || 1)));
     const sp = FLOOR_SPECS[f] || FLOOR_SPECS[1];
     const drawW = sp.drawW;
     const drawH = Math.round(drawW * (1512 / 2688));
@@ -154,12 +161,16 @@
     const aAcross = aDu * 0.62 + aDv * 0.78;
     if (Math.abs(aAlong) <= 0.090 && Math.abs(aAcross) <= 0.052) return 1;
 
-    // Zone 2: Grand Octagonal / Circular Boss Arena (Expanded on Floor 2 & Floor 3!)
-    const rU = f === 3 ? 0.205 : (f === 2 ? 0.184 : 0.168);
-    const rV = f === 3 ? 0.190 : (f === 2 ? 0.172 : 0.158);
-    const arU = (u - ARENA_ANCHOR_U) / rU;
-    const arV = (v - ARENA_ANCHOR_V) / rV;
-    if (arU * arU + arV * arV <= 1.0) return 2;
+    // Zone 2: Floor 4 (Secret Boss) is a TRUE SQUARE diamond arena; Floors 1-3 are circular!
+    if (f === 4) {
+      if (Math.abs(u - 0.500) / 0.315 + Math.abs(v - 0.538) / 0.295 <= 1.0) return 2;
+    } else {
+      const rU = f === 3 ? 0.205 : (f === 2 ? 0.184 : 0.168);
+      const rV = f === 3 ? 0.190 : (f === 2 ? 0.172 : 0.158);
+      const arU = (u - ARENA_ANCHOR_U) / rU;
+      const arV = (v - ARENA_ANCHOR_V) / rV;
+      if (arU * arU + arV * arV <= 1.0) return 2;
+    }
 
     // Stairway Corridor (Zone 2 -> Zone 3)
     const sDu = u - 0.680;
@@ -232,13 +243,14 @@
 
   function buildCastleInterior(entMeta, surfaceZone, deps, floorNum = 1) {
     const { T, REGIONS, CHUNK_SIZE = 16 } = deps;
-    const floor = Math.max(1, Math.min(3, Math.floor(Number(floorNum || entMeta.castleFloor) || 1)));
+    const isSecret = !!(entMeta && (entMeta.regionKey === 'SECRET_VOID' || entMeta.isSecretVoid));
+    const floor = isSecret ? 4 : Math.max(1, Math.min(3, Math.floor(Number(floorNum || entMeta.castleFloor) || 1)));
     const b = getFloorBounds(floor);
     const N = b.gridN;
     const zChunks = Math.ceil(N / CHUNK_SIZE);
-    const rk = (surfaceZone && (surfaceZone.regionKey || surfaceZone.key)) || entMeta.regionKey || 'MEADOW';
+    const rk = isSecret ? 'SECRET_VOID' : ((surfaceZone && (surfaceZone.regionKey || surfaceZone.key)) || entMeta.regionKey || 'MEADOW');
     const baseKey = CASTLE_KEY_MAP[rk] || 'meadow';
-    const castleKey = floor === 1 ? baseKey : `${baseKey}_f${floor}`;
+    const castleKey = isSecret ? 'secret_void' : (floor === 1 ? baseKey : `${baseKey}_f${floor}`);
 
     const tiles = new Uint8Array(N * N);
     const flags = new Uint8Array(N * N);
@@ -330,7 +342,7 @@
       isInterior: true,
       isCastleInterior: true,
       interiorTemplate: 'castle_citadel',
-      roomLabel: `TẦNG ${floor}/3 • ${floor === 3 ? 'ĐỈNH THÁP TỐI THƯỢNG' : (floor === 2 ? 'ĐẠI ĐIỆN' : 'SẢNH BOSS')}`,
+      roomLabel: isSecret ? '🌌 ĐIỆN VŨ TRỤ ẨN • AETERNUS (999Sx)' : `TẦNG ${floor}/3 • ${floor === 3 ? 'ĐỈNH THÁP TỐI THƯỢNG' : (floor === 2 ? 'ĐẠI ĐIỆN' : 'SẢNH BOSS')}`,
       caveMeta: entMeta,
       surfaceZone,
       tiles, flags, elevMap, blockCount,
@@ -382,8 +394,8 @@
     const rk = zone.regionKey;
     const pulse = 0.55 + 0.45 * Math.sin(now * 0.0045);
 
-    // Subtle cosmic / golden ambient rim on Floor 2 & Floor 3 arenas
-    if (floor >= 2) {
+    // Subtle cosmic / golden ambient rim on Floor 2 & Floor 3 circular arenas (Floor 4 is a clean painted square!)
+    if (floor >= 2 && floor <= 3) {
       const cp = gridToWorld(b.arenaGx, b.arenaGy);
       const cy = getGroundScreenY(b.arenaGx, b.arenaGy, LAND_ELEV, 0);
       ctx.save();
@@ -536,7 +548,7 @@
       }
       return true;
     }
-    if (floor < 3) {
+    if (rk !== 'SECRET_VOID' && floor < 3) {
       if (window.AudioSFX) window.AudioSFX.play('shard_fanfare');
       if (hooks && hooks.onEnterCastleFloor) {
         hooks.onEnterCastleFloor(rk, floor + 1);
