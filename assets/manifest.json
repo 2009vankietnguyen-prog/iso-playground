@@ -1,0 +1,1714 @@
+{
+  "buildings": {
+    "cyber_castle": {
+      "file": "assets/buildings/cyber_castle.png",
+      "w": 1009,
+      "h": 1024,
+      "anchorX": 0.5,
+      "anchorY": 0.86
+    },
+    "frost_citadel": {
+      "file": "assets/buildings/frost_citadel.png",
+      "w": 1024,
+      "h": 1012,
+      "anchorX": 0.5,
+      "anchorY": 0.9
+    },
+    "sunken_pyramid": {
+      "file": "assets/buildings/sunken_pyramid.png",
+      "w": 1024,
+      "h": 912,
+      "anchorX": 0.5,
+      "anchorY": 0.78
+    },
+    "iron_foundry": {
+      "file": "assets/buildings/iron_foundry.png",
+      "w": 1018,
+      "h": 1024,
+      "anchorX": 0.5,
+      "anchorY": 0.85
+    },
+    "world_tree": {
+      "file": "assets/buildings/world_tree.png",
+      "w": 943,
+      "h": 1024,
+      "anchorX": 0.5,
+      "anchorY": 0.91
+    },
+    "meadow_hub": {
+      "file": "assets/buildings/meadow_hub.png",
+      "w": 1011,
+      "h": 1024,
+      "anchorX": 0.5,
+      "anchorY": 0.89
+    },
+    "center_meadow": {
+      "file": "assets/buildings/center_meadow.png",
+      "w": 577,
+      "h": 768,
+      "anchorX": 0.5,
+      "anchorY": 0.89
+    },
+    "center_woods": {
+      "file": "assets/buildings/center_woods.png",
+      "w": 581,
+      "h": 768,
+      "anchorX": 0.5,
+      "anchorY": 0.89
+    },
+    "center_neon": {
+      "file": "assets/buildings/center_neon.png",
+      "w": 559,
+      "h": 768,
+      "anchorX": 0.5,
+      "anchorY": 0.89
+    },
+    "center_desert": {
+      "file": "assets/buildings/center_desert.png",
+      "w": 768,
+      "h": 658,
+      "anchorX": 0.5,
+      "anchorY": 0.89
+    },
+    "center_frost": {
+      "file": "assets/buildings/center_frost.png",
+      "w": 768,
+      "h": 759,
+      "anchorX": 0.5,
+      "anchorY": 0.89
+    },
+    "center_foundry": {
+      "file": "assets/buildings/center_foundry.png",
+      "w": 768,
+      "h": 728,
+      "anchorX": 0.5,
+      "anchorY": 0.89
+    }
+  },
+  "tiles": {
+    "meadow": {
+      "file": "assets/tiles/tile_meadow.png",
+      "w": 128,
+      "h": 111
+    },
+    "cyber": {
+      "file": "assets/tiles/tile_cyber.png",
+      "w": 128,
+      "h": 111
+    },
+    "woods": {
+      "file": "assets/tiles/tile_woods.png",
+      "w": 128,
+      "h": 110
+    },
+    "sand": {
+      "file": "assets/tiles/tile_sand.png",
+      "w": 128,
+      "h": 111
+    },
+    "frost": {
+      "file": "assets/tiles/tile_frost.png",
+      "w": 128,
+      "h": 110
+    },
+    "foundry": {
+      "file": "assets/tiles/tile_foundry.png",
+      "w": 128,
+      "h": 122
+    }
+  },
+  "characters": {
+    "hero_walk": {
+      "sheet": "assets/characters/hero_walk_sheet.png",
+      "frames": 4,
+      "frameWidth": 74,
+      "frameHeight": 102
+    },
+    "hero_16": {
+      "frameWidth": 84,
+      "frameHeight": 132,
+      "dirs": {
+        "sw": [
+          "assets/characters/hero_sw_0.png",
+          "assets/characters/hero_sw_1.png",
+          "assets/characters/hero_sw_2.png",
+          "assets/characters/hero_sw_3.png"
+        ],
+        "se": [
+          "assets/characters/hero_se_0.png",
+          "assets/characters/hero_se_1.png",
+          "assets/characters/hero_se_2.png",
+          "assets/characters/hero_se_3.png"
+        ],
+        "nw": [
+          "assets/characters/hero_nw_0.png",
+          "assets/characters/hero_nw_1.png",
+          "assets/characters/hero_nw_2.png",
+          "assets/characters/hero_nw_3.png"
+        ],
+        "ne": [
+          "assets/characters/hero_ne_0.png",
+          "assets/characters/hero_ne_1.png",
+          "assets/characters/hero_ne_2.png",
+          "assets/characters/hero_ne_3.png"
+        ]
+      }
+    }
+  },
+  "props": {
+    "neon_tower_cyan": {
+      "file": "assets/props/neon_tower_cyan.png",
+      "w": 184,
+      "h": 384
+    },
+    "neon_tower_pink": {
+      "file": "assets/props/neon_tower_pink.png",
+      "w": 251,
+      "h": 384
+    },
+    "neon_arcade": {
+      "file": "assets/props/neon_arcade.png",
+      "w": 384,
+      "h": 345
+    },
+    "neon_spire_gold": {
+      "file": "assets/props/neon_spire_gold.png",
+      "w": 143,
+      "h": 384
+    },
+    "neon_holo_tree": {
+      "file": "assets/props/neon_holo_tree.png",
+      "w": 165,
+      "h": 192
+    },
+    "neon_kiosk": {
+      "file": "assets/props/neon_kiosk.png",
+      "w": 128,
+      "h": 192
+    },
+    "woods_cabin_small": {
+      "file": "assets/props/woods_cabin_small.png",
+      "w": 362,
+      "h": 384
+    },
+    "woods_cabin_large": {
+      "file": "assets/props/woods_cabin_large.png",
+      "w": 384,
+      "h": 361
+    },
+    "woods_shrine": {
+      "file": "assets/props/woods_shrine.png",
+      "w": 372,
+      "h": 384
+    },
+    "woods_tree_oak": {
+      "file": "assets/props/woods_tree_oak.png",
+      "w": 192,
+      "h": 192
+    },
+    "woods_mushroom": {
+      "file": "assets/props/woods_mushroom.png",
+      "w": 183,
+      "h": 192
+    },
+    "woods_tree_willow": {
+      "file": "assets/props/woods_tree_willow.png",
+      "w": 170,
+      "h": 192
+    },
+    "desert_temple": {
+      "file": "assets/props/desert_temple.png",
+      "w": 384,
+      "h": 369
+    },
+    "desert_tent": {
+      "file": "assets/props/desert_tent.png",
+      "w": 384,
+      "h": 291
+    },
+    "desert_stall": {
+      "file": "assets/props/desert_stall.png",
+      "w": 384,
+      "h": 323
+    },
+    "desert_obelisk": {
+      "file": "assets/props/desert_obelisk.png",
+      "w": 122,
+      "h": 192
+    },
+    "desert_palm": {
+      "file": "assets/props/desert_palm.png",
+      "w": 129,
+      "h": 192
+    },
+    "desert_arch": {
+      "file": "assets/props/desert_arch.png",
+      "w": 384,
+      "h": 355
+    },
+    "meadow_castle": {
+      "file": "assets/props/meadow_castle.png",
+      "w": 384,
+      "h": 372
+    },
+    "meadow_cottage": {
+      "file": "assets/props/meadow_cottage.png",
+      "w": 384,
+      "h": 359
+    },
+    "meadow_windmill": {
+      "file": "assets/props/meadow_windmill.png",
+      "w": 244,
+      "h": 384
+    },
+    "meadow_fountain": {
+      "file": "assets/props/meadow_fountain.png",
+      "w": 384,
+      "h": 317
+    },
+    "meadow_tree": {
+      "file": "assets/props/meadow_tree.png",
+      "w": 177,
+      "h": 192
+    },
+    "meadow_crystal_hub": {
+      "file": "assets/props/meadow_crystal_hub.png",
+      "w": 347,
+      "h": 384
+    },
+    "frost_igloo": {
+      "file": "assets/props/frost_igloo.png",
+      "w": 384,
+      "h": 338
+    },
+    "frost_watchtower": {
+      "file": "assets/props/frost_watchtower.png",
+      "w": 205,
+      "h": 384
+    },
+    "frost_arch": {
+      "file": "assets/props/frost_arch.png",
+      "w": 357,
+      "h": 384
+    },
+    "frost_crystal": {
+      "file": "assets/props/frost_crystal.png",
+      "w": 183,
+      "h": 192
+    },
+    "frost_pine_tall": {
+      "file": "assets/props/frost_pine_tall.png",
+      "w": 111,
+      "h": 192
+    },
+    "frost_pine_crystal": {
+      "file": "assets/props/frost_pine_crystal.png",
+      "w": 128,
+      "h": 192
+    },
+    "foundry_steam_tower": {
+      "file": "assets/props/foundry_steam_tower.png",
+      "w": 283,
+      "h": 384
+    },
+    "foundry_workshop": {
+      "file": "assets/props/foundry_workshop.png",
+      "w": 384,
+      "h": 345
+    },
+    "foundry_gears": {
+      "file": "assets/props/foundry_gears.png",
+      "w": 384,
+      "h": 363
+    },
+    "foundry_crucible": {
+      "file": "assets/props/foundry_crucible.png",
+      "w": 384,
+      "h": 381
+    },
+    "foundry_ore_cart": {
+      "file": "assets/props/foundry_ore_cart.png",
+      "w": 192,
+      "h": 171
+    },
+    "foundry_crates_lamp": {
+      "file": "assets/props/foundry_crates_lamp.png",
+      "w": 157,
+      "h": 192
+    },
+    "shared_portal": {
+      "file": "assets/props/shared_portal.png",
+      "w": 367,
+      "h": 384
+    },
+    "shared_stump": {
+      "file": "assets/props/shared_stump.png",
+      "w": 192,
+      "h": 142
+    },
+    "shared_lamp": {
+      "file": "assets/props/shared_lamp.png",
+      "w": 66,
+      "h": 192
+    },
+    "shared_crates": {
+      "file": "assets/props/shared_crates.png",
+      "w": 192,
+      "h": 171
+    },
+    "foundry_tree_0": {
+      "file": "assets/props/foundry_tree_0.png",
+      "w": 272,
+      "h": 280
+    },
+    "foundry_tree_1": {
+      "file": "assets/props/foundry_tree_1.png",
+      "w": 280,
+      "h": 247
+    },
+    "foundry_tree_2": {
+      "file": "assets/props/foundry_tree_2.png",
+      "w": 270,
+      "h": 280
+    },
+    "foundry_bush_0": {
+      "file": "assets/props/foundry_bush_0.png",
+      "w": 192,
+      "h": 160
+    },
+    "foundry_bush_1": {
+      "file": "assets/props/foundry_bush_1.png",
+      "w": 192,
+      "h": 146
+    },
+    "foundry_stump": {
+      "file": "assets/props/foundry_stump.png",
+      "w": 192,
+      "h": 144
+    },
+    "desert_cactus_tall": {
+      "file": "assets/props/desert_cactus_tall.png",
+      "w": 146,
+      "h": 240
+    },
+    "desert_cactus_bush": {
+      "file": "assets/props/desert_cactus_bush.png",
+      "w": 192,
+      "h": 156
+    },
+    "frost_crystal_new": {
+      "file": "assets/props/frost_crystal_new.png",
+      "w": 215,
+      "h": 240
+    },
+    "frost_bush": {
+      "file": "assets/props/frost_bush.png",
+      "w": 192,
+      "h": 172
+    },
+    "neon_bush": {
+      "file": "assets/props/neon_bush.png",
+      "w": 192,
+      "h": 183
+    },
+    "foundry_ore_crate": {
+      "file": "assets/props/foundry_ore_crate.png",
+      "w": 177,
+      "h": 192
+    },
+    "desert_rock_new": {
+      "file": "assets/props/desert_rock_new.png",
+      "w": 192,
+      "h": 174
+    },
+    "woods_bush_fern": {
+      "file": "assets/props/woods_bush_fern.png",
+      "w": 192,
+      "h": 158
+    },
+    "tree_meadow_oak": {
+      "file": "assets/props/tree_meadow_oak.png",
+      "w": 339,
+      "h": 340
+    },
+    "tree_meadow_birch": {
+      "file": "assets/props/tree_meadow_birch.png",
+      "w": 217,
+      "h": 340
+    },
+    "tree_meadow_blossom": {
+      "file": "assets/props/tree_meadow_blossom.png",
+      "w": 338,
+      "h": 340
+    },
+    "tree_woods_mossy": {
+      "file": "assets/props/tree_woods_mossy.png",
+      "w": 336,
+      "h": 340
+    },
+    "tree_woods_mushroom": {
+      "file": "assets/props/tree_woods_mushroom.png",
+      "w": 330,
+      "h": 340
+    },
+    "tree_woods_willow": {
+      "file": "assets/props/tree_woods_willow.png",
+      "w": 306,
+      "h": 340
+    },
+    "tree_frost_pine": {
+      "file": "assets/props/tree_frost_pine.png",
+      "w": 211,
+      "h": 340
+    },
+    "tree_frost_spruce": {
+      "file": "assets/props/tree_frost_spruce.png",
+      "w": 243,
+      "h": 340
+    },
+    "tree_frost_crystal": {
+      "file": "assets/props/tree_frost_crystal.png",
+      "w": 298,
+      "h": 340
+    },
+    "tree_desert_palm": {
+      "file": "assets/props/tree_desert_palm.png",
+      "w": 251,
+      "h": 340
+    },
+    "tree_desert_acacia": {
+      "file": "assets/props/tree_desert_acacia.png",
+      "w": 340,
+      "h": 241
+    },
+    "tree_desert_cactus": {
+      "file": "assets/props/tree_desert_cactus.png",
+      "w": 189,
+      "h": 340
+    },
+    "tree_foundry_ash": {
+      "file": "assets/props/tree_foundry_ash.png",
+      "w": 335,
+      "h": 340
+    },
+    "tree_foundry_cinder": {
+      "file": "assets/props/tree_foundry_cinder.png",
+      "w": 340,
+      "h": 340
+    },
+    "tree_foundry_ember": {
+      "file": "assets/props/tree_foundry_ember.png",
+      "w": 335,
+      "h": 340
+    },
+    "tree_neon_bio": {
+      "file": "assets/props/tree_neon_bio.png",
+      "w": 339,
+      "h": 340
+    },
+    "tree_neon_willow": {
+      "file": "assets/props/tree_neon_willow.png",
+      "w": 327,
+      "h": 340
+    },
+    "tree_neon_bonsai": {
+      "file": "assets/props/tree_neon_bonsai.png",
+      "w": 340,
+      "h": 322
+    },
+    "bush_meadow": {
+      "file": "assets/props/bush_meadow.png",
+      "w": 192,
+      "h": 154
+    },
+    "bush_woods": {
+      "file": "assets/props/bush_woods.png",
+      "w": 192,
+      "h": 157
+    },
+    "bush_frost": {
+      "file": "assets/props/bush_frost.png",
+      "w": 192,
+      "h": 154
+    },
+    "bush_foundry": {
+      "file": "assets/props/bush_foundry.png",
+      "w": 192,
+      "h": 160
+    },
+    "bush_desert": {
+      "file": "assets/props/bush_desert.png",
+      "w": 192,
+      "h": 168
+    },
+    "bush_neon": {
+      "file": "assets/props/bush_neon.png",
+      "w": 192,
+      "h": 164
+    },
+    "stump_meadow": {
+      "file": "assets/props/stump_meadow.png",
+      "w": 192,
+      "h": 147
+    },
+    "stump_woods": {
+      "file": "assets/props/stump_woods.png",
+      "w": 192,
+      "h": 157
+    },
+    "stump_neon": {
+      "file": "assets/props/stump_neon.png",
+      "w": 192,
+      "h": 151
+    },
+    "stump_desert": {
+      "file": "assets/props/stump_desert.png",
+      "w": 192,
+      "h": 167
+    },
+    "stump_frost": {
+      "file": "assets/props/stump_frost.png",
+      "w": 192,
+      "h": 145
+    },
+    "stump_foundry": {
+      "file": "assets/props/stump_foundry.png",
+      "w": 192,
+      "h": 162
+    },
+    "training_dummy": {
+      "file": "assets/training_dummy.png",
+      "w": 147,
+      "h": 256
+    }
+  },
+  "npcs": {
+    "cyber": {
+      "file": "assets/npcs/npc_cyber.png",
+      "w": 106,
+      "h": 192
+    },
+    "woods": {
+      "file": "assets/npcs/npc_woods.png",
+      "w": 133,
+      "h": 192
+    },
+    "desert": {
+      "file": "assets/npcs/npc_desert.png",
+      "w": 138,
+      "h": 192
+    },
+    "meadow": {
+      "file": "assets/npcs/npc_meadow.png",
+      "w": 120,
+      "h": 192
+    },
+    "frost": {
+      "file": "assets/npcs/npc_frost.png",
+      "w": 144,
+      "h": 192
+    },
+    "foundry": {
+      "file": "assets/npcs/npc_foundry.png",
+      "w": 113,
+      "h": 192
+    }
+  },
+  "terrain": {
+    "desert_boulder": {
+      "file": "assets/terrain/desert_boulder.png",
+      "w": 384,
+      "h": 303
+    },
+    "desert_mesa": {
+      "file": "assets/terrain/desert_mesa.png",
+      "w": 384,
+      "h": 334
+    },
+    "desert_stairs": {
+      "file": "assets/terrain/desert_stairs.png",
+      "w": 384,
+      "h": 318
+    },
+    "desert_oasis": {
+      "file": "assets/terrain/desert_oasis.png",
+      "w": 384,
+      "h": 217
+    },
+    "desert_bridge": {
+      "file": "assets/terrain/desert_bridge.png",
+      "w": 384,
+      "h": 254
+    },
+    "desert_scatter": {
+      "file": "assets/terrain/desert_scatter.png",
+      "w": 256,
+      "h": 131
+    }
+  },
+  "caves": {
+    "meadow": {
+      "file": "assets/caves/cave_meadow.png",
+      "w": 384,
+      "h": 339
+    },
+    "woods": {
+      "file": "assets/caves/cave_woods.png",
+      "w": 384,
+      "h": 361
+    },
+    "desert": {
+      "file": "assets/caves/cave_desert.png",
+      "w": 384,
+      "h": 335
+    },
+    "frost": {
+      "file": "assets/caves/cave_frost.png",
+      "w": 384,
+      "h": 350
+    },
+    "foundry": {
+      "file": "assets/caves/cave_foundry.png",
+      "w": 384,
+      "h": 344
+    },
+    "neon": {
+      "file": "assets/caves/cave_neon.png",
+      "w": 384,
+      "h": 338
+    }
+  },
+  "meadow_props": {
+    "blacksmith_forge": {
+      "file": "assets/props/meadow/blacksmith_forge.png",
+      "w": 362,
+      "h": 384
+    },
+    "village_tavern": {
+      "file": "assets/props/meadow/village_tavern.png",
+      "w": 370,
+      "h": 384
+    },
+    "village_bakery": {
+      "file": "assets/props/meadow/village_bakery.png",
+      "w": 384,
+      "h": 366
+    },
+    "apothecary_cottage": {
+      "file": "assets/props/meadow/apothecary_cottage.png",
+      "w": 384,
+      "h": 354
+    },
+    "market_hall": {
+      "file": "assets/props/meadow/market_hall.png",
+      "w": 384,
+      "h": 345
+    },
+    "guildhall": {
+      "file": "assets/props/meadow/guildhall.png",
+      "w": 328,
+      "h": 384
+    },
+    "farm_barn": {
+      "file": "assets/props/meadow/farm_barn.png",
+      "w": 384,
+      "h": 331
+    },
+    "greenhouse": {
+      "file": "assets/props/meadow/greenhouse.png",
+      "w": 384,
+      "h": 370
+    },
+    "carpenter_shed": {
+      "file": "assets/props/meadow/carpenter_shed.png",
+      "w": 384,
+      "h": 324
+    },
+    "watermill": {
+      "file": "assets/props/meadow/watermill.png",
+      "w": 384,
+      "h": 376
+    },
+    "watchtower": {
+      "file": "assets/props/meadow/watchtower.png",
+      "w": 228,
+      "h": 384
+    },
+    "thatched_farmhouse": {
+      "file": "assets/props/meadow/thatched_farmhouse.png",
+      "w": 384,
+      "h": 335
+    },
+    "horse_stable": {
+      "file": "assets/props/meadow/horse_stable.png",
+      "w": 384,
+      "h": 332
+    },
+    "stone_chapel": {
+      "file": "assets/props/meadow/stone_chapel.png",
+      "w": 384,
+      "h": 381
+    },
+    "observatory_library": {
+      "file": "assets/props/meadow/observatory_library.png",
+      "w": 384,
+      "h": 384
+    },
+    "gazebo": {
+      "file": "assets/props/meadow/gazebo.png",
+      "w": 327,
+      "h": 384
+    }
+  },
+  "title": {
+    "title_bg": {
+      "file": "assets/title/title_bg.png",
+      "w": 1920,
+      "h": 1080
+    },
+    "title_logo": {
+      "file": "assets/title/title_logo.png",
+      "w": 1024,
+      "h": 417
+    },
+    "sky_airship": {
+      "file": "assets/title/sky_airship.png",
+      "w": 512,
+      "h": 474
+    },
+    "hot_air_balloon": {
+      "file": "assets/title/hot_air_balloon.png",
+      "w": 313,
+      "h": 512
+    },
+    "cloud_bank": {
+      "file": "assets/title/cloud_bank.png",
+      "w": 512,
+      "h": 300
+    },
+    "cloud_wisp": {
+      "file": "assets/title/cloud_wisp.png",
+      "w": 512,
+      "h": 346
+    },
+    "distant_islet": {
+      "file": "assets/title/distant_islet.png",
+      "w": 426,
+      "h": 512
+    },
+    "sail_boat": {
+      "file": "assets/title/sail_boat.png",
+      "w": 509,
+      "h": 512
+    }
+  },
+  "forage_props": {
+    "bush_green": {
+      "file": "assets/props/bush_green.png",
+      "w": 192,
+      "h": 170
+    },
+    "bush_berry": {
+      "file": "assets/props/bush_berry.png",
+      "w": 192,
+      "h": 157
+    },
+    "bush_flower": {
+      "file": "assets/props/bush_flower.png",
+      "w": 192,
+      "h": 147
+    },
+    "crafting_bench": {
+      "file": "assets/props/crafting_bench.png",
+      "w": 192,
+      "h": 168
+    },
+    "stick_pile": {
+      "file": "assets/props/stick_pile.png",
+      "w": 192,
+      "h": 139
+    },
+    "stump_moss": {
+      "file": "assets/props/stump_moss.png",
+      "w": 192,
+      "h": 176
+    }
+  },
+  "items": {
+    "stick": {
+      "file": "assets/items/stick.png",
+      "w": 128,
+      "h": 128
+    },
+    "wood_axe": {
+      "file": "assets/items/wood_axe.png",
+      "w": 128,
+      "h": 128
+    },
+    "stone": {
+      "file": "assets/items/stone.png",
+      "w": 128,
+      "h": 128
+    },
+    "stone_axe": {
+      "file": "assets/items/stone_axe.png",
+      "w": 128,
+      "h": 128
+    },
+    "wood_log": {
+      "file": "assets/items/wood_log.png",
+      "w": 128,
+      "h": 128
+    },
+    "berries": {
+      "file": "assets/items/berries.png",
+      "w": 128,
+      "h": 128
+    },
+    "fiber": {
+      "file": "assets/items/fiber.png",
+      "w": 96,
+      "h": 85
+    },
+    "iron_axe": {
+      "file": "assets/items/iron_axe.png",
+      "w": 128,
+      "h": 128
+    },
+    "pickaxe": {
+      "file": "assets/items/pickaxe.png",
+      "w": 96,
+      "h": 94
+    },
+    "iron_sword": {
+      "file": "assets/items/iron_sword.png",
+      "w": 128,
+      "h": 128
+    },
+    "crystal_shard": {
+      "file": "assets/items/crystal_shard.png",
+      "w": 84,
+      "h": 96
+    },
+    "hp_potion": {
+      "file": "assets/items/hp_potion.png",
+      "w": 128,
+      "h": 128
+    },
+    "mana_potion": {
+      "file": "assets/items/mana_potion.png",
+      "w": 128,
+      "h": 128
+    },
+    "bread": {
+      "file": "assets/items/bread.png",
+      "w": 128,
+      "h": 128
+    },
+    "swift_boots": {
+      "file": "assets/items/swift_boots.png",
+      "w": 96,
+      "h": 95
+    },
+    "lantern": {
+      "file": "assets/items/lantern.png",
+      "w": 52,
+      "h": 96
+    },
+    "dungeon_key": {
+      "file": "assets/items/dungeon_key.png",
+      "w": 96,
+      "h": 67
+    },
+    "relic_wind_claw": {
+      "file": "assets/items/relic_wind_claw.png",
+      "w": 128,
+      "h": 128
+    },
+    "relic_thunder_stone": {
+      "file": "assets/items/relic_thunder_stone.png",
+      "w": 88,
+      "h": 96
+    },
+    "relic_soul_ring": {
+      "file": "assets/items/relic_soul_ring.png",
+      "w": 128,
+      "h": 128
+    },
+    "relic_firefly_lantern": {
+      "file": "assets/items/relic_firefly_lantern.png",
+      "w": 128,
+      "h": 128
+    },
+    "relic_hunter_boots": {
+      "file": "assets/items/relic_hunter_boots.png",
+      "w": 128,
+      "h": 128
+    },
+    "relic_ember_charm": {
+      "file": "assets/items/relic_ember_charm.png",
+      "w": 62,
+      "h": 96
+    },
+    "relic_bandit_ring": {
+      "file": "assets/items/relic_bandit_ring.png",
+      "w": 89,
+      "h": 96
+    },
+    "frost_crystal_item": {
+      "file": "assets/items/frost_crystal_item.png",
+      "w": 67,
+      "h": 96
+    },
+    "coal_ore": {
+      "file": "assets/items/coal_ore.png",
+      "w": 128,
+      "h": 128
+    },
+    "iron_ingot": {
+      "file": "assets/items/iron_ingot.png",
+      "w": 128,
+      "h": 128
+    },
+    "rope": {
+      "file": "assets/items/rope.png",
+      "w": 128,
+      "h": 128
+    },
+    "gold_pouch": {
+      "file": "assets/items/gold_pouch.png",
+      "w": 128,
+      "h": 128
+    },
+    "astrolabe_relic": {
+      "file": "assets/items/astrolabe_relic.png",
+      "w": 95,
+      "h": 96
+    },
+    "workbench_icon": {
+      "file": "assets/items/workbench_icon.png",
+      "w": 96,
+      "h": 78
+    },
+    "anvil_icon": {
+      "file": "assets/items/anvil_icon.png",
+      "w": 128,
+      "h": 128
+    },
+    "treasure_chest_icon": {
+      "file": "assets/items/treasure_chest_icon.png",
+      "w": 96,
+      "h": 64
+    },
+    "iron_pickaxe": {
+      "file": "assets/items/iron_pickaxe.png",
+      "w": 128,
+      "h": 128
+    },
+    "starlight_dust": {
+      "file": "assets/items/starlight_dust.png",
+      "w": 128,
+      "h": 128
+    },
+    "hunter_boots": {
+      "file": "assets/items/hunter_boots.png",
+      "w": 128,
+      "h": 128
+    },
+    "brass_lantern": {
+      "file": "assets/items/brass_lantern.png",
+      "w": 128,
+      "h": 128
+    },
+    "ancient_key": {
+      "file": "assets/items/ancient_key.png",
+      "w": 128,
+      "h": 128
+    },
+    "relic_lightning_stone": {
+      "file": "assets/items/relic_lightning_stone.png",
+      "w": 128,
+      "h": 128
+    },
+    "relic_fire_amulet": {
+      "file": "assets/items/relic_fire_amulet.png",
+      "w": 128,
+      "h": 128
+    },
+    "relic_thief_ring": {
+      "file": "assets/items/relic_thief_ring.png",
+      "w": 128,
+      "h": 128
+    },
+    "frost_crystal": {
+      "file": "assets/items/frost_crystal.png",
+      "w": 128,
+      "h": 128
+    },
+    "astrolabe_shard": {
+      "file": "assets/items/astrolabe_shard.png",
+      "w": 128,
+      "h": 128
+    },
+    "crafting_bench_icon": {
+      "file": "assets/items/crafting_bench_icon.png",
+      "w": 128,
+      "h": 128
+    },
+    "chest_icon": {
+      "file": "assets/items/chest_icon.png",
+      "w": 128,
+      "h": 128
+    },
+    "wood_sword": {
+      "file": "assets/items/wood_sword.png",
+      "w": 128,
+      "h": 128
+    },
+    "stone_sword": {
+      "file": "assets/items/stone_sword.png",
+      "w": 128,
+      "h": 128
+    },
+    "crystal_sword": {
+      "file": "assets/items/crystal_sword.png",
+      "w": 128,
+      "h": 128
+    },
+    "solar_blade": {
+      "file": "assets/items/solar_blade.png",
+      "w": 128,
+      "h": 128
+    },
+    "frost_battleaxe": {
+      "file": "assets/items/frost_battleaxe.png",
+      "w": 128,
+      "h": 128
+    },
+    "magma_hammer": {
+      "file": "assets/items/magma_hammer.png",
+      "w": 128,
+      "h": 128
+    },
+    "leather_armor": {
+      "file": "assets/items/leather_armor.png",
+      "w": 128,
+      "h": 128
+    },
+    "iron_armor": {
+      "file": "assets/items/iron_armor.png",
+      "w": 128,
+      "h": 128
+    },
+    "crystal_shield": {
+      "file": "assets/items/crystal_shield.png",
+      "w": 128,
+      "h": 128
+    },
+    "fishing_rod": {
+      "file": "assets/items/fishing_rod.png",
+      "w": 128,
+      "h": 128
+    },
+    "treasure_map": {
+      "file": "assets/items/treasure_map.png",
+      "w": 128,
+      "h": 128
+    },
+    "boss_crown": {
+      "file": "assets/items/boss_crown.png",
+      "w": 128,
+      "h": 128
+    },
+    "woods_log": {
+      "file": "assets/items/woods_log.png",
+      "w": 128,
+      "h": 128
+    },
+    "cyber_plank": {
+      "file": "assets/items/cyber_plank.png",
+      "w": 128,
+      "h": 128
+    },
+    "palm_wood": {
+      "file": "assets/items/palm_wood.png",
+      "w": 128,
+      "h": 128
+    },
+    "frost_log": {
+      "file": "assets/items/frost_log.png",
+      "w": 128,
+      "h": 128
+    },
+    "ash_log": {
+      "file": "assets/items/ash_log.png",
+      "w": 128,
+      "h": 128
+    },
+    "koi_fish": {
+      "file": "assets/items/koi_fish.png",
+      "w": 128,
+      "h": 128
+    },
+    "roasted_fish": {
+      "file": "assets/items/roasted_fish.png",
+      "w": 128,
+      "h": 128
+    },
+    "herbal_soup": {
+      "file": "assets/items/herbal_soup.png",
+      "w": 128,
+      "h": 128
+    },
+    "apple_pie": {
+      "file": "assets/items/apple_pie.png",
+      "w": 128,
+      "h": 128
+    },
+    "stamina_potion": {
+      "file": "assets/items/stamina_potion.png",
+      "w": 128,
+      "h": 128
+    },
+    "shadow_essence": {
+      "file": "assets/items/shadow_essence.png",
+      "w": 128,
+      "h": 128
+    },
+    "prismatic_core": {
+      "file": "assets/items/prismatic_core.png",
+      "w": 128,
+      "h": 128
+    }
+  },
+  "bosses": {
+    "boss_meadow": {
+      "file": "assets/bosses/boss_meadow.png",
+      "w": 291,
+      "h": 360
+    },
+    "boss_woods": {
+      "file": "assets/bosses/boss_woods.png",
+      "w": 291,
+      "h": 360
+    },
+    "boss_neon": {
+      "file": "assets/bosses/boss_neon.png",
+      "w": 316,
+      "h": 360
+    },
+    "boss_desert": {
+      "file": "assets/bosses/boss_desert.png",
+      "w": 286,
+      "h": 360
+    },
+    "boss_frost": {
+      "file": "assets/bosses/boss_frost.png",
+      "w": 284,
+      "h": 360
+    },
+    "boss_foundry": {
+      "file": "assets/bosses/boss_foundry.png",
+      "w": 327,
+      "h": 360
+    }
+  },
+  "borders": {
+    "border_meadow_1": {
+      "file": "assets/borders/border_meadow_1.png",
+      "w": 415,
+      "h": 420
+    },
+    "border_meadow_2": {
+      "file": "assets/borders/border_meadow_2.png",
+      "w": 412,
+      "h": 420
+    },
+    "border_woods_1": {
+      "file": "assets/borders/border_woods_1.png",
+      "w": 419,
+      "h": 420
+    },
+    "border_woods_2": {
+      "file": "assets/borders/border_woods_2.png",
+      "w": 420,
+      "h": 414
+    },
+    "border_frost_1": {
+      "file": "assets/borders/border_frost_1.png",
+      "w": 415,
+      "h": 420
+    },
+    "border_frost_2": {
+      "file": "assets/borders/border_frost_2.png",
+      "w": 420,
+      "h": 384
+    },
+    "border_neon_1": {
+      "file": "assets/borders/border_neon_1.png",
+      "w": 420,
+      "h": 410
+    },
+    "border_neon_2": {
+      "file": "assets/borders/border_neon_2.png",
+      "w": 420,
+      "h": 419
+    },
+    "border_desert_1": {
+      "file": "assets/borders/border_desert_1.png",
+      "w": 420,
+      "h": 398
+    },
+    "border_desert_2": {
+      "file": "assets/borders/border_desert_2.png",
+      "w": 420,
+      "h": 408
+    },
+    "border_foundry_1": {
+      "file": "assets/borders/border_foundry_1.png",
+      "w": 420,
+      "h": 404
+    },
+    "border_foundry_2": {
+      "file": "assets/borders/border_foundry_2.png",
+      "w": 420,
+      "h": 417
+    }
+  },
+  "interior_props": {
+    "int_boss_gate": {
+      "file": "assets/interiors/int_boss_gate.png",
+      "w": 210,
+      "h": 260
+    },
+    "int_astrolabe_altar": {
+      "file": "assets/interiors/int_astrolabe_altar.png",
+      "w": 228,
+      "h": 260
+    },
+    "int_brazier_pillar": {
+      "file": "assets/interiors/int_brazier_pillar.png",
+      "w": 91,
+      "h": 260
+    },
+    "int_scholar_desk": {
+      "file": "assets/interiors/int_scholar_desk.png",
+      "w": 260,
+      "h": 235
+    },
+    "int_bed_chest": {
+      "file": "assets/interiors/int_bed_chest.png",
+      "w": 260,
+      "h": 229
+    },
+    "int_world_portal": {
+      "file": "assets/interiors/int_world_portal.png",
+      "w": 184,
+      "h": 260
+    },
+    "int_armory_rack": {
+      "file": "assets/interiors/int_armory_rack.png",
+      "w": 231,
+      "h": 260
+    },
+    "int_treasure_chest": {
+      "file": "assets/interiors/int_treasure_chest.png",
+      "w": 231,
+      "h": 260
+    }
+  },
+  "castle_interiors": {
+    "meadow": {
+      "file": "assets/interiors/castle_interior_meadow.png",
+      "w": 2688,
+      "h": 1512
+    },
+    "woods": {
+      "file": "assets/interiors/castle_interior_woods.png",
+      "w": 2688,
+      "h": 1512
+    },
+    "neon": {
+      "file": "assets/interiors/castle_interior_neon.png",
+      "w": 2688,
+      "h": 1512
+    },
+    "desert": {
+      "file": "assets/interiors/castle_interior_desert.png",
+      "w": 2688,
+      "h": 1512
+    },
+    "frost": {
+      "file": "assets/interiors/castle_interior_frost.png",
+      "w": 2688,
+      "h": 1512
+    },
+    "foundry": {
+      "file": "assets/interiors/castle_interior_foundry.png",
+      "w": 2688,
+      "h": 1512
+    }
+  },
+  "house_interiors": {
+    "cottage": {
+      "file": "assets/interiors/house_interior_cottage.png",
+      "w": 2688,
+      "h": 1512
+    },
+    "barn": {
+      "file": "assets/interiors/house_interior_barn.png",
+      "w": 2688,
+      "h": 1512
+    },
+    "blacksmith": {
+      "file": "assets/interiors/house_interior_blacksmith.png",
+      "w": 2688,
+      "h": 1512
+    },
+    "tavern": {
+      "file": "assets/interiors/house_interior_tavern.png",
+      "w": 2688,
+      "h": 1512
+    },
+    "church": {
+      "file": "assets/interiors/house_interior_church.png",
+      "w": 2688,
+      "h": 1512
+    },
+    "guildhall": {
+      "file": "assets/interiors/house_interior_guildhall.png",
+      "w": 2688,
+      "h": 1512
+    },
+    "woods_cabin": {
+      "file": "assets/interiors/house_interior_woods_cabin.png",
+      "w": 2688,
+      "h": 1512
+    },
+    "desert_bazaar": {
+      "file": "assets/interiors/house_interior_desert_bazaar.png",
+      "w": 2688,
+      "h": 1512
+    },
+    "frost_igloo": {
+      "file": "assets/interiors/house_interior_frost_igloo.png",
+      "w": 2688,
+      "h": 1512
+    },
+    "cyber_shop": {
+      "file": "assets/interiors/house_interior_cyber_shop.png",
+      "w": 2688,
+      "h": 1512
+    }
+  },
+  "monsters": {
+    "mob_meadow_slime": {
+      "file": "assets/monsters/mob_meadow_slime.png",
+      "w": 128,
+      "h": 128
+    },
+    "mob_meadow_goblin": {
+      "file": "assets/monsters/mob_meadow_goblin.png",
+      "w": 128,
+      "h": 128
+    },
+    "mob_woods_wolf": {
+      "file": "assets/monsters/mob_woods_wolf.png",
+      "w": 128,
+      "h": 128
+    },
+    "mob_woods_mushroom": {
+      "file": "assets/monsters/mob_woods_mushroom.png",
+      "w": 128,
+      "h": 128
+    },
+    "mob_neon_drone": {
+      "file": "assets/monsters/mob_neon_drone.png",
+      "w": 128,
+      "h": 128
+    },
+    "mob_neon_trooper": {
+      "file": "assets/monsters/mob_neon_trooper.png",
+      "w": 128,
+      "h": 128
+    },
+    "mob_desert_scorpion": {
+      "file": "assets/monsters/mob_desert_scorpion.png",
+      "w": 128,
+      "h": 128
+    },
+    "mob_desert_mummy": {
+      "file": "assets/monsters/mob_desert_mummy.png",
+      "w": 128,
+      "h": 128
+    },
+    "mob_frost_wolf": {
+      "file": "assets/monsters/mob_frost_wolf.png",
+      "w": 128,
+      "h": 128
+    },
+    "mob_frost_wisp": {
+      "file": "assets/monsters/mob_frost_wisp.png",
+      "w": 128,
+      "h": 128
+    },
+    "mob_foundry_beetle": {
+      "file": "assets/monsters/mob_foundry_beetle.png",
+      "w": 128,
+      "h": 128
+    },
+    "mob_foundry_lava_imp": {
+      "file": "assets/monsters/mob_foundry_lava_imp.png",
+      "w": 128,
+      "h": 128
+    }
+  },
+  "animals": {
+    "ani_chicken": {
+      "file": "assets/animals/ani_chicken.png",
+      "w": 96,
+      "h": 96
+    },
+    "ani_rabbit": {
+      "file": "assets/animals/ani_rabbit.png",
+      "w": 96,
+      "h": 96
+    },
+    "ani_sheep": {
+      "file": "assets/animals/ani_sheep.png",
+      "w": 96,
+      "h": 96
+    },
+    "ani_butterfly": {
+      "file": "assets/animals/ani_butterfly.png",
+      "w": 96,
+      "h": 96
+    },
+    "ani_songbird": {
+      "file": "assets/animals/ani_songbird.png",
+      "w": 96,
+      "h": 96
+    },
+    "ani_koi_fish": {
+      "file": "assets/animals/ani_koi_fish.png",
+      "w": 96,
+      "h": 96
+    },
+    "ani_snow_fox": {
+      "file": "assets/animals/ani_snow_fox.png",
+      "w": 96,
+      "h": 96
+    },
+    "ani_fennec_fox": {
+      "file": "assets/animals/ani_fennec_fox.png",
+      "w": 96,
+      "h": 96
+    },
+    "ani_forest_owl": {
+      "file": "assets/animals/ani_forest_owl.png",
+      "w": 96,
+      "h": 96
+    }
+  },
+  "waystones": {
+    "waystone_meadow": {
+      "file": "assets/waystones/waystone_meadow.png",
+      "w": 220,
+      "h": 220
+    },
+    "waystone_woods": {
+      "file": "assets/waystones/waystone_woods.png",
+      "w": 220,
+      "h": 220
+    },
+    "waystone_neon": {
+      "file": "assets/waystones/waystone_neon.png",
+      "w": 220,
+      "h": 220
+    },
+    "waystone_desert": {
+      "file": "assets/waystones/waystone_desert.png",
+      "w": 220,
+      "h": 220
+    },
+    "waystone_frost": {
+      "file": "assets/waystones/waystone_frost.png",
+      "w": 220,
+      "h": 220
+    },
+    "waystone_foundry": {
+      "file": "assets/waystones/waystone_foundry.png",
+      "w": 220,
+      "h": 220
+    }
+  },
+  "houses_extra": {
+    "meadow_bakery": {
+      "file": "assets/houses_extra/meadow_bakery.png",
+      "w": 631,
+      "h": 640
+    },
+    "meadow_apothecary": {
+      "file": "assets/houses_extra/meadow_apothecary.png",
+      "w": 620,
+      "h": 640
+    },
+    "woods_ranger_lodge": {
+      "file": "assets/houses_extra/woods_ranger_lodge.png",
+      "w": 615,
+      "h": 640
+    },
+    "woods_mushroom_alchemist": {
+      "file": "assets/houses_extra/woods_mushroom_alchemist.png",
+      "w": 623,
+      "h": 640
+    },
+    "neon_ramen_shop": {
+      "file": "assets/houses_extra/neon_ramen_shop.png",
+      "w": 602,
+      "h": 640
+    },
+    "neon_cyber_clinic": {
+      "file": "assets/houses_extra/neon_cyber_clinic.png",
+      "w": 592,
+      "h": 640
+    },
+    "desert_spice_house": {
+      "file": "assets/houses_extra/desert_spice_house.png",
+      "w": 625,
+      "h": 640
+    },
+    "desert_observatory": {
+      "file": "assets/houses_extra/desert_observatory.png",
+      "w": 571,
+      "h": 640
+    },
+    "frost_arctic_tavern": {
+      "file": "assets/houses_extra/frost_arctic_tavern.png",
+      "w": 587,
+      "h": 640
+    },
+    "frost_crystal_workshop": {
+      "file": "assets/houses_extra/frost_crystal_workshop.png",
+      "w": 640,
+      "h": 625
+    },
+    "foundry_boiler_smelter": {
+      "file": "assets/houses_extra/foundry_boiler_smelter.png",
+      "w": 606,
+      "h": 640
+    },
+    "foundry_clockwork_armory": {
+      "file": "assets/houses_extra/foundry_clockwork_armory.png",
+      "w": 640,
+      "h": 524
+    },
+    "frost_barracks": {
+      "file": "assets/houses_extra/frost_barracks.png",
+      "w": 559,
+      "h": 640
+    },
+    "frost_bathhouse": {
+      "file": "assets/houses_extra/frost_bathhouse.png",
+      "w": 632,
+      "h": 640
+    },
+    "desert_pottery": {
+      "file": "assets/houses_extra/desert_pottery.png",
+      "w": 640,
+      "h": 559
+    },
+    "desert_caravanserai": {
+      "file": "assets/houses_extra/desert_caravanserai.png",
+      "w": 635,
+      "h": 640
+    },
+    "foundry_depot": {
+      "file": "assets/houses_extra/foundry_depot.png",
+      "w": 640,
+      "h": 580
+    },
+    "foundry_refinery": {
+      "file": "assets/houses_extra/foundry_refinery.png",
+      "w": 640,
+      "h": 638
+    },
+    "neon_arcade": {
+      "file": "assets/houses_extra/neon_arcade.png",
+      "w": 617,
+      "h": 640
+    },
+    "neon_drone_garage": {
+      "file": "assets/houses_extra/neon_drone_garage.png",
+      "w": 640,
+      "h": 584
+    }
+  },
+  "training_dummy": {
+    "file": "assets/training_dummy.png",
+    "w": 147,
+    "h": 256
+  },
+  "skills": {
+    "skill_gale_crescent": {
+      "file": "assets/skills/skill_gale_crescent.png",
+      "w": 128,
+      "h": 128
+    },
+    "skill_volt_chain": {
+      "file": "assets/skills/skill_volt_chain.png",
+      "w": 128,
+      "h": 128
+    },
+    "skill_black_hole": {
+      "file": "assets/skills/skill_black_hole.png",
+      "w": 128,
+      "h": 128
+    },
+    "skill_phantom_omnislash": {
+      "file": "assets/skills/skill_phantom_omnislash.png",
+      "w": 128,
+      "h": 128
+    },
+    "skill_astral_meteor": {
+      "file": "assets/skills/skill_astral_meteor.png",
+      "w": 128,
+      "h": 128
+    },
+    "skill_frost_nova": {
+      "file": "assets/skills/skill_frost_nova.png",
+      "w": 128,
+      "h": 128
+    },
+    "skill_magma_fissure": {
+      "file": "assets/skills/skill_magma_fissure.png",
+      "w": 128,
+      "h": 128
+    },
+    "skill_solar_chakram": {
+      "file": "assets/skills/skill_solar_chakram.png",
+      "w": 128,
+      "h": 128
+    },
+    "skill_verdant_sanctuary": {
+      "file": "assets/skills/skill_verdant_sanctuary.png",
+      "w": 128,
+      "h": 128
+    },
+    "skill_cyber_railgun": {
+      "file": "assets/skills/skill_cyber_railgun.png",
+      "w": 128,
+      "h": 128
+    },
+    "skill_icon_slash": {
+      "file": "assets/skills/skill_icon_slash.png",
+      "w": 128,
+      "h": 128
+    },
+    "skill_icon_dash": {
+      "file": "assets/skills/skill_icon_dash.png",
+      "w": 128,
+      "h": 128
+    }
+  }
+}

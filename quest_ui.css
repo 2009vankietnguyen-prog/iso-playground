@@ -1,0 +1,797 @@
+/* ==========================================================================
+   QUEST SYSTEM UI — Active HUD Tracker + Hover How-To Tooltip + 2-Col Journal
+   Matches Inventory & Relics (E) Hi-Bit RPG Double-Bronze Frame aesthetic.
+   Responsive across 1280x720 and 1920x1080 with zero overlap or clipping.
+   ========================================================================== */
+
+/* Hide legacy simple tracker when Quest System V2 is loaded */
+#quest-tracker-hud {
+  display: none !important;
+}
+
+/* --------------------------------------------------------------------------
+   1. ACTIVE QUEST TRACKER HUD (Top-Left below Gold Pill, collapsible)
+   -------------------------------------------------------------------------- */
+#quest-tracker-v2 {
+  position: fixed;
+  top: 208px;
+  left: 12px;
+  width: 244px;
+  z-index: 121;
+  display: none;
+  flex-direction: column;
+  background: rgba(22, 19, 43, 0.86);
+  border: 1.5px solid #d6a25e;
+  outline: 2px solid #110e1c;
+  box-shadow: inset 0 0 0 1px rgba(90, 66, 40, 0.85), 0 6px 14px rgba(8, 6, 16, 0.55);
+  border-radius: 3px;
+  color: #f4ecd8;
+  font-family: ui-monospace, 'Cascadia Mono', 'Segoe UI Mono', Consolas, monospace;
+  pointer-events: auto;
+  overflow: hidden;
+}
+body.in-zone #quest-tracker-v2 {
+  display: flex;
+}
+body.ui-hidden #quest-tracker-v2,
+body.on-title #quest-tracker-v2 {
+  display: none !important;
+}
+
+.qtv2-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 8px;
+  background: linear-gradient(180deg, rgba(44, 34, 62, 0.92), rgba(26, 21, 42, 0.92));
+  border-bottom: 1px solid rgba(214, 162, 94, 0.45);
+  cursor: pointer;
+  user-select: none;
+}
+.qtv2-head-left {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  color: #fce2a6;
+}
+.qtv2-head-key {
+  font-size: 9px;
+  padding: 1px 4px;
+  background: #14111f;
+  border: 1px solid #8c6a3e;
+  color: #f2cc8f;
+  border-radius: 2px;
+}
+.qtv2-toggle-btn {
+  background: none;
+  border: none;
+  color: #d6a25e;
+  font-size: 11px;
+  font-weight: 900;
+  cursor: pointer;
+  padding: 0 3px;
+  line-height: 1;
+}
+.qtv2-toggle-btn:hover { color: #ffe59e; }
+
+.qtv2-body {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 6px 7px;
+}
+#quest-tracker-v2.collapsed .qtv2-body {
+  display: none;
+}
+
+.qtv2-row {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 5px 7px;
+  background: rgba(16, 13, 30, 0.78);
+  border: 1px solid rgba(90, 66, 40, 0.85);
+  border-left: 3px solid #f5c451;
+  border-radius: 2px;
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+.qtv2-row.is-side {
+  border-left-color: #4fd1c5;
+}
+.qtv2-row:hover {
+  background: rgba(38, 30, 58, 0.92);
+  border-color: #f7d07a;
+}
+.qtv2-row.is-ready {
+  border-color: #f5c451;
+  box-shadow: inset 0 0 8px rgba(245, 196, 81, 0.22);
+}
+
+.qtv2-row-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+}
+.qtv2-row-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+}
+.qtv2-badge-ico {
+  font-size: 10px;
+  flex-shrink: 0;
+}
+.qtv2-type-ico {
+  font-size: 11px;
+  flex-shrink: 0;
+}
+.qtv2-title {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #f7efda;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.qtv2-dist {
+  font-size: 9.5px;
+  font-weight: 800;
+  color: #fce2a6;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.qtv2-row.is-side .qtv2-dist {
+  color: #7ee8dd;
+}
+.qtv2-row.is-ready .qtv2-dist {
+  color: #7ef59a;
+}
+
+.qtv2-prog-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.qtv2-prog-track {
+  flex: 1;
+  height: 5px;
+  background: #110e1c;
+  border: 1px solid #3a2d4c;
+  overflow: hidden;
+}
+.qtv2-prog-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #d69435, #ffd166);
+  transition: width 0.2s ease;
+}
+.qtv2-row.is-side .qtv2-prog-fill {
+  background: linear-gradient(90deg, #2c9e95, #5ce6d8);
+}
+.qtv2-row.is-ready .qtv2-prog-fill {
+  background: linear-gradient(90deg, #3ac773, #7ef59a);
+}
+.qtv2-prog-txt {
+  font-size: 9px;
+  font-weight: 800;
+  color: #c5bcd4;
+  min-width: 24px;
+  text-align: right;
+}
+
+/* --------------------------------------------------------------------------
+   2. HOVER HOW-TO TOOLTIP (290px, 120ms delay, fade + 4px slide, edge-safe)
+   -------------------------------------------------------------------------- */
+#quest-howto-tooltip {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 290px;
+  z-index: 9600;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(-4px);
+  transition: opacity 0.14s ease, transform 0.14s ease, visibility 0.14s ease;
+  background: #16132b;
+  border: 2px solid #d6a25e;
+  box-shadow:
+    0 0 0 2px #110e1c,
+    inset 0 0 0 2px #5a4228,
+    inset 0 0 0 3px #f2cc8f,
+    0 10px 24px rgba(6, 4, 14, 0.78);
+  padding: 10px 11px;
+  color: #f4ecd8;
+  font-family: ui-monospace, 'Cascadia Mono', 'Segoe UI Mono', Consolas, monospace;
+}
+#quest-howto-tooltip.show {
+  opacity: 1;
+  visibility: visible;
+  transform: translateX(0);
+}
+#quest-howto-tooltip.flip-left {
+  transform: translateX(4px);
+}
+#quest-howto-tooltip.flip-left.show {
+  transform: translateX(0);
+}
+
+.qht-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 7px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid rgba(214, 162, 94, 0.35);
+}
+.qht-title {
+  font-size: 12px;
+  font-weight: 900;
+  color: #fce2a6;
+  line-height: 1.25;
+}
+.qht-cat {
+  font-size: 8.5px;
+  font-weight: 900;
+  letter-spacing: 0.6px;
+  padding: 2px 5px;
+  border-radius: 2px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.qht-cat.main {
+  background: rgba(245, 196, 81, 0.16);
+  border: 1px solid #f5c451;
+  color: #ffd978;
+}
+.qht-cat.side {
+  background: rgba(79, 209, 197, 0.16);
+  border: 1px solid #4fd1c5;
+  color: #7ee8dd;
+}
+
+.qht-howto-box {
+  background: #221d33;
+  border: 1px solid rgba(214, 162, 94, 0.28);
+  border-left: 3px solid #f5c451;
+  padding: 7px 8px;
+  margin-bottom: 8px;
+}
+.qht-howto-lbl {
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.9px;
+  color: #f5c451;
+  margin-bottom: 4px;
+}
+.qht-howto-text {
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: #ebe3f5;
+}
+.qht-howto-text kbd,
+.qj-howto-text kbd {
+  display: inline-block;
+  padding: 0px 5px;
+  margin: 0 1px;
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: 10px;
+  font-weight: 900;
+  color: #ffe7a3;
+  background: #141022;
+  border: 1px solid #d6a25e;
+  box-shadow: 0 1px 0 #0a0812;
+  border-radius: 2px;
+  vertical-align: baseline;
+}
+
+.qht-rewards {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.qht-rew-lbl {
+  font-size: 9px;
+  font-weight: 900;
+  color: #b7adc9;
+  letter-spacing: 0.7px;
+  margin-right: 2px;
+}
+.qht-rew-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  background: #110e1c;
+  border: 1px solid #5a4228;
+  font-size: 10px;
+  font-weight: 800;
+  color: #f4ecd8;
+}
+.qht-rew-chip img {
+  width: 14px;
+  height: 14px;
+  image-rendering: pixelated;
+  object-fit: contain;
+}
+.qht-rew-chip.exp { color: #c89bff; border-color: #6b4899; }
+.qht-rew-chip.gold { color: #ffd978; border-color: #8f6b2e; }
+
+/* --------------------------------------------------------------------------
+   3. QUEST JOURNAL 2-COLUMN MODAL (Sync 100% with Inventory & Relics UI)
+   -------------------------------------------------------------------------- */
+#quest-journal-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 9250;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(10, 8, 18, 0.62);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.14s ease, visibility 0.14s ease;
+  padding: 36px 16px 28px;
+  font-family: ui-monospace, 'Cascadia Mono', 'Segoe UI Mono', Consolas, monospace;
+}
+#quest-journal-modal.show {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.qj-window {
+  position: relative;
+  width: min(920px, 92vw);
+  height: min(560px, calc(100vh - 82px));
+  background: #1c1926;
+  border: 3px solid #d6a25e;
+  border-radius: 2px;
+  box-shadow:
+    0 0 0 2px #110e1c,
+    0 0 0 4px #5a4228,
+    0 0 0 6px #110e1c,
+    inset 0 0 0 2px #5a4228,
+    inset 0 0 0 3px #f2cc8f,
+    inset 0 0 0 5px #110e1c,
+    0 16px 0 0 rgba(8, 6, 16, 0.55);
+  padding: clamp(22px, 3vh, 28px) clamp(18px, 2.2vw, 24px) 14px;
+  color: #f4ecd8;
+  display: flex;
+  flex-direction: column;
+  overflow: visible;
+}
+
+.qj-gem {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  z-index: 6;
+  pointer-events: none;
+  image-rendering: pixelated;
+}
+.qj-gem-tl { top: -11px; left: -11px; }
+.qj-gem-tr { top: -11px; right: -11px; }
+.qj-gem-bl { bottom: -11px; left: -11px; }
+.qj-gem-br { bottom: -11px; right: -11px; }
+
+.qj-ribbon-wrap {
+  position: absolute;
+  top: -21px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 7;
+  background: #110e1c;
+  padding: 2px;
+  clip-path: polygon(16px 0, calc(100% - 16px) 0, 100% 50%, calc(100% - 16px) 100%, 16px 100%, 0 50%);
+}
+.qj-ribbon-outer {
+  background: #d6a25e;
+  padding: 2px;
+  clip-path: polygon(15px 0, calc(100% - 15px) 0, 100% 50%, calc(100% - 15px) 100%, 15px 100%, 0 50%);
+}
+.qj-ribbon-inner {
+  background: linear-gradient(180deg, #35294a 0%, #241c36 55%, #1b152a 100%);
+  padding: 6px 32px;
+  clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 14px 100%, 0 50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+}
+.qj-ribbon-title {
+  font-size: clamp(13px, 1.55vw, 15px);
+  font-weight: 800;
+  letter-spacing: 2px;
+  color: #fce2a6;
+  text-shadow: 0 2px 0 #110e1c;
+  text-transform: uppercase;
+}
+.qj-ribbon-diamond {
+  color: #5cd6c8;
+  font-size: 10px;
+}
+
+.qj-close-btn {
+  position: absolute;
+  top: -36px;
+  right: 0;
+  z-index: 8;
+  background: #1c1926;
+  color: #f2cc8f;
+  border: 2px solid #d6a25e;
+  box-shadow: 0 0 0 2px #110e1c, inset 0 0 0 1px #5a4228;
+  padding: 4px 11px;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+  cursor: pointer;
+}
+.qj-close-btn:hover {
+  background: #2b233b;
+  color: #fff2cc;
+}
+
+/* 2-Column 40% / 60% Body */
+.qj-columns {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 40% 1px 1fr;
+  gap: 16px;
+  margin-top: 6px;
+}
+
+.qj-divider {
+  position: relative;
+  background: linear-gradient(180deg, transparent, #8b6637 12%, #d6a25e 50%, #8b6637 88%, transparent);
+}
+.qj-divider::after {
+  content: '◆';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  color: #f2cc8f;
+  background: #1c1926;
+  font-size: 9px;
+  padding: 3px 1px;
+}
+
+/* Left Column: Folder Tabs + Quest List */
+.qj-col-left {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.qj-tabs {
+  display: flex;
+  gap: 4px;
+  padding-left: 2px;
+}
+.qj-tab {
+  flex: 1;
+  padding: 6px 6px 5px;
+  background: #151221;
+  border: 2px solid #5a4228;
+  border-bottom: none;
+  color: #a69bb8;
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 800;
+  cursor: pointer;
+  text-align: center;
+  white-space: nowrap;
+  position: relative;
+}
+.qj-tab.active {
+  background: linear-gradient(180deg, #4a3520 0%, #2a2136 100%);
+  border-color: #d6a25e;
+  color: #ffe8ad;
+  z-index: 2;
+}
+.qj-tab-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  background: #ff4d6d;
+  border-radius: 50%;
+  margin-left: 4px;
+  vertical-align: middle;
+}
+
+.qj-list-box {
+  flex: 1;
+  min-height: 0;
+  background: #14111f;
+  border: 2px solid #d6a25e;
+  box-shadow: inset 0 0 0 1px #0d0a16;
+  padding: 8px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.qj-list-box::-webkit-scrollbar { width: 6px; }
+.qj-list-box::-webkit-scrollbar-track { background: #110e1c; }
+.qj-list-box::-webkit-scrollbar-thumb { background: #6b4f2f; }
+
+.qj-item {
+  position: relative;
+  padding: 8px 10px;
+  background: #1d182b;
+  border: 1.5px solid #3c3252;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  transition: border-color 0.12s ease, background 0.12s ease;
+}
+.qj-item:hover {
+  background: #272038;
+  border-color: #b88b4e;
+}
+.qj-item.selected {
+  background: #2b233e;
+  border-color: #f7d07a;
+  box-shadow: inset 0 0 0 1px rgba(247, 208, 122, 0.35);
+}
+.qj-item.ready {
+  border-color: #f5c451;
+  box-shadow: inset 0 0 10px rgba(245, 196, 81, 0.22);
+}
+.qj-item-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.qj-item-name {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #f8f0dc;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.qj-new-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ff4d6d;
+  box-shadow: 0 0 6px #ff4d6d;
+  flex-shrink: 0;
+}
+.qj-item-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 9.5px;
+  color: #b4a9c7;
+}
+.qj-item-status.ready { color: #7ef59a; font-weight: 900; }
+.qj-item-status.done { color: #7ee8dd; font-weight: 800; }
+.qj-item-tracked {
+  font-size: 9px;
+  padding: 1px 5px;
+  background: rgba(245, 196, 81, 0.18);
+  border: 1px solid #f5c451;
+  color: #ffe28a;
+  font-weight: 800;
+}
+
+/* Right Column: Details, Checklist, How-To, Rewards, Actions */
+.qj-col-right {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  gap: 9px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+.qj-col-right::-webkit-scrollbar { width: 6px; }
+.qj-col-right::-webkit-scrollbar-track { background: #110e1c; }
+.qj-col-right::-webkit-scrollbar-thumb { background: #6b4f2f; }
+
+.qj-detail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(214, 162, 94, 0.4);
+}
+.qj-detail-title {
+  font-size: 15px;
+  font-weight: 900;
+  color: #fce2a6;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.qj-lore {
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #d6cde3;
+  margin: 0;
+}
+
+.qj-sec-label {
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  color: #d6a25e;
+  margin-bottom: 4px;
+}
+
+.qj-steps-box {
+  background: #14111f;
+  border: 1px solid #4a3a5c;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.qj-step {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  font-size: 12px;
+  line-height: 1.35;
+}
+.qj-step.done {
+  color: #847b96;
+  text-decoration: line-through;
+}
+.qj-step.current {
+  color: #fff6dc;
+  font-weight: 700;
+}
+.qj-step-left {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+}
+.qj-step-check {
+  font-family: ui-monospace, Consolas, monospace;
+  font-weight: 900;
+  color: #52e089;
+  flex-shrink: 0;
+}
+.qj-step.current .qj-step-check {
+  color: #f5c451;
+}
+.qj-step-count {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 11px;
+  font-weight: 800;
+  color: #fce2a6;
+  white-space: nowrap;
+}
+.qj-step.done .qj-step-count { color: #52e089; }
+
+.qj-howto-box {
+  background: #221d33;
+  border: 1px solid rgba(214, 162, 94, 0.35);
+  border-left: 3px solid #f5c451;
+  padding: 8px 10px;
+}
+.qj-howto-text {
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #efe7fa;
+}
+
+.qj-rewards-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.qj-rew-card {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 9px;
+  background: #14111f;
+  border: 1.5px solid #5a4228;
+  min-width: 112px;
+}
+.qj-rew-card img {
+  width: 24px;
+  height: 24px;
+  image-rendering: pixelated;
+  object-fit: contain;
+}
+.qj-rew-info {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+.qj-rew-val {
+  font-size: 11.5px;
+  font-weight: 900;
+  color: #fce2a6;
+}
+.qj-rew-card.exp .qj-rew-val { color: #c89bff; }
+.qj-rew-name {
+  font-size: 9.5px;
+  color: #b4a9c7;
+}
+
+.qj-actions {
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid rgba(214, 162, 94, 0.3);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+.qj-btn {
+  padding: 8px 15px;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+  border: 2px solid #d6a25e;
+  box-shadow: 0 0 0 2px #110e1c, inset 0 0 0 1px #5a4228;
+  background: #272038;
+  color: #fce2a6;
+}
+.qj-btn:hover:not(:disabled) {
+  background: #362c4d;
+  color: #fff5d6;
+}
+.qj-btn.track.active {
+  border-color: #4fd1c5;
+  color: #7ee8dd;
+  background: #182b33;
+}
+.qj-btn.claim {
+  background: linear-gradient(180deg, #b87e28 0%, #805214 100%);
+  border-color: #ffe28a;
+  color: #fff9e6;
+}
+.qj-btn.claim:hover:not(:disabled) {
+  background: linear-gradient(180deg, #cf9134 0%, #99641b 100%);
+}
+.qj-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.qj-footer-bar {
+  margin-top: 10px;
+  padding-top: 7px;
+  border-top: 1px solid rgba(214, 162, 94, 0.28);
+  text-align: center;
+  font-size: 10px;
+  color: #a99ec0;
+  letter-spacing: 0.4px;
+}
+
+.qj-empty {
+  padding: 24px 12px;
+  text-align: center;
+  color: #8e83a6;
+  font-size: 11.5px;
+}

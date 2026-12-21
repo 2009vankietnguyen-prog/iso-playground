@@ -1,0 +1,11 @@
+# Tu dong bo qua file nen & file rac khi push len GitHub
+*.zip
+*.rar
+*.7z
+*.bak
+*.tmp
+*.log
+.DS_Store
+Thumbs.db
+desktop.ini
+node_modules/

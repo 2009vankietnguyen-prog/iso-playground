@@ -1,0 +1,483 @@
+/* ============================================================================
+   HI-BIT FANTASY HUD REDESIGN (hud_redesign.css)
+   Zero overlapping elements across all viewports.
+   Palette: #16132b / #1c1926 / #d6a25e (brass gold)
+   ============================================================================ */
+
+/* 1. REMOVE CLUTTER FROM MAIN SCREEN (Moved to Full Map Sidebar & Bottom Dock) */
+#poi-chips,
+#hud .hud-actions,
+#hud .controls-bar,
+#hud .mm-cap,
+#hud #hud-poi-count,
+#hud #hud-district,
+#hud #hud-coords,
+#q-skill-hud,
+#craft-tool-badge,
+#tool-hud-badge,
+#craft-quest-hint,
+#survival-hud .surv-foods {
+  display: none !important;
+}
+
+/* 2. TOP-LEFT: COMPACT STATUS CARD (Biome + HP/Stamina/Energy + Gold) */
+#hud .hud-panel {
+  position: fixed !important;
+  top: 12px !important;
+  left: 12px !important;
+  width: 212px !important;
+  max-width: 212px !important;
+  padding: 0 !important;
+  gap: 0 !important;
+  pointer-events: none;
+  z-index: 120;
+}
+#hud .biome-card {
+  width: 212px !important;
+  box-sizing: border-box !important;
+  background: linear-gradient(180deg, rgba(32, 26, 46, 0.94) 0%, rgba(22, 19, 43, 0.94) 100%) !important;
+  border: 2px solid #d6a25e !important;
+  outline: 2px solid #0e0c14 !important;
+  border-radius: 5px !important;
+  padding: 7px 10px 6px !important;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5) !important;
+  pointer-events: auto;
+}
+#hud .biome-label {
+  font-size: 9.5px !important;
+  color: #bfb5cf !important;
+  margin-bottom: 1px !important;
+}
+#hud .biome-name {
+  font-size: 14px !important;
+  font-weight: 900 !important;
+  color: #ffe39e !important;
+  letter-spacing: 0.3px !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Survival Bars cleanly spaced below Biome Card (6px gap, ZERO overlap!) */
+#survival-hud {
+  top: 70px !important;
+  left: 12px !important;
+  width: 212px !important;
+  box-sizing: border-box !important;
+  border-radius: 5px !important;
+  background: rgba(22, 19, 43, 0.94) !important;
+  padding: 7px 9px 8px !important;
+  gap: 5px !important;
+  z-index: 121 !important;
+}
+#survival-hud .surv-bar {
+  height: 13px !important;
+}
+
+/* Gold Pill cleanly spaced below Survival Card (7px gap, ZERO overlap!) */
+#rpg-gold-hud {
+  top: 174px !important;
+  left: 12px !important;
+  right: auto !important;
+  z-index: 122 !important;
+  gap: 6px !important;
+}
+#rpg-gold-hud #rpg-journal-btn {
+  display: none !important;
+}
+body.in-zone #rpg-gold-hud {
+  display: inline-flex !important;
+}
+body:not(.in-zone) #rpg-gold-hud #rpg-journal-btn {
+  display: inline-flex !important;
+}
+body:not(.in-zone) #rpg-gold-hud {
+  top: 14px !important;
+  left: 14px !important;
+}
+
+/* 3. TOP-RIGHT: RADAR + HORIZONTAL CLOCK BAR + F3-ONLY DEBUG BADGE */
+#hud .minimap-wrap {
+  position: fixed !important;
+  top: 12px !important;
+  right: 12px !important;
+  padding: 4px !important;
+  background: #16132b !important;
+  border: 2px solid #d6a25e !important;
+  outline: 2px solid #0e0c14 !important;
+  border-radius: 6px !important;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.65) !important;
+  z-index: 125 !important;
+}
+#clock-weather-widget {
+  position: fixed !important;
+  top: 214px !important;
+  right: 12px !important;
+  width: 180px !important;
+  box-sizing: border-box !important;
+  background: rgba(22, 19, 43, 0.94) !important;
+  border: 2px solid #d6a25e !important;
+  outline: 2px solid #0e0c14 !important;
+  border-radius: 5px !important;
+  padding: 5px 8px !important;
+  z-index: 124 !important;
+}
+#clock-weather-widget .cw-bar-track,
+#clock-weather-widget .cw-btns {
+  display: none !important;
+}
+#clock-weather-widget .cw-top {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  font-size: 11px !important;
+}
+#clock-weather-widget .cw-bottom {
+  margin-top: 2px !important;
+  font-size: 10.5px !important;
+  color: #cfc6de !important;
+}
+
+/* FPS / Chunks Debug Badge: STRICTLY below Clock & ONLY shown on F3 / showFps */
+#fps-badge {
+  position: fixed !important;
+  top: 274px !important;
+  right: 12px !important;
+  left: auto !important;
+  z-index: 123 !important;
+  background: rgba(22, 19, 43, 0.90) !important;
+  border: 1.5px solid #d6a25e !important;
+  border-radius: 4px !important;
+  padding: 3px 8px !important;
+  font: 700 10.5px/1.2 Consolas, monospace !important;
+  color: #6ef28a !important;
+}
+
+/* 4. BOTTOM-CENTER: UNIFIED RPG ACTION DOCK */
+#rpg-action-dock {
+  position: fixed;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 140;
+  display: none;
+  align-items: center;
+  gap: 6px;
+  max-width: 96vw;
+  padding: 6px 10px;
+  background: linear-gradient(180deg, rgba(32, 26, 48, 0.95) 0%, rgba(22, 19, 43, 0.96) 100%);
+  border: 2px solid #d6a25e;
+  outline: 2px solid #0e0c14;
+  border-radius: 7px;
+  box-shadow: inset 0 0 0 1px rgba(255, 224, 130, 0.16), 0 10px 28px rgba(0, 0, 0, 0.72);
+  font-family: Consolas, monospace;
+  pointer-events: auto;
+}
+body.in-zone #rpg-action-dock {
+  display: flex;
+}
+body.ui-hidden #rpg-action-dock,
+body.on-title #rpg-action-dock {
+  display: none !important;
+}
+.dock-sep {
+  width: 1.5px;
+  height: 28px;
+  background: rgba(214, 162, 94, 0.32);
+  margin: 0 2px;
+}
+.dock-slot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 38px;
+  height: 38px;
+  padding: 2px 6px;
+  background: #141124;
+  border: 1.5px solid #52466b;
+  border-radius: 4px;
+  color: #f3ead8;
+  cursor: pointer;
+  transition: border-color 0.12s ease, transform 0.1s ease, background 0.12s ease;
+}
+.dock-slot:hover {
+  border-color: #ffe082;
+  background: #231e3b;
+  transform: translateY(-1px);
+}
+.dock-slot.tool-slot {
+  min-width: 48px;
+  border-color: #d6a25e;
+  background: linear-gradient(180deg, #2d2440 0%, #1c172c 100%);
+}
+.dock-slot.q-slot {
+  min-width: 82px;
+  flex-direction: row;
+  gap: 5px;
+  padding: 2px 8px;
+  border-color: #6ef28a;
+  background: linear-gradient(180deg, #1f2e30 0%, #141d24 100%);
+}
+.dock-slot.q-slot.is-cd {
+  border-color: #5b5270;
+  opacity: 0.72;
+}
+.dock-ico {
+  font-size: 16px;
+  line-height: 1;
+}
+.dock-key {
+  position: absolute;
+  top: 2px;
+  left: 3px;
+  font-size: 8.5px;
+  font-weight: 900;
+  color: #ffd166;
+}
+.dock-qty {
+  position: absolute;
+  bottom: 1px;
+  right: 3px;
+  font-size: 9px;
+  font-weight: 800;
+  color: #d9d0e8;
+}
+.dock-lbl {
+  font-size: 9px;
+  font-weight: 800;
+  color: #d9d0e8;
+  margin-top: 2px;
+  white-space: nowrap;
+}
+.dock-q-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.1;
+}
+.dock-q-name {
+  font-size: 9.5px;
+  font-weight: 800;
+  color: #fff3d6;
+}
+.dock-q-cd {
+  font-size: 8.5px;
+  font-weight: 800;
+  color: #6ef28a;
+}
+
+/* 5. FULL MAP PRO MODAL (Pan & Zoom 0.6x-5x + Right POI Sidebar) */
+#fm-pro-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 480;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: rgba(10, 8, 18, 0.80);
+  backdrop-filter: blur(4px);
+}
+#fm-pro-modal.show {
+  display: flex;
+}
+.fm-pro-window {
+  width: min(1040px, 94vw);
+  height: min(680px, 88vh);
+  background: #16132b;
+  border: 2.5px solid #d6a25e;
+  outline: 3px solid #0a0812;
+  border-radius: 6px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.85);
+  color: #f3ead8;
+  font-family: 'Segoe UI', system-ui, sans-serif;
+}
+.fm-pro-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  background: linear-gradient(180deg, #241e38 0%, #191529 100%);
+  border-bottom: 2px solid rgba(214, 162, 94, 0.45);
+}
+.fm-pro-title {
+  font-size: 15px;
+  font-weight: 900;
+  color: #ffe39e;
+  letter-spacing: 0.5px;
+}
+.fm-pro-sub {
+  font-size: 11px;
+  color: #bfb5cf;
+  margin-left: 10px;
+}
+.fm-pro-close {
+  background: #2b243d;
+  color: #f3ead8;
+  border: 1.5px solid #d6a25e;
+  border-radius: 4px;
+  padding: 4px 10px;
+  font: 700 11.5px/1.2 Consolas, monospace;
+  cursor: pointer;
+}
+.fm-pro-close:hover {
+  background: #3d3357;
+  color: #ffe39e;
+}
+.fm-pro-body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr 280px;
+}
+@media (max-width: 760px) {
+  .fm-pro-body { grid-template-columns: 1fr; }
+  .fm-pro-sidebar { display: none; }
+}
+.fm-pro-stage {
+  position: relative;
+  background: #080610;
+  overflow: hidden;
+  cursor: grab;
+}
+.fm-pro-stage.dragging {
+  cursor: grabbing;
+}
+#fm-pro-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+.fm-pro-ctrls {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(22, 19, 43, 0.92);
+  border: 1.5px solid #d6a25e;
+  border-radius: 4px;
+  padding: 4px 6px;
+}
+.fm-ctrl-btn {
+  background: #26203a;
+  color: #ffe39e;
+  border: 1px solid #6b5b80;
+  border-radius: 3px;
+  padding: 3px 8px;
+  font: 800 12px/1.1 Consolas, monospace;
+  cursor: pointer;
+}
+.fm-ctrl-btn:hover {
+  border-color: #ffe082;
+  background: #372e54;
+}
+.fm-zoom-val {
+  font: 700 11px/1 Consolas, monospace;
+  color: #cfc6de;
+  padding: 0 5px;
+}
+.fm-pro-sidebar {
+  background: #1c1926;
+  border-left: 2px solid rgba(214, 162, 94, 0.35);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  padding: 10px;
+  gap: 6px;
+}
+.fm-sec-title {
+  font: 800 10.5px/1.2 Consolas, monospace;
+  color: #d6a25e;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  margin: 6px 0 2px;
+  padding-bottom: 3px;
+  border-bottom: 1px solid rgba(214, 162, 94, 0.25);
+}
+.fm-poi-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  background: #242033;
+  border: 1.5px solid #403754;
+  border-radius: 4px;
+  padding: 6px 8px;
+  color: #f3ead8;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.1s ease;
+}
+.fm-poi-item:hover:not(.locked) {
+  border-color: #ffe082;
+  background: #312b47;
+}
+.fm-poi-item.locked {
+  opacity: 0.52;
+  cursor: not-allowed;
+}
+.fm-poi-badge {
+  font: 700 9.5px/1 Consolas, monospace;
+  padding: 2px 5px;
+  border-radius: 3px;
+  white-space: nowrap;
+}
+.fm-poi-badge.ok { background: rgba(110, 242, 138, 0.16); color: #6ef28a; }
+.fm-poi-badge.warn { background: rgba(255, 183, 77, 0.16); color: #ffb74d; }
+/* Quest Objective Tracker cleanly stacked below Gold Pill (7px gap, ZERO overlap!) */
+#quest-tracker-hud {
+  position: fixed;
+  top: 208px;
+  left: 12px;
+  width: 212px;
+  box-sizing: border-box;
+  z-index: 121;
+  display: none;
+  flex-direction: column;
+  gap: 2px;
+  background: rgba(22, 19, 43, 0.90);
+  border: 1.5px solid #d6a25e;
+  outline: 2px solid #0e0c14;
+  border-radius: 5px;
+  padding: 6px 8px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  pointer-events: auto;
+  cursor: pointer;
+}
+body.in-zone #quest-tracker-hud {
+  display: flex;
+}
+body.ui-hidden #quest-tracker-hud,
+body.on-title #quest-tracker-hud {
+  display: none !important;
+}
+.qt-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font: 800 9.5px/1 Consolas, monospace;
+  color: #ffd166;
+  letter-spacing: 0.4px;
+}
+.qt-body {
+  font-size: 11px;
+  font-weight: 700;
+  color: #f3ead8;
+  line-height: 1.3;
+}
+.qt-dist {
+  font: 700 9.5px/1 Consolas, monospace;
+  color: #a99ec0;
+}
+
+.fm-poi-badge.dim { background: rgba(150, 140, 170, 0.14); color: #9c92b0; }

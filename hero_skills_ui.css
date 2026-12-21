@@ -1,0 +1,441 @@
+/* =========================================================================
+   HERO 10-SKILL BAR (Z / X / C / V / R) & INVENTORY SKILLS TAB STYLES
+   Matches Cozy RPG Dark-Plum & Warm-Gold Aesthetic (#1c1926 / #d6a25e)
+   ========================================================================= */
+
+/* Mana Bar inside Survival HUD */
+.surv-fill.mp {
+  background: linear-gradient(90deg, #1d6fe8 0%, #52d1ff 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+/* 5-Slot Floating Skill Bar positioned cleanly above #rpg-action-dock */
+#hero-skill-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 92px;
+  transform: translateX(-50%);
+  z-index: 42;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  pointer-events: none;
+  user-select: none;
+}
+
+body.ui-hidden #hero-skill-bar,
+body.on-title #hero-skill-bar {
+  display: none !important;
+}
+
+.hs-bar-inner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  background: rgba(24, 20, 36, 0.92);
+  border: 2px solid #8a6d43;
+  border-radius: 10px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 224, 150, 0.16);
+  pointer-events: auto;
+}
+
+.hs-slot {
+  position: relative;
+  width: 50px;
+  height: 50px;
+  padding: 0;
+  border-radius: 8px;
+  background: #141022;
+  border: 2px solid var(--hs-col, #d6a25e);
+  cursor: pointer;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.12s ease, box-shadow 0.14s ease, filter 0.14s ease;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55), inset 0 0 10px rgba(0, 0, 0, 0.65);
+}
+
+.hs-slot:hover {
+  transform: translateY(-3px) scale(1.04);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.65), 0 0 12px var(--hs-col, #ffd166);
+}
+
+.hs-slot.firing {
+  transform: scale(0.92);
+  box-shadow: 0 0 22px var(--hs-col, #ffd166), inset 0 0 14px #ffffff;
+}
+
+.hs-slot.low-mana .hs-icon {
+  filter: saturate(0.28) brightness(0.65);
+}
+
+.hs-slot.is-locked .hs-icon {
+  filter: grayscale(1) brightness(0.4);
+}
+
+.hs-icon {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+.hs-key {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  min-width: 16px;
+  height: 15px;
+  padding: 0 3px;
+  border-radius: 4px;
+  background: rgba(16, 12, 26, 0.92);
+  border: 1px solid #d6a25e;
+  color: #ffe699;
+  font: 900 10px/14px Consolas, monospace;
+  text-align: center;
+  z-index: 3;
+}
+
+.hs-mana {
+  position: absolute;
+  bottom: 2px;
+  right: 2px;
+  padding: 0 3px;
+  border-radius: 3px;
+  background: rgba(12, 26, 52, 0.88);
+  border: 1px solid rgba(82, 209, 255, 0.55);
+  color: #8ce5ff;
+  font: 800 9px/12px Consolas, monospace;
+  z-index: 3;
+}
+
+.hs-cd-mask {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 0%;
+  background: rgba(10, 8, 20, 0.74);
+  z-index: 2;
+  pointer-events: none;
+}
+
+.hs-cd-txt {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff6dc;
+  font: 900 13px Consolas, monospace;
+  text-shadow: 0 1px 4px #000, 0 0 8px #000;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.hs-dev-pill {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(255, 174, 66, 0.2);
+  border: 1px solid #ffd166;
+  color: #ffe58f;
+  font: 800 10px Consolas, monospace;
+  letter-spacing: 0.4px;
+  text-shadow: 0 1px 2px #000;
+}
+
+/* Hover Tooltip */
+#hero-skill-tooltip {
+  position: fixed;
+  z-index: 95;
+  display: none;
+  width: 280px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: rgba(22, 18, 34, 0.96);
+  border: 2px solid #d6a25e;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.7);
+  color: #f3ead8;
+  font-family: Consolas, monospace;
+  pointer-events: none;
+}
+
+.hst-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.hst-name {
+  font-weight: 900;
+  font-size: 12.5px;
+}
+
+.hst-tag {
+  font-size: 9px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #d6c8eb;
+  white-space: nowrap;
+}
+
+.hst-stats {
+  font-size: 10.5px;
+  color: #9ce6ff;
+  margin-bottom: 6px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid rgba(214, 162, 94, 0.28);
+}
+
+.hst-desc {
+  font-size: 11px;
+  line-height: 1.42;
+  color: #ede2cc;
+  margin-bottom: 5px;
+}
+
+.hst-combo {
+  font-size: 10.5px;
+  line-height: 1.38;
+  color: #ffd982;
+}
+
+/* =========================================================================
+   INVENTORY [E] -> SKILLS TAB EXTENSIONS (STRICT ZERO-OVERFLOW GRID!)
+   ========================================================================= */
+.ir-skills-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.ir-sk-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 10px;
+  color: #e6d6b8;
+  font-weight: 700;
+  min-width: 0;
+}
+
+.ir-sk-top-bar > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.ir-sk-dev-badge {
+  flex-shrink: 0;
+  padding: 2px 7px;
+  border-radius: 3px;
+  font-size: 9.5px;
+  font-weight: 900;
+  background: rgba(99, 230, 150, 0.16);
+  border: 1px solid #63e696;
+  color: #a6ffca;
+}
+
+.ir-sk-dev-badge.locked {
+  background: rgba(255, 193, 7, 0.14);
+  border-color: #d6a25e;
+  color: #ffd982;
+}
+
+.ir-sk-loadout {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+}
+
+.ir-sk-eq-slot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 5px 4px 4px;
+  border-radius: 4px;
+  background: #171324;
+  border: 2px solid #594a75;
+  cursor: pointer;
+  min-width: 0;
+  width: 100%;
+  overflow: hidden;
+  box-sizing: border-box;
+  transition: transform 0.1s ease, border-color 0.12s ease;
+}
+
+.ir-sk-eq-slot:hover {
+  border-color: #d6a25e;
+  transform: translateY(-1px);
+}
+
+.ir-sk-eq-slot.target {
+  border-color: #ffd166;
+  background: #2b223d;
+  box-shadow: inset 0 0 0 1px #ffd166;
+}
+
+.ir-sk-eq-slot img {
+  width: 32px;
+  height: 32px;
+  image-rendering: pixelated;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.ir-sk-eq-key {
+  position: absolute;
+  top: 2px;
+  left: 3px;
+  padding: 0 3px;
+  border-radius: 2px;
+  background: rgba(12, 9, 20, 0.9);
+  border: 1px solid #d6a25e;
+  font: 900 9.5px/13px Consolas, monospace;
+  color: #ffe082;
+}
+
+.ir-sk-eq-nm {
+  display: block;
+  width: 100%;
+  font-size: 9px;
+  font-weight: 700;
+  color: #dfd3f2;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ir-sk-pool {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+}
+
+.ir-sk-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 4px 4px;
+  border-radius: 4px;
+  background: #181326;
+  border: 2px solid #473a61;
+  cursor: pointer;
+  min-width: 0;
+  width: 100%;
+  overflow: hidden;
+  box-sizing: border-box;
+  transition: transform 0.1s ease, border-color 0.12s ease;
+}
+
+.ir-sk-card:hover {
+  transform: translateY(-1px);
+  border-color: var(--sk-col, #d6a25e);
+}
+
+.ir-sk-card.selected {
+  border-color: #ffd166;
+  background: #271f3b;
+  box-shadow: inset 0 0 0 1px #ffd166;
+}
+
+.ir-sk-card.locked {
+  opacity: 0.58;
+}
+
+.ir-sk-card.locked img {
+  filter: grayscale(1) brightness(0.5);
+}
+
+.ir-sk-card img {
+  width: 34px;
+  height: 34px;
+  image-rendering: pixelated;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.ir-sk-card-nm {
+  display: block;
+  width: 100%;
+  margin-top: 2px;
+  font-size: 9px;
+  font-weight: 700;
+  color: #f3ead8;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ir-sk-badge {
+  position: absolute;
+  top: 2px;
+  right: 3px;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: rgba(255, 209, 102, 0.22);
+  border: 1px solid #ffd166;
+  color: #ffe58f;
+  font: 900 9px Consolas, monospace;
+}
+
+.ir-sk-lock {
+  position: absolute;
+  top: 2px;
+  left: 3px;
+  font-size: 11px;
+}
+
+.ir-sk-equip-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 6px;
+  flex-wrap: wrap;
+}
+
+.ir-sk-bind-btn {
+  padding: 3px 8px;
+  border-radius: 5px;
+  background: #271f3a;
+  border: 1px solid #8a6d43;
+  color: #ffe699;
+  font: 800 10.5px Consolas, monospace;
+  cursor: pointer;
+}
+
+.ir-sk-bind-btn:hover {
+  background: #3d3059;
+  border-color: #ffd166;
+}
+
+.ir-sk-bind-btn.active {
+  background: #4d381b;
+  border-color: #ffd166;
+  color: #ffffff;
+}
