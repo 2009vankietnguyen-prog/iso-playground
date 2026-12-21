@@ -676,12 +676,17 @@
     return (e && e.img && e.fw > 0 && e.fh > 0) ? e : null;
   }
 
-  function drawVfxFrame(ctx, skillId, frameIdx, wx, sy, size, opts) {
+  function drawVfxFrame(ctx, skillId, frameFloat, wx, sy, size, opts) {
     const e = getSkillVfx(skillId);
     if (!e) return false;
-    const f = Math.max(0, Math.min(e.frames - 1, Math.floor(frameIdx)));
-    const sx = (f % e.cols) * e.fw;
-    const sySrc = ((f / e.cols) | 0) * e.fh;
+    const maxF = e.frames - 1;
+    // Allow callers to pass either keyframe-space float (0..8 with keyframeSpace:true) or raw atlas frame (0..48)
+    const rawF = (opts && opts.keyframeSpace) ? (frameFloat * (e.subSteps || 1)) : frameFloat;
+    const clamped = Math.max(0, Math.min(maxF, rawF));
+    const f0 = Math.floor(clamped);
+    const f1 = Math.min(maxF, f0 + 1);
+    const frac = clamped - f0;
+
     const anchorY = (opts && opts.anchorY != null) ? opts.anchorY : 0.5;
     const rot = (opts && opts.rot) ? opts.rot : 0;
     const alpha = (opts && opts.alpha != null) ? opts.alpha : 1;
@@ -690,14 +695,31 @@
 
     ctx.save();
     ctx.imageSmoothingEnabled = false;
-    if (alpha < 0.999) ctx.globalAlpha = Math.max(0, alpha);
     if (opts && opts.additive) ctx.globalCompositeOperation = 'lighter';
     ctx.translate(Math.round(wx), Math.round(sy));
     if (rot) ctx.rotate(rot);
     if (scaleX !== 1 || scaleY !== 1) ctx.scale(scaleX, scaleY);
     const dw = Math.round(size);
     const dh = Math.round(size);
-    ctx.drawImage(e.img, sx, sySrc, e.fw, e.fh, -Math.round(dw / 2), -Math.round(dh * anchorY), dw, dh);
+    const dx = -Math.round(dw / 2);
+    const dy = -Math.round(dh * anchorY);
+
+    // 60 FPS GPU sub-frame blend between adjacent 49-frame atlas cells when between frames!
+    const doBlend = (!opts || opts.smooth !== false) && f1 !== f0 && frac > 0.16 && frac < 0.84;
+    if (doBlend) {
+      const sx0 = (f0 % e.cols) * e.fw, sy0 = ((f0 / e.cols) | 0) * e.fh;
+      const sx1 = (f1 % e.cols) * e.fw, sy1 = ((f1 / e.cols) | 0) * e.fh;
+      ctx.globalAlpha = Math.max(0, alpha * (1 - frac * 0.5));
+      ctx.drawImage(e.img, sx0, sy0, e.fw, e.fh, dx, dy, dw, dh);
+      ctx.globalAlpha = Math.max(0, alpha * frac);
+      ctx.drawImage(e.img, sx1, sy1, e.fw, e.fh, dx, dy, dw, dh);
+    } else {
+      const f = (frac >= 0.84) ? f1 : f0;
+      const sx = (f % e.cols) * e.fw;
+      const sySrc = ((f / e.cols) | 0) * e.fh;
+      if (alpha < 0.999) ctx.globalAlpha = Math.max(0, alpha);
+      ctx.drawImage(e.img, sx, sySrc, e.fw, e.fh, dx, dy, dw, dh);
+    }
     ctx.restore();
     return true;
   }
@@ -2487,22 +2509,25 @@
     const cy = groundY - z.z;
     const lifeFrac = z.t / z.dur;
 
-    // Hybrid Sprite Sheet Mode: crisp 9-frame Gargantua pixel-art atlas (0..2 open -> 3..5 spin -> 6..8 collapse)!
+    // 49-frame 60 FPS Gargantua Singularity playback (0..2 open -> ping-pong 3..5 spin -> 6..8 Hawking collapse)!
     if (getSkillVfx('black_hole')) {
-      let fIdx;
+      let kfFloat;
       let sz = 270;
       if (lifeFrac < 0.16) {
-        fIdx = Math.min(2, Math.floor((lifeFrac / 0.16) * 3));
-        sz = 190 + (lifeFrac / 0.16) * 80;
+        const of = lifeFrac / 0.16;
+        kfFloat = of * 3.0;
+        sz = 190 + of * 80;
       } else if (lifeFrac < 0.84) {
-        fIdx = 3 + (Math.floor(now * 0.009) % 3);
+        // Smooth continuous ping-pong across keyframes 3..5 (12+ optical-flow frames!)
+        const ping = 0.5 - 0.5 * Math.cos(now * 0.0065);
+        kfFloat = 3.0 + ping * 2.0;
         sz = 265 + Math.sin(now * 0.012) * 14;
       } else {
         const cf = (lifeFrac - 0.84) / 0.16;
-        fIdx = 6 + Math.min(2, Math.floor(cf * 3));
-        sz = 290 + cf * 110;
+        kfFloat = 6.0 + cf * 2.0;
+        sz = 290 + cf * 115;
       }
-      drawVfxFrame(ctx, 'black_hole', fIdx, p.wx, cy, sz, { anchorY: 0.52 });
+      drawVfxFrame(ctx, 'black_hole', kfFloat, p.wx, cy, sz, { anchorY: 0.52, keyframeSpace: true });
       return;
     }
     const grow = Math.min(1, z.t / 0.24);
@@ -2673,10 +2698,10 @@
         if (getSkillVfx('verdant_sanctuary')) {
           ctx.restore();
           let vf;
-          if (frac < 0.14) vf = Math.min(2, Math.floor((frac / 0.14) * 3));
-          else if (frac < 0.84) vf = 3 + (Math.floor(now * 0.005) % 3);
-          else vf = 6 + Math.min(2, Math.floor(((frac - 0.84) / 0.16) * 3));
-          drawVfxFrame(ctx, 'verdant_sanctuary', vf, p.wx, sy, 260, { anchorY: 0.62, alpha: Math.min(1, (1 - frac) * 3.5) });
+          if (frac < 0.14) vf = (frac / 0.14) * 3.0;
+          else if (frac < 0.84) vf = 3.0 + (0.5 - 0.5 * Math.cos(now * 0.0042)) * 2.0;
+          else vf = 6.0 + ((frac - 0.84) / 0.16) * 2.0;
+          drawVfxFrame(ctx, 'verdant_sanctuary', vf, p.wx, sy, 260, { anchorY: 0.62, alpha: Math.min(1, (1 - frac) * 3.5), keyframeSpace: true });
           continue;
         }
         const r = z.radius * 18;
@@ -2698,10 +2723,10 @@
         if (getSkillVfx('chrono_dome')) {
           ctx.restore();
           let cf;
-          if (frac < 0.16) cf = Math.min(2, Math.floor((frac / 0.16) * 3));
-          else if (frac < 0.82) cf = 3 + (Math.floor(now * 0.006) % 2);
-          else cf = 5 + Math.min(3, Math.floor(((frac - 0.82) / 0.18) * 4));
-          drawVfxFrame(ctx, 'chrono_dome', cf, p.wx, sy, 290, { anchorY: 0.64 });
+          if (frac < 0.16) cf = (frac / 0.16) * 3.0;
+          else if (frac < 0.82) cf = 3.0 + (0.5 - 0.5 * Math.cos(now * 0.0055)) * 1.4;
+          else cf = 5.0 + ((frac - 0.82) / 0.18) * 3.0;
+          drawVfxFrame(ctx, 'chrono_dome', cf, p.wx, sy, 290, { anchorY: 0.64, keyframeSpace: true });
           continue;
         }
         const r = z.radius * 18;
@@ -2738,14 +2763,14 @@
           let sSz;
           if (!z.burstDone) {
             const ck = Math.min(1, z.t / Math.max(0.01, z.burstAt));
-            sf = Math.min(2, Math.floor(ck * 3));
+            sf = ck * 2.8;
             sSz = 220 + ck * 80;
           } else {
             const bk = Math.min(1, (z.t - z.burstAt) / Math.max(0.1, z.dur - z.burstAt));
-            sf = 3 + Math.min(5, Math.floor(bk * 6));
+            sf = 3.0 + bk * 5.0;
             sSz = 360 + bk * 110;
           }
-          drawVfxFrame(ctx, 'supernova', sf, p.wx, sy - 16, sSz, { anchorY: 0.5 });
+          drawVfxFrame(ctx, 'supernova', sf, p.wx, sy - 16, sSz, { anchorY: 0.5, keyframeSpace: true });
           continue;
         }
         const r = z.radius * 18;
@@ -2894,8 +2919,10 @@
         const sa = Math.atan2(v1y - sy, v1.wx - p.wx);
         if (getSkillVfx('gale_crescent')) {
           ctx.restore();
-          const gf = isMega ? (5 + (Math.floor(now * 0.015) % 2)) : (1 + (Math.floor(now * 0.018) % 3));
-          drawVfxFrame(ctx, 'gale_crescent', gf, p.wx, sy, isMega ? 155 : 92, { rot: sa, alpha: Math.min(1, pr.life * 3) });
+          const gf = isMega
+            ? (5.0 + (0.5 - 0.5 * Math.cos(now * 0.016)) * 1.4)
+            : (1.0 + (0.5 - 0.5 * Math.cos(now * 0.018)) * 2.0);
+          drawVfxFrame(ctx, 'gale_crescent', gf, p.wx, sy, isMega ? 155 : 92, { rot: sa, alpha: Math.min(1, pr.life * 3), keyframeSpace: true });
           continue;
         }
         ctx.rotate(sa);
@@ -2929,8 +2956,10 @@
       } else if (pr.kind === 'solar_chakram') {
         if (getSkillVfx('solar_chakram')) {
           ctx.restore();
-          const sf = pr.fusedBig ? (4 + (Math.floor(now * 0.018) % 2)) : (1 + (Math.floor(now * 0.020) % 3));
-          drawVfxFrame(ctx, 'solar_chakram', sf, p.wx, sy, pr.fusedBig ? 148 : 88, { rot: pr.rot });
+          const sf = pr.fusedBig
+            ? (4.0 + (0.5 - 0.5 * Math.cos(now * 0.018)) * 1.3)
+            : (1.0 + (0.5 - 0.5 * Math.cos(now * 0.020)) * 2.0);
+          drawVfxFrame(ctx, 'solar_chakram', sf, p.wx, sy, pr.fusedBig ? 148 : 88, { rot: pr.rot, keyframeSpace: true });
           continue;
         }
         if (pr.fusedBig) ctx.scale(1.65, 1.65);
@@ -3103,16 +3132,23 @@
       ctx.restore();
     }
 
-    // 9d) Pixel-Art 9-Frame Skill VFX Sprite Sheet Animations (1 fast GPU drawImage per active VFX!)
+    // 9d) 49-Frame (60 FPS Sub-Frame Interpolated) Pixel-Art Skill VFX Animations!
     for (let i = 0; i < state.vfxAnims.length; i++) {
       const va = state.vfxAnims[i];
       if (va.t < 0 || !isNear(va.gx, va.gy, 44)) continue;
       const p = gridToWorld(va.gx, va.gy);
       const sy = getGroundScreenY(va.gx, va.gy, LAND_ELEV, 0) - va.z;
-      const k = Math.max(0, Math.min(0.9999, va.t / Math.max(0.01, va.dur)));
-      const span = Math.max(1, va.endFrame - va.startFrame + 1);
-      const fIdx = va.startFrame + Math.floor(k * span);
-      drawVfxFrame(ctx, va.skillId, fIdx, p.wx, sy, va.size, va);
+      const k = Math.max(0, Math.min(1, va.t / Math.max(0.01, va.dur)));
+      const kfFloat = va.startFrame + k * Math.max(0.01, va.endFrame - va.startFrame);
+      drawVfxFrame(ctx, va.skillId, kfFloat, p.wx, sy, va.size, {
+        anchorY: va.anchorY,
+        rot: va.rot,
+        scaleX: va.scaleX,
+        scaleY: va.scaleY,
+        alpha: va.alpha,
+        additive: va.additive,
+        keyframeSpace: true
+      });
     }
 
     // 10) Particles (Batched tiny fillRect -> ultra fast 60+ FPS!)

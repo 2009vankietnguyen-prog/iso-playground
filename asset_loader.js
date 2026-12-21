@@ -838,7 +838,7 @@
         );
       }
 
-      // 15c) Preload 15 Skill VFX 3x3 Sprite Sheets (assets/vfx/vfx_<skillId>.png?v=22)
+      // 15c) Preload 15 Skill VFX 7x7 (49-frame Optical-Flow) Sprite Sheets (assets/vfx/vfx_<skillId>.png?v=23)
       state.skillVfx = state.skillVfx || {};
       const SKILL_VFX_IDS = [
         'gale_crescent', 'volt_chain', 'black_hole', 'phantom_omnislash', 'astral_meteor',
@@ -848,17 +848,22 @@
       for (const sid of SKILL_VFX_IDS) {
         const vFile = `assets/vfx/vfx_${sid}.png`;
         tasks.push(
-          loadImage(vFile + '?v=22')
+          loadImage(vFile + '?v=23')
             .then((img) => {
               const iw = img.naturalWidth || img.width;
               const ih = img.naturalHeight || img.height;
+              // Auto-detect 7x7 (49-frame 1008x1008) vs legacy 3x3 (9-frame 576x576)
+              const is49 = (iw >= 900 && ih >= 900);
+              const cols = is49 ? 7 : 3;
+              const rows = is49 ? 7 : 3;
               state.skillVfx[sid] = {
                 img,
-                cols: 3,
-                rows: 3,
-                frames: 9,
-                fw: Math.floor(iw / 3),
-                fh: Math.floor(ih / 3),
+                cols,
+                rows,
+                frames: cols * rows,
+                subSteps: is49 ? 6 : 1,
+                fw: Math.floor(iw / cols),
+                fh: Math.floor(ih / rows),
                 file: vFile
               };
             })
