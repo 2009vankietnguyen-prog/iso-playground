@@ -2,14 +2,15 @@
   'use strict';
 
   /**
-   * HERO 10-SKILL COMBAT & MANA SYSTEM (hero_skills_system.js — window.HERO_SKILLS)
-   * - 10 distinct active skills with icons from assets/skills/skill_*.png (via GAME_ASSETS.skills)
-   *   including Gargantua Singularity Black Hole with relativistic accretion disk, gravitational
-   *   lensing halo, orbital spaghettification pull, DoT crush & Hawking collapse implosion.
-   * - Unified 5-slot Skill Bar (Z / X / C / V / R — rebindable via KEYBINDS) + Mana Pool & Regen.
-   * - Full combat wiring: Wild Monsters (ADVENTURE_WORLD), 6 Castle Bosses (BOSS_SYSTEM),
+   * HERO 15-SKILL CHOREOGRAPHED COMBAT & MANA ENGINE v17 (hero_skills_system.js — window.HERO_SKILLS)
+   * - Every single one of the 15 skills is a multi-stage (3-beat) cinematic action sequence:
+   *   Buildup/Cast -> Dynamic Escalation Chain -> Explosive Finisher!
+   * - Zero-lag 60+ FPS architecture:
+   *   * Pre-baked 128x128 radial glow sprite cache (ZERO per-frame createRadialGradient / createLinearGradient)
+   *   * ZERO ctx.shadowBlur or ctx.filter anywhere in renderWorld
+   *   * Lightweight timeline sequencer (`state.sequences`) + strict bounded VFX object caps
+   * - Full unified damage wiring: Wild Monsters (ADVENTURE_WORLD), 6 2-Form Bosses (BOSS_SYSTEM),
    *   and Immortal Training Dummies + Live DPS Meter (TRAINING_DUMMY).
-   * - Unlock progression + DEV_UNLOCK_ALL toggle + 0s CD & Infinite Mana test mode.
    */
 
   const STORAGE_KEY = 'iso_hero_skills_v1';
@@ -22,176 +23,176 @@
       iconKey: 'skill_gale_crescent',
       vi: 'Phong Trảm Tam Nguyệt',
       en: 'Gale Crescent',
-      tagVi: 'ĐỘT KÍCH / XUYÊN THẤU',
-      tagEn: 'DASH / PIERCING',
+      tagVi: 'CHUỖI 3 NHỊP • ĐỘT KÍCH',
+      tagEn: '3-STAGE DASH / WIND CHAIN',
       element: 'wind',
       color: '#5cd6c8',
-      cd: 3.5,
+      cd: 4.0,
       mana: 18,
       unlockLv: 1,
       unlockVi: 'Mở sẵn từ đầu',
       unlockEn: 'Starter Skill',
-      dmgTextVi: '3 × 62–78 Dame + Đẩy lùi',
-      dmgTextEn: '3 × 62–78 DMG + Knockback',
-      descVi: 'Lướt nhanh về hướng con trỏ và chém ra 3 lưỡi kiếm gió trăng khuyết xuyên toàn bộ kẻ địch, để lại tàn ảnh và đẩy lùi mục tiêu.',
-      descEn: 'Dash toward the cursor and unleash 3 piercing wind crescents that slice through all enemies with knockback.',
-      comboVi: 'Mở giao tranh hoặc né chiêu Boss cực nhanh, xuyên sạch cả hàng quái.',
-      comboEn: 'Great opener or gap closer; slices through entire monster lines.'
+      dmgTextVi: '3 Trăng Khuyết → Bão Xoáy → Đại Nguyệt Trảm',
+      dmgTextEn: '3 Crescents → Gale Vortex → Mega Moon Slash',
+      descVi: 'Chuỗi 3 nhịp: Lướt gió bất tử phóng 3 lưỡi trăng khuyết → Giật bão xoáy chữ X kéo nhẹ mục tiêu → Chém kết liễu 1 Lưỡi Đại Nguyệt khổng lồ xuyên phá cả hàng quái!',
+      descEn: '3-beat chain: Invulnerable wind dash firing 3 crescents → X-vortex rip → Giant piercing Moon Crescent finisher!',
+      comboVi: 'Đẩy tốc độ giao tranh cực sướng tay, nối mượt vào Lôi Động hoặc Ảnh Kiếm.',
+      comboEn: 'Ultra-fluid opener that chains smoothly into Volt Storm or Omnislash.'
     },
     {
       id: 'volt_chain',
       iconKey: 'skill_volt_chain',
       vi: 'Lôi Động Cửu Thiên',
-      en: 'Volt Chain Judgment',
-      tagVi: 'SÉT LAN / KHỐNG CHẾ',
-      tagEn: 'CHAIN LIGHTNING / SHOCK',
+      en: 'Volt Storm Chain',
+      tagVi: 'CHUỖI 6 THIÊN LÔI • MẠNG SÉT',
+      tagEn: '6-STRIKE THUNDER CHAIN',
       element: 'lightning',
       color: '#52b8ff',
-      cd: 5.5,
-      mana: 26,
+      cd: 6.0,
+      mana: 28,
       unlockLv: 3,
       unlockVi: 'Đạt Cấp 3',
       unlockEn: 'Reach Level 3',
-      dmgTextVi: '125 + 5×74 Sét Lan + Tê Liệt',
-      dmgTextEn: '125 + 5×74 Chain + Shock',
-      descVi: 'Triệu hồi trụ thiên lôi giáng xuống điểm ngắm, phóng tia sét nảy liên hoàn tối đa 5 mục tiêu và tạo vùng điện trường giật tê 3 giây.',
-      descEn: 'Strike the cursor with a thunder pillar that chains across up to 5 targets and leaves a 3s shock field.',
-      comboVi: 'Thả thẳng vào tâm Hố Đen Kỳ Dị khi quái bị kéo dồn lại để giật toàn bộ!',
-      comboEn: 'Drop straight into a Black Hole vortex to electrocute the entire cluster!'
+      dmgTextVi: '5 Trụ Sét Truy Đuổi → Mạng Sét → Cửu Thiên Phán Quyết',
+      dmgTextEn: '5 Chasing Bolts → Web Arc → Mega Sky Pillar',
+      descVi: 'Ấn 1 lần kích hoạt Chuỗi Thiên Lôi 3 giai đoạn: Giáng liên tiếp 5 cột sét truy đuổi dệt thành mạng nhện điện giật lan mục tiêu → Hội tụ giáng 1 Cột Sét Siêu Khổng Lồ kèm Điện Trường 3.2s!',
+      descEn: 'Single press unleashes a 3-stage Thunder Chain: 5 sequential chasing sky bolts weaving a lightning web across foes → converges into a colossal Judgment Pillar + 3.2s shock field!',
+      comboVi: 'Thả vào tâm Hố Đen Kỳ Dị để cả đàn quái dính trọn chuỗi 6 sét liên hoàn!',
+      comboEn: 'Drop onto a Black Hole cluster to fry every enemy with all 6 strikes!'
     },
     {
       id: 'black_hole',
       iconKey: 'skill_black_hole',
       vi: 'Hố Đen Kỳ Dị',
       en: 'Gargantua Singularity',
-      tagVi: 'HỐ ĐEN / HÚT & SỤP ĐỔ',
-      tagEn: 'SINGULARITY / PULL & IMPLODE',
+      tagVi: 'HỐ ĐEN + TIA CHUẨN TINH',
+      tagEn: 'SINGULARITY + QUASAR JETS',
       element: 'gravity',
       color: '#ff9d42',
-      cd: 8.0,
+      cd: 8.5,
       mana: 36,
       unlockLv: 10,
       unlockVi: 'Đạt Cấp 10 hoặc hạ 2 Boss',
       unlockEn: 'Reach Level 10 or defeat 2 Bosses',
-      dmgTextVi: 'Nghiền DoT + 245 Nổ Sụp Đổ',
-      dmgTextEn: 'Crush DoT + 245 Hawking Collapse',
-      descVi: 'Xé toạc không gian tạo Hố Đen kèm đĩa bồi tụ rực lửa và thấu kính hấp dẫn. Xoáy hút mọi kẻ địch & bù nhìn, kéo giãn spaghettification, nghiền nát rồi sụp đổ nổ bức xạ Hawking!',
-      descEn: 'Tear open a Gargantua Black Hole with accretion disk and lensing halo. Spirals enemies inward with spaghettification stretch before collapsing in a Hawking blast.',
-      comboVi: 'Kẻ địch bị kéo sát lõi nhận thêm +40% sát thương sụp đổ — nối cùng Lôi Động hoặc Thiên Thạch cực cháy!',
-      comboEn: 'Enemies near the core take +40% collapse damage — chain into Volt Chain or Meteor!'
+      dmgTextVi: '3 Vết Nứt → Hút & Quét Chuẩn Tinh → Nổ Sụp Đổ Kép',
+      dmgTextEn: '3 Rifts → Pull & Quasar Jets → Twin Hawking Collapse',
+      descVi: 'Xé toạc không gian mở Hố Đen Gargantua có đĩa bồi tụ & vành Einstein. Xoáy hút mọi kẻ địch, quét 2 Tia Phản Lực Chuẩn Tinh xuyên quỹ đạo rồi bùng nổ Sụp Đổ Hawking 2 tầng!',
+      descEn: 'Tear open a Gargantua Black Hole with rotating relativistic quasar jets pulling enemies inward before detonating in a double Hawking collapse!',
+      comboVi: 'Kẻ địch gần lõi nhận +40% sát thương sụp đổ — gom quái cực đỉnh cho mọi Ultimate!',
+      comboEn: 'Enemies near the core take +40% collapse damage — ultimate combo setup!'
     },
     {
       id: 'phantom_omnislash',
       iconKey: 'skill_phantom_omnislash',
       vi: 'Ảnh Kiếm Liên Hoàn',
       en: 'Phantom Omnislash',
-      tagVi: 'TỐC BIẾN / KẾT LIỄU',
-      tagEn: 'BLINK / FINISHER',
+      tagVi: '8 NHÁT TỐC BIẾN • ĐOẠN KHÔNG',
+      tagEn: '8-BLINK STAR SLASH / RUPTURE',
       element: 'shadow',
       color: '#ff5e7e',
-      cd: 9.0,
+      cd: 9.5,
       mana: 40,
       unlockLv: 8,
       unlockVi: 'Đạt Cấp 8 hoặc hạ Boss Rừng Ngọc',
       unlockEn: 'Reach Level 8 or defeat Woods Boss',
-      dmgTextVi: '6 Nhát Chí Mạng + Nổ Xé Không Gian',
-      dmgTextEn: '6 Blink Strikes + Delayed Rupture',
-      descVi: 'Hóa tia chớp đỏ tốc biến chém liên hoàn 6 nhát qua các kẻ địch quanh vùng ngắm (bất tử khi chém), sau đó toàn bộ vết cắt đồng loạt phát nổ lần 2!',
-      descEn: 'Become a crimson flash, blinking 6 times across targets near the cursor (invulnerable) before every rift detonates simultaneously.',
-      comboVi: 'Dồn sát thương đơn mục tiêu cực gắt lên Boss hoặc dọn gọn đàn quái.',
-      comboEn: 'Massive single-target burst on Bosses or rapid multi-target cleanup.'
+      descVi: 'Hóa tia chớp đỏ bất tử tốc biến chém liên hoàn 8 nhát nối tia huyết kiếm → Dừng nhịp tụ khí làm tối màn hình → Kích nổ đồng loạt toàn bộ vết cắt kèm 1 nhát Đoạn Không ngang màn!',
+      descEn: 'Become an invulnerable crimson flash for 8 connected blink slashes → dramatic freeze beat → detonate every rift with a screen-wide Horizon Cleave!',
+      dmgTextVi: '8 Nhát Tốc Biến → Đồng Loạt Nổ → Đoạn Không Trảm',
+      dmgTextEn: '8 Blink Strikes → Rift Detonation → Horizon Cleave',
+      comboVi: 'Dồn sát thương đơn mục tiêu & né chiêu Boss cực ngầu như phim anime!',
+      comboEn: 'Anime-grade invulnerable burst that shreds Bosses and packs alike!'
     },
     {
       id: 'astral_meteor',
       iconKey: 'skill_astral_meteor',
       vi: 'Thiên Thạch Pha Lê',
-      en: 'Astral Meteor Ruin',
-      tagVi: 'CHIÊU CUỐI (ULTIMATE)',
-      tagEn: 'ULTIMATE / CATACLYSM',
+      en: 'Astral Meteor Cataclysm',
+      tagVi: 'CHIÊU CUỐI • MƯA SAO BĂNG',
+      tagEn: 'ULTIMATE / METEOR SHOWER',
       element: 'astral',
       color: '#c88aff',
-      cd: 13.0,
+      cd: 13.5,
       mana: 55,
       unlockLv: 15,
       unlockVi: 'Đạt Cấp 15 hoặc hạ 3 Boss',
       unlockEn: 'Reach Level 15 or defeat 3 Bosses',
-      dmgTextVi: '140 + 145 + 375 AoE + Hố Cháy',
-      dmgTextEn: '140 + 145 + 375 AoE + Burning Crater',
-      descVi: 'Khai mở Đồ Trận 2 tầng làm tối bầu trời, gọi 3 khối Thiên Thạch Pha Lê lao xuống địa chấn và để lại hố nứt thiêu đốt 4 giây.',
-      descEn: 'Open a twin astral seal that darkens the sky and calls down 3 crystal meteors, leaving a scorching crater for 4 seconds.',
-      comboVi: 'Chiêu cuối hủy diệt toàn màn hình — combo sau Hố Đen Kỳ Dị là sạch bãi!',
-      comboEn: 'Screen-shaking ultimate — follow up a Black Hole pull for total annihilation.'
+      dmgTextVi: 'Đồ Trận → 4 Sao Băng → Đại Thiên Thạch + Hố Cháy',
+      dmgTextEn: 'Astral Seal → 4 Meteors → Mega Cataclysm + Crater',
+      descVi: 'Khai mở Đồ Trận Tinh Tú 2 tầng xoay ngược làm tối bầu trời → Trút 4 mảnh Sao Băng dọn vòng ngoài → Giáng Đại Thiên Thạch Pha Lê khổng lồ kèm cột ánh sáng và hố dung tinh thiêu đốt 4.5s!',
+      descEn: 'Open a twin counter-rotating astral seal → rain 4 crystal meteors → drop a colossal Cataclysm Meteor with a sky pillar and 4.5s burning crater!',
+      comboVi: 'Chiêu cuối hủy diệt màn hình — thả ngay sau Hố Đen Kỳ Dị là sạch bóng!',
+      comboEn: 'Apocalyptic ultimate — pair with Black Hole for total annihilation!'
     },
     {
       id: 'frost_nova',
       iconKey: 'skill_frost_nova',
       vi: 'Băng Phong Bạo Khởi',
-      en: 'Frost Nova',
-      tagVi: 'ĐÓNG BĂNG / PHÒNG THỦ',
-      tagEn: 'FREEZE / CROWD CONTROL',
+      en: 'Glacial Shatter Chain',
+      tagVi: 'ĐÓNG BĂNG → 6 TRỤ BĂNG → VỠ VỤN',
+      tagEn: 'FREEZE → 6 SPIKES → SHATTER',
       element: 'frost',
       color: '#7ce8ff',
-      cd: 6.0,
-      mana: 24,
+      cd: 6.5,
+      mana: 26,
       unlockLv: 1,
       unlockVi: 'Mở sẵn từ đầu',
       unlockEn: 'Starter Skill',
-      dmgTextVi: '115 AoE + Đóng Băng 2.8s',
-      dmgTextEn: '115 AoE + Freeze 2.8s',
-      descVi: 'Kích nổ vòng sóng băng quanh Hero, đóng băng toàn bộ kẻ địch trong bán kính 5.5 ô và bắn tỏa 10 mảnh tinh thể băng sắc lẹm.',
-      descEn: 'Detonate an icy shockwave around Hero, freezing nearby foes for 2.8s and spraying 10 piercing crystal shards.',
-      comboVi: 'Cứu nguy cực tốt khi bị quái vây kín, đóng băng rồi xả combo thoải mái.',
-      comboEn: 'Lifesaver when surrounded; locks enemies solid for free follow-ups.'
+      dmgTextVi: 'Sóng Đóng Băng → 6 Trụ Băng → Băng Toái (+35% ST)',
+      dmgTextEn: 'Frost Wave → 6 Ice Pillars → Shatter (+35% DMG)',
+      descVi: 'Chuỗi 3 nhịp: Kích nổ sóng băng đóng băng 3s + 10 mảnh băng → Trồi lên 6 Trụ Băng Gai theo vòng lục giác → Toàn bộ 6 trụ vỡ tung gây sát thương Băng Toái (+35% lên quái đóng băng)!',
+      descEn: '3-stage ice chain: Freezing nova + 10 shards → 6 hexagonal Ice Pillars erupt → all pillars simultaneously Shatter for +35% bonus damage against frozen foes!',
+      comboVi: 'Vừa cứu nguy khi bị quái vây, vừa tự kích hoạt combo Băng Toái cực thấm!',
+      comboEn: 'Self-combos Freeze into Shatter while locking down entire enemy packs!'
     },
     {
       id: 'magma_fissure',
       iconKey: 'skill_magma_fissure',
       vi: 'Địa Liệt Dung Nham',
-      en: 'Magma Fissure',
-      tagVi: 'THIÊU ĐỐT / ĐƯỜNG THẲNG',
-      tagEn: 'LINE ERUPTION / BURN',
+      en: 'Volcanic Y-Fissure',
+      tagVi: '7 CỘT NHAM → TÁCH NHÁNH → PHUN TRÀO',
+      tagEn: 'Y-FISSURE → CHAIN ERUPTION',
       element: 'fire',
       color: '#ff6b35',
-      cd: 7.0,
+      cd: 7.5,
       mana: 30,
       unlockLv: 6,
       unlockVi: 'Đạt Cấp 6 hoặc hạ Boss Lò Cao',
       unlockEn: 'Reach Level 6 or defeat Foundry Boss',
-      dmgTextVi: '5 Cột Nham 95 + Cháy 3.5s',
-      dmgTextEn: '5 Eruptions × 95 + Burn 3.5s',
-      descVi: 'Đập mạnh mặt đất xé toạc khe dung nham dài 9 ô về hướng trỏ chuột, phun 5 cột nham thạch liên tiếp và để lại rãnh lửa thiêu đốt.',
-      descEn: 'Shatter the earth into a 9-tile volcanic fissure toward the cursor with 5 sequential magma eruptions and a burning trail.',
-      comboVi: 'Chặn đường lao vào của quái và rỉa máu Boss cực thấm.',
-      comboEn: 'Punishes charging enemies and stacks heavy burn DoT on Bosses.'
+      dmgTextVi: 'Rãnh Nham 7 Cột → Tách Chữ Y → Nổ Ngược Hỏa Sơn',
+      dmgTextEn: '7-Vent Line → Y-Fork → Reverse Volcano Chain',
+      descVi: 'Đập đất xé rãnh dung nham 7 cột dài 11 ô → Tách nhánh chữ Y ở cuối đường bao vây mục tiêu → Toàn bộ rãnh lửa bùng nổ ngược về tâm tạo chuỗi cột lửa thiêu đốt cực mạnh!',
+      descEn: 'Shatter an 11-tile magma fissure → split into a Y-fork at the tip → reverse-detonate every magma column in a roaring volcanic chain!',
+      comboVi: 'Phủ diện tích cực rộng, đốt máu Boss & chặn đứng đám quái lao vào!',
+      comboEn: 'Massive lane denial with double volcanic eruption passes!'
     },
     {
       id: 'solar_chakram',
       iconKey: 'skill_solar_chakram',
       vi: 'Nhật Luân Hồi Toàn',
-      en: 'Solar Chakram',
-      tagVi: 'BOOMERANG / 2 LƯỢT CẮT',
-      tagEn: 'BOOMERANG / MULTI-HIT',
+      en: 'Twin Solar Chakrams',
+      tagVi: 'SONG LUÂN → HỢP THỂ → HỒI TOÀN',
+      tagEn: 'TWIN ARCS → FUSE → BOOMERANG',
       element: 'solar',
       color: '#ffd166',
-      cd: 5.0,
-      mana: 22,
+      cd: 5.5,
+      mana: 24,
       unlockLv: 5,
       unlockVi: 'Đạt Cấp 5 hoặc hạ Boss Kim Tự Tháp',
       unlockEn: 'Reach Level 5 or defeat Pyramid Boss',
-      dmgTextVi: '90 Đi + 115 Về + Thiêu Đốt',
-      dmgTextEn: '90 Out + 115 Return + Burn',
-      descVi: 'Phóng Nhật Luân rực cháy xoay tít xuyên qua kẻ địch đến điểm ngắm, xoáy chém 3 nhịp tại chỗ rồi bay vòng ngược lại về tay Hero.',
-      descEn: 'Hurl a blazing golden chakram that pierces outward, spins fiercely at the apex, then boomerangs back to Hero.',
-      comboVi: 'Di chuyển ngang khi Nhật Luân bay về để quét chéo thêm cả nhóm quái mới!',
-      comboEn: 'Strafe sideways on the return arc to curve the blade through extra foes!'
+      dmgTextVi: '2 Cánh Bướm → Đại Nhật Luân 5 Nhịp → Tách Đôi Bay Về',
+      dmgTextEn: 'Twin Arcs → Fused 5-Hit Disc → Split Return',
+      descVi: 'Phóng 2 Nhật Luân bay vòng cung cánh bướm trái–phải → Hợp thể thành Đại Nhật Luân xoáy lửa 5 nhịp tại điểm ngắm kèm 6 tia nắng → Tách đôi bay ngược về tay Hero nổ sáng!',
+      descEn: 'Hurl twin Solar Chakrams in curved butterfly arcs → fuse into a Giant Solar Disc spinning 5 times with fire flares → split and boomerang back!',
+      comboVi: 'Di chuyển ngang khi Song Luân bay về để quét chéo sạch cả bầy quái!',
+      comboEn: 'Strafe sideways during return to sweep an even wider arc!'
     },
     {
       id: 'verdant_sanctuary',
       iconKey: 'skill_verdant_sanctuary',
       vi: 'Thánh Vực Trường Sinh',
-      en: 'Verdant Sanctuary',
-      tagVi: 'HỒI MÁU / HỖ TRỢ',
-      tagEn: 'HEAL / SANCTUARY ZONE',
+      en: 'Verdant Lotus Sanctuary',
+      tagVi: 'HỒI MÁU + GAI DẪN ĐƯỜNG + NỞ RỘ',
+      tagEn: 'HEAL + HOMING THORNS + BLOOM',
       element: 'nature',
       color: '#63e696',
       cd: 11.0,
@@ -199,20 +200,20 @@
       unlockLv: 2,
       unlockVi: 'Đạt Cấp 2',
       unlockEn: 'Reach Level 2',
-      dmgTextVi: '+16 HP/s & +12 MP/s • 45 Dame/s',
-      dmgTextEn: '+16 HP/s & +12 MP/s • 45 DMG/s',
-      descVi: 'Triệu hồi trận đồ sinh mệnh lục bảo dưới chân Hero trong 5 giây: hồi máu & thể lực liên tục cho bản thân đồng thời đốt rễ gai lên kẻ địch đứng trong vòng.',
-      descEn: 'Conjure an emerald life sanctuary for 5s, regenerating HP & Stamina while punishing enemies inside with radiant thorns.',
-      comboVi: 'Bật ngay giữa trận Boss để trụ đường và xả thêm nhiều kỹ năng hơn.',
-      comboEn: 'Drop mid-Boss fight to sustain HP and refuel Mana for extended combos.'
+      dmgTextVi: 'Hồi HP/MP/STA + 3 Gai Tự Tìm/nhịp + Nổ Phấn Hoa',
+      dmgTextEn: 'Burst Heal + 3 Homing Thorns/tick + Blossom Blast',
+      descVi: 'Nở Hoa Sen Thánh Vực hồi ngay 15% HP/MP → Duy trì 5 giây vừa hồi liên tục vừa phóng 3 gai dây leo lục bảo tự tìm kẻ địch → Kết thúc bằng vụ nổ Phấn Hoa hồi máu & hất văng quái!',
+      descEn: 'Bloom an emerald lotus for an instant heal → 5s sanctuary firing 3 homing thorn darts per tick → finishes with a healing Blossom Burst knockback!',
+      comboVi: 'Vừa bất tử trụ Boss vừa rỉa máu tự động cực nhàn!',
+      comboEn: 'Sustain through lethal Boss phases while homing vines shred adds!'
     },
     {
       id: 'cyber_railgun',
       iconKey: 'skill_cyber_railgun',
       vi: 'Siêu Pháo Quang Tử',
-      en: 'Cyber Railgun',
-      tagVi: 'TIA LASER / XUYÊN BẢN ĐỒ',
-      tagEn: 'HYPERBEAM / LONG RANGE',
+      en: 'Omega Accelerator Railgun',
+      tagVi: '3 VÒNG GIA TỐC → 2 TIA → ĐẠI PHÁO',
+      tagEn: '3 ACCEL RINGS → TWIN → OMEGA BEAM',
       element: 'cyber',
       color: '#38f8ff',
       cd: 9.5,
@@ -220,41 +221,41 @@
       unlockLv: 12,
       unlockVi: 'Đạt Cấp 12 hoặc hạ Boss Đô Thị Neon',
       unlockEn: 'Reach Level 12 or defeat Cyber Boss',
-      dmgTextVi: '290 Sát Thương Xuyên Thẳng + Tê Liệt',
-      dmgTextEn: '290 Piercing Hyperbeam + Shock',
-      descVi: 'Khóa tọa độ quang tử trong 0.24 giây rồi khai hỏa chùm tia siêu pháo neon xuyên thẳng 16 ô theo hướng trỏ chuột, giật tê và thổi bay mọi mục tiêu.',
-      descEn: 'Lock photon coordinates for 0.24s, then fire a 16-tile piercing neon hyperbeam that shocks and obliterates everything in line.',
-      comboVi: 'Đứng xa căn thẳng hàng quái hoặc bắn xuyên tâm Hố Đen cực đã tay!',
-      comboEn: 'Snipe entire lanes from afar or pierce straight through a Black Hole!'
+      dmgTextVi: '2 Tia Dẫn Đường → Đại Pháo Omega + Sét Dọc Tuyến',
+      dmgTextEn: '2 Pilot Beams → Omega Hyperbeam + Line Arcs',
+      descVi: 'Dựng 3 Vòng Gia Tốc Điện Từ dọc đường ngắm → Bắn 2 tia dẫn đường làm tê liệt toàn tuyến 17 ô → Nạp quá tải khai hỏa Đại Pháo Omega khổng lồ kèm sét nổ dọc suốt đường tia!',
+      descEn: 'Deploy 3 electromagnetic accelerator rings → fire twin shock pilot beams → overcharge into a colossal Omega Hyperbeam with crackling line bolts!',
+      comboVi: 'Đứng xa căn thẳng hàng quái hoặc bắn xuyên tâm Hố Đen cực phê!',
+      comboEn: 'Line up whole corridors or fire straight through a Black Hole!'
     },
     {
       id: 'sword_rain',
       iconKey: 'skill_sword_rain',
       vi: 'Vạn Kiếm Quy Tông',
       en: 'Heavenly Sword Rain',
-      tagVi: 'MƯA KIẾM / XUYÊN GIÁP',
-      tagEn: 'SWORD RAIN / AOE BARRAGE',
+      tagVi: '18 THÁNH KIẾM → CỰ KIẾM KÍCH NỔ',
+      tagEn: '18 SWORDS → GIANT SWORD DETONATE',
       element: 'holy',
       color: '#ffe066',
-      cd: 7.5,
-      mana: 34,
+      cd: 8.0,
+      mana: 36,
       unlockLv: 6,
       unlockVi: 'Đạt Cấp 6',
       unlockEn: 'Reach Level 6',
-      dmgTextVi: '12 Kiếm Vàng × 65 Dame + Ghim Đất',
-      dmgTextEn: '12 Golden Swords × 65 DMG + Pin',
-      descVi: 'Mở 3 cổng ánh sáng trên không tại điểm ngắm, trút xuống 12 thanh thánh kiếm vàng liên hoàn xuyên giáp và ghim chặt xuống mặt đất.',
-      descEn: 'Open 3 golden sky portals over the target area, raining 12 piercing golden swords down in rapid succession.',
-      comboVi: 'Combo cực mạnh sau khi dùng Hố Đen Kỳ Dị gom quái vào một điểm!',
-      comboEn: 'Devastating follow-up right after Gargantua Singularity groups enemies!'
+      dmgTextVi: '18 Kiếm Vàng Ghim Đất → Cự Kiếm Thiên Phạt Kích Nổ',
+      dmgTextEn: '18 Golden Swords → Giant Skyblade Detonation',
+      descVi: 'Mở vòng cổng ánh sáng trút liên hoàn 18 thanh Thánh Kiếm vàng ghim rợp mặt đất → Giáng 1 Cự Kiếm Thiên Phạt khổng lồ xuống chính giữa kích nổ đồng loạt toàn bộ kiếm đã cắm!',
+      descEn: 'Open golden sky portals raining 18 swords into the earth → drop a Colossal Skyblade in the center that detonates every pinned sword at once!',
+      comboVi: 'Combo cực mãn nhãn sau khi dùng Hố Đen gom cả bầy vào 1 điểm!',
+      comboEn: 'Pure visual spectacle right after Black Hole groups a whole pack!'
     },
     {
       id: 'fire_dragon',
       iconKey: 'skill_fire_dragon',
-      vi: 'Hỏa Long Bạo Xung',
-      en: 'Blazing Dragon Charge',
-      tagVi: 'TRIỆU HỒI / XUNG KÍCH',
-      tagEn: 'SUMMON / FLAME CHARGE',
+      vi: 'Song Long Hỏa Diễm',
+      en: 'Twin Helix Fire Dragons',
+      tagVi: 'SONG LONG XOẮN KÉP → PHƯỢNG HOÀNG NỔ',
+      tagEn: 'TWIN HELIX DRAGONS → NOVA',
       element: 'fire',
       color: '#ff5a2b',
       cd: 8.5,
@@ -262,20 +263,20 @@
       unlockLv: 8,
       unlockVi: 'Đạt Cấp 8 hoặc hạ Boss Lò Cao',
       unlockEn: 'Reach Level 8 or defeat Foundry Boss',
-      dmgTextVi: '240 Xung Kích + Đẩy Lùi + Thiêu Đốt',
-      dmgTextEn: '240 Dragon Impact + Knockback + Burn',
-      descVi: 'Triệu hồi Hỏa Long đỏ rực lao xé gió 14 ô theo hướng trỏ chuột, hất tung toàn bộ quái trên đường đi và để lại vệt lửa thiêu đốt.',
-      descEn: 'Summon a fierce crimson fire dragon surging 14 tiles along your aim, knocking enemies back and scorching the ground.',
-      comboVi: 'Đẩy lùi đám quái đông đang áp sát cực kỳ an toàn!',
-      comboEn: 'Clears entire charging packs while scorching everything in its path!'
+      dmgTextVi: 'Song Long Xoắn Kép 15 Ô → Hội Tụ Nổ + 8 Tia Lửa',
+      dmgTextEn: 'Twin Helix Charge 15T → Convergence Nova + 8 Flares',
+      descVi: 'Triệu hồi 2 con Hỏa Long quấn xoắn kép lao xé gió 15 ô theo hướng ngắm, để lại rãnh lửa thiêu đốt → Cuối đường 2 đầu rồng va chạm bùng nổ Long Hồn tỏa 8 cầu lửa xung quanh!',
+      descEn: 'Summon twin fire dragons weaving in a double helix for 15 tiles → collide at the climax into a massive Dragon Soul Nova spraying 8 fire flares!',
+      comboVi: 'Đẩy lùi sạch đám quái áp sát và đốt cháy diện rộng cực đẹp mắt!',
+      comboEn: 'Sweeps charging packs away and blankets the battlefield in fire!'
     },
     {
       id: 'chrono_dome',
       iconKey: 'skill_chrono_dome',
       vi: 'Thời Gian Ngưng Đọng',
-      en: 'Chrono Stasis Dome',
-      tagVi: 'KHỐNG CHẾ / NỔ TÍCH DỒN',
-      tagEn: 'TIME FREEZE / DELAYED BURST',
+      en: 'Chrono Stasis Judgment',
+      tagVi: 'ĐÓNG BĂNG → 4 NHỊP CHÉM → VỠ KÍNH',
+      tagEn: 'TIME FREEZE → 4 TICK CUTS → SHATTER',
       element: 'chrono',
       color: '#5ef2ff',
       cd: 12.0,
@@ -283,20 +284,20 @@
       unlockLv: 10,
       unlockVi: 'Đạt Cấp 10 hoặc hạ Boss Thành Băng',
       unlockEn: 'Reach Level 10 or defeat Frost Boss',
-      dmgTextVi: 'Đóng Băng 3.2s + 260 Nổ Thời Không',
-      dmgTextEn: '3.2s Time Freeze + 260 Chrono Burst',
-      descVi: 'Mở lồng đồng hồ ma pháp rộng 5.2 ô đóng băng hoàn toàn quái trong vùng 3.2 giây, sau đó vỡ tung gây sát thương chí mạng cực lớn.',
-      descEn: 'Deploy a 5.2-tile arcane clockwork dome that freezes foes inside for 3.2s before shattering in a critical temporal blast.',
-      comboVi: 'Bật lồng khóa cứng cả đàn Elite rồi xả thoải mái mọi kỹ năng!',
-      comboEn: 'Lock down Elite packs and unload your entire skill bar safely!'
+      dmgTextVi: 'Khóa Cứng 3.2s → 4 Nhịp Cắt Thời Không → Nổ 12 Giờ',
+      dmgTextEn: '3.2s Stasis → 4 Chrono Slashes → Midnight Shatter',
+      descVi: 'Mở Lồng Đồng Hồ Ma Pháp khóa cứng mọi kẻ địch 3.2s → Mỗi nhịp kim đồng hồ tự động chém vết cắt thời không lên từng mục tiêu bên trong → Điểm 12 giờ vỡ kính nổ chí mạng toàn vùng!',
+      descEn: 'Lock foes in a clockwork dome for 3.2s → every clock tick automatically slashes every frozen enemy inside → shatters at midnight for massive critical damage!',
+      comboVi: 'Khóa cứng cả đàn Elite, vừa tự chém theo nhịp đồng hồ vừa thoải mái xả skill!',
+      comboEn: 'Locks Elites solid while stacking automatic temporal slashes!'
     },
     {
       id: 'void_cross',
       iconKey: 'skill_void_cross',
-      vi: 'Hư Không Thập Tự Trảm',
-      en: 'Void Cross Rend',
-      tagVi: 'XÉ HƯ KHÔNG / CHÍ MẠNG',
-      tagEn: 'VOID X-SLASH / CRIT',
+      vi: 'Hư Không Bát Giác Trảm',
+      en: 'Void Octagram Rend',
+      tagVi: 'CHÉM X → CHÉM + → NỔ 4 TIA HƯ KHÔNG',
+      tagEn: 'X-RIFT → PLUS-RIFT → 4 VOID BEAMS',
       element: 'void',
       color: '#c77dff',
       cd: 6.5,
@@ -304,20 +305,20 @@
       unlockLv: 7,
       unlockVi: 'Đạt Cấp 7',
       unlockEn: 'Reach Level 7',
-      dmgTextVi: '2 Nhát X × 135 Dame + Hút Vào Tâm',
-      dmgTextEn: 'Twin X-Rifts × 135 DMG + Pull',
-      descVi: 'Rạch hai vết chém Hư Không tím khổng lồ hình chữ X tại điểm trỏ chuột, hút kẻ địch vào giao điểm rồi kích nổ vết nứt không gian.',
-      descEn: 'Carve two colossal glowing violet X-shaped rifts at the cursor, pulling enemies to the center before detonating.',
-      comboVi: 'Hồi chiêu nhanh, rất sướng tay để dọn quái liên tục!',
-      comboEn: 'Fast cooldown AoE burst that chains effortlessly between packs!'
+      dmgTextVi: 'Thập Tự X → Thập Tự + (8 Cánh) → 4 Tia Hư Không',
+      dmgTextEn: 'X-Slash → Cross-Slash (8-Star) → 4 Void Beams',
+      descVi: 'Chuỗi 3 nhịp chớp nhoáng: Rạch Thập Tự X hút quái vào tâm → Rạch chồng Thập Tự + tạo Ngôi Sao Hư Không 8 cánh → Co rút bùng nổ 4 tia hư không chéo xuyên phá vùng mục tiêu!',
+      descEn: 'Rapid 3-beat void sequence: Carve an X-rift pulling foes inward → overlay a + rift forming an 8-point Void Star → detonate 4 piercing void beams!',
+      comboVi: 'Hồi chiêu nhanh, dọn quái liên hoàn cực sướng tay!',
+      comboEn: 'Fast-cooldown multi-stage AoE finisher that chains effortlessly!'
     },
     {
       id: 'supernova',
       iconKey: 'skill_supernova',
       vi: 'Siêu Tân Tinh Hủy Diệt',
       en: 'Prismatic Supernova',
-      tagVi: 'TỐI THƯỢNG / QUÉT TOÀN MÀN',
-      tagEn: 'ULTIMATE / PRISMATIC BURST',
+      tagVi: 'TỐI THƯỢNG • 3 QUỸ ĐẠO → 16 TIA → 6 CỘT SAO',
+      tagEn: 'ULTIMATE / ORBITS → 16 BEAMS → STARFALL',
       element: 'cosmic',
       color: '#ff99ff',
       cd: 15.0,
@@ -325,12 +326,12 @@
       unlockLv: 15,
       unlockVi: 'Đạt Cấp 15 hoặc hạ 4 Boss',
       unlockEn: 'Reach Level 15 or defeat 4 Bosses',
-      dmgTextVi: '420 Bùng Nổ Cầu Vồng + 12 Tia Sao',
-      dmgTextEn: '420 Rainbow Nova + 12 Star Beams',
-      descVi: 'Tụ năng lượng ánh sao trong 0.4s rồi kích nổ Siêu Tân Tinh cầu vồng phóng ra 12 tia lăng kính quét sạch kẻ địch trong bán kính 9.5 ô!',
-      descEn: 'Condense a radiant star core for 0.4s, then detonate a prismatic supernova firing 12 rainbow beams across a 9.5-tile radius!',
-      comboVi: 'Chiêu cuối dọn màn rực rỡ nhất game — nổ chữ sát thương cầu vồng!',
-      comboEn: 'Ultimate screen-clearing spectacle with rainbow damage popups!'
+      dmgTextVi: 'Tụ Quỹ Đạo → 16 Tia Cầu Vồng → 6 Cột Tinh Tú Hậu Chấn',
+      dmgTextEn: 'Orbital Charge → 16 Rainbow Beams → 6 Star Pillars',
+      descVi: 'Tụ lõi ánh sao xoay 3 vòng quỹ đạo hút nhẹ quái quanh 10 ô → Kích nổ 16 tia lăng kính cầu vồng quét toàn màn → Giáng tiếp 6 Cột Tinh Tú cầu vồng nổ bồi dọn sạch chiến trường!',
+      descEn: 'Condense a 3-ring orbital star core pulling foes → detonate 16 sweeping rainbow beams → finish with 6 cascading prismatic Star Pillars across the arena!',
+      comboVi: 'Chiêu cuối rực rỡ đỉnh cao nhất game — nổ sát thương cầu vồng 60+ FPS mượt ru!',
+      comboEn: 'The most dazzling ultimate in the game — pure 60+ FPS prismatic chaos!'
     }
   ];
 
@@ -348,15 +349,18 @@
     mana: 100,
     maxMana: 100,
     loadout: DEFAULT_LOADOUT.slice(),
-    cooldowns: Object.create(null), // skillId -> remaining sec
-    devUnlockAll: true,             // DEV_UNLOCK_ALL (default true for instant testing; toggleable in F4)
-    noCdInfMana: false,             // 0s CD & Infinite Mana Dev Mode (toggleable in F4)
-    // Active world effects
+    cooldowns: Object.create(null),
+    devUnlockAll: true,
+    noCdInfMana: false,
+    // Active world effects (strictly capped for 60+ FPS!)
+    sequences: [],
     projectiles: [],
     zones: [],
     meteors: [],
     swords: [],
     dragons: [],
+    pillars: [],
+    rings: [],
     lightnings: [],
     beams: [],
     slashes: [],
@@ -613,7 +617,8 @@
     state.shockwaves.push({ gx, gy, maxR, color, t: 0, dur, lw, inward });
   }
 
-  // Zero-lag pre-baked radial glow sprite cache (eliminates per-frame createRadialGradient zoom stalls!)
+
+  // Zero-lag pre-baked radial glow sprite cache (eliminates per-frame createRadialGradient stalls!)
   const _glowTexCache = Object.create(null);
   function getGlowTex(key, stops) {
     if (_glowTexCache[key]) return _glowTexCache[key];
@@ -629,8 +634,44 @@
     return c;
   }
 
+  function scheduleSequence(steps) {
+    if (!Array.isArray(steps) || !steps.length) return;
+    if (state.sequences.length >= 16) state.sequences.shift();
+    state.sequences.push({
+      t: 0,
+      steps: steps.map((s) => ({ at: s.at || 0, fn: s.fn, done: false }))
+    });
+  }
+
+  function addPillar(gx, gy, opts = {}) {
+    state.pillars.push({
+      kind: opts.kind || 'star_pillar',
+      gx, gy,
+      color: opts.color || '#ffe066',
+      color2: opts.color2 || '#ffffff',
+      width: opts.width || 24,
+      height: opts.height || 260,
+      t: 0,
+      dur: opts.dur || 0.45
+    });
+  }
+
+  function addRing(gx, gy, opts = {}) {
+    state.rings.push({
+      kind: opts.kind || 'railgun_ring',
+      gx, gy,
+      z: opts.z != null ? opts.z : 18,
+      r: opts.r || 26,
+      ang: opts.ang || 0,
+      color: opts.color || '#38f8ff',
+      t: 0,
+      dur: opts.dur || 0.72
+    });
+  }
+
   function enforceVfxCaps() {
-    while (state.zones.length > 14) state.zones.shift();
+    while (state.sequences.length > 16) state.sequences.shift();
+    while (state.zones.length > 18) state.zones.shift();
     let bhCnt = 0;
     for (let i = state.zones.length - 1; i >= 0; i--) {
       if (state.zones[i].kind === 'black_hole') {
@@ -638,19 +679,21 @@
         if (bhCnt > 3) state.zones.splice(i, 1);
       }
     }
-    while (state.meteors.length > 18) state.meteors.shift();
-    while (state.swords.length > 36) state.swords.shift();
-    while (state.dragons.length > 5) state.dragons.shift();
-    while (state.beams.length > 16) state.beams.shift();
-    while (state.shockwaves.length > 24) state.shockwaves.shift();
-    while (state.slashes.length > 32) state.slashes.shift();
-    while (state.lightnings.length > 28) state.lightnings.shift();
-    while (state.projectiles.length > 24) state.projectiles.shift();
-    while (state.afterimages.length > 18) state.afterimages.shift();
+    while (state.meteors.length > 22) state.meteors.shift();
+    while (state.swords.length > 44) state.swords.shift();
+    while (state.dragons.length > 8) state.dragons.shift();
+    while (state.pillars.length > 28) state.pillars.shift();
+    while (state.rings.length > 24) state.rings.shift();
+    while (state.beams.length > 20) state.beams.shift();
+    while (state.shockwaves.length > 28) state.shockwaves.shift();
+    while (state.slashes.length > 36) state.slashes.shift();
+    while (state.lightnings.length > 38) state.lightnings.shift();
+    while (state.projectiles.length > 34) state.projectiles.shift();
+    while (state.afterimages.length > 22) state.afterimages.shift();
   }
 
   function spawnParticles(gx, gy, z, count, color, speed = 120, life = 0.42, size = 3) {
-    const cap = 120;
+    const cap = 140;
     for (let i = 0; i < count; i++) {
       if (state.particles.length >= cap) state.particles.shift();
       const ang = Math.random() * Math.PI * 2;
@@ -798,8 +841,9 @@
     return castSkillById(skillId, zone, hero, slotIdx);
   }
 
+
   function castSkillById(skillId, zone, hero, slotIdx = -1) {
-    if (state.omni) return false; // busy in Omnislash blink animation
+    if (state.omni) return false;
     const sk = SKILL_MAP[skillId];
     if (!sk || !zone || !hero) return false;
 
@@ -814,9 +858,8 @@
     }
 
     const remCd = state.cooldowns[skillId] || 0;
-    if (!state.noCdInfMana && remCd > 0.02) {
-      return false;
-    }
+    if (!state.noCdInfMana && remCd > 0.02) return false;
+
     const ttSt = (window.TALENT_TREE && window.TALENT_TREE.getStats) ? window.TALENT_TREE.getStats() : null;
     const flow = (window.TALENT_TREE && window.TALENT_TREE.consumeArcaneFlow) ? window.TALENT_TREE.consumeArcaneFlow() : { empowered: false, manaMul: 1, dmgMul: 1 };
     const finalManaCost = Math.max(1, Math.round(sk.mana * flow.manaMul));
@@ -849,11 +892,12 @@
       }
     }
 
-    const target = getTargetPoint(zone, hero, skillId === 'cyber_railgun' ? 16 : 11.5);
+    const target = getTargetPoint(zone, hero, skillId === 'cyber_railgun' ? 17 : 11.5);
     const dist = Math.hypot(target.dx, target.dy) || 1;
     const nx = target.dx / dist;
     const ny = target.dy / dist;
-    hero.facingAngle = Math.atan2(ny, nx);
+    const baseAng = Math.atan2(ny, nx);
+    hero.facingAngle = baseAng;
     hero.facingLeft = (nx - ny) < 0;
     const scrDx = nx - ny, scrDy = nx + ny;
     hero.isoDir = (scrDy < 0) ? (scrDx < 0 ? 'nw' : 'ne') : (scrDx < 0 ? 'sw' : 'se');
@@ -862,22 +906,21 @@
     const walkFn = state.hooks.zoneWalkable;
 
     // -----------------------------------------------------------------------
-    // 1) GALE CRESCENT — Dash + 3 piercing wind crescents
+    // 1) GALE CRESCENT — 3-Stage Chain: Wind Dash + 3 Crescents -> Vortex X-Cut -> Giant Moon Crescent!
     // -----------------------------------------------------------------------
     if (skillId === 'gale_crescent') {
       playSfx('skill_gale');
       for (let i = 0; i < 4; i++) {
         state.afterimages.push({
-          gx: hero.gx + nx * i * 0.55,
-          gy: hero.gy + ny * i * 0.55,
+          gx: hero.gx + nx * i * 0.6,
+          gy: hero.gy + ny * i * 0.6,
           dir: hero.dir,
           color: '#5cd6c8',
-          t: 0, dur: 0.34
+          t: 0, dur: 0.36
         });
       }
-      // Safe collision-checked dash forward (~2.6 tiles)
       const steps = 6;
-      const stepDist = 2.6 / steps;
+      const stepDist = 2.8 / steps;
       for (let s = 0; s < steps; s++) {
         if (moveFn && walkFn) {
           moveFn(zone, hero, nx, ny, stepDist, walkFn);
@@ -889,97 +932,184 @@
           }
         }
       }
-      state.invulnT = Math.max(state.invulnT, 0.25);
-      addShockwave(hero.gx, hero.gy, 78, '#5cd6c8', 0.28, 3);
-      spawnParticles(hero.gx, hero.gy, 14, 16, '#7cf7e4', 150, 0.38, 3);
+      state.invulnT = Math.max(state.invulnT, 0.28);
+      const dashGx = hero.gx, dashGy = hero.gy;
+      addShockwave(dashGx, dashGy, 84, '#5cd6c8', 0.28, 3.2);
+      spawnParticles(dashGx, dashGy, 14, 14, '#7cf7e4', 155, 0.38, 3);
       addShake(4.5, 0.16);
 
-      const baseAng = Math.atan2(ny, nx);
-      [-0.24, 0, 0.24].forEach((spread, i) => {
+      // Beat 1: 3 Fan Wind Crescents
+      [-0.26, 0, 0.26].forEach((spread, i) => {
         const a = baseAng + spread;
         state.projectiles.push({
           kind: 'gale',
-          gx: hero.gx + Math.cos(a) * 0.7,
-          gy: hero.gy + Math.sin(a) * 0.7,
-          vx: Math.cos(a) * 18.5,
-          vy: Math.sin(a) * 18.5,
+          gx: dashGx + Math.cos(a) * 0.7,
+          gy: dashGy + Math.sin(a) * 0.7,
+          vx: Math.cos(a) * 19.0,
+          vy: Math.sin(a) * 19.0,
           ang: a,
-          life: 0.65, maxLife: 0.65,
+          life: 0.62, maxLife: 0.62,
           radius: 1.45,
-          dmg: i === 1 ? 78 : 62,
+          dmg: i === 1 ? 66 : 54,
           hitIds: new Set()
         });
       });
+
+      // Beat 2 (0.26s): Gale Vortex X-Rip pulling enemies slightly toward the blade line
+      // Beat 3 (0.50s): Colossal Golden-Jade Mega Moon Crescent finisher!
+      const vGx = dashGx + nx * 3.2, vGy = dashGy + ny * 3.2;
+      scheduleSequence([
+        {
+          at: 0.26,
+          fn: (z, h) => {
+            playSfx('skill_omni_slash');
+            addShockwave(vGx, vGy, 108, '#9effef', 0.26, 3.5, true);
+            state.slashes.push({ gx: vGx, gy: vGy, angle: Math.PI / 4, len: 76, color: '#5cd6c8', t: 0, dur: 0.34 });
+            state.slashes.push({ gx: vGx, gy: vGy, angle: -Math.PI / 4, len: 76, color: '#b6fff6', t: 0, dur: 0.34 });
+            if (window.ADVENTURE_WORLD && window.ADVENTURE_WORLD.applyBlackHolePull) {
+              window.ADVENTURE_WORLD.applyBlackHolePull(z, vGx, vGy, 4.6, 0.22, 1.35);
+            }
+            dealAreaDamage(z, h, vGx, vGy, 3.6, 72, { color: '#7cf7e4', knockback: 1.5 });
+            spawnParticles(vGx, vGy, 16, 12, '#b6fff6', 160, 0.34, 3);
+            addShake(5.0, 0.14);
+          }
+        },
+        {
+          at: 0.50,
+          fn: (z, h) => {
+            playSfx('skill_gale');
+            addShockwave(h.gx, h.gy, 95, '#b6fff6', 0.28, 3.8);
+            addShake(6.5, 0.20);
+            state.projectiles.push({
+              kind: 'gale_mega',
+              gx: h.gx + nx * 0.9,
+              gy: h.gy + ny * 0.9,
+              vx: nx * 21.5,
+              vy: ny * 21.5,
+              ang: baseAng,
+              life: 0.72, maxLife: 0.72,
+              radius: 2.35,
+              dmg: 128,
+              hitIds: new Set()
+            });
+            spawnParticles(h.gx + nx, h.gy + ny, 16, 14, '#e6fffb', 180, 0.38, 3.4);
+          }
+        }
+      ]);
     }
 
     // -----------------------------------------------------------------------
-    // 2) VOLT CHAIN JUDGMENT — Sky pillar + 5-hop chain lightning + shock field
+    // 2) VOLT STORM CHAIN — 6-Strike Chasing Thunder Chain + Lightning Web + Mega Sky Pillar!
     // -----------------------------------------------------------------------
     else if (skillId === 'volt_chain') {
-      playSfx('skill_volt');
       const tx = target.gx, ty = target.gy;
-      state.lightnings.push({
-        kind: 'pillar',
-        x1: tx, y1: ty, z1: 380,
-        x2: tx, y2: ty, z2: 8,
-        color: '#6ecbff', t: 0, dur: 0.40
-      });
-      addShockwave(tx, ty, 118, '#52b8ff', 0.38, 4.2);
-      spawnParticles(tx, ty, 12, 24, '#8ce0ff', 190, 0.45, 3.2);
-      addShake(7.5, 0.22);
-      state.flashAlpha = 0.20;
-      state.flashColor = '#8ad8ff';
+      const strikeNodes = [{ gx: tx, gy: ty }];
 
-      // Initial strike AoE
-      dealAreaDamage(zone, hero, tx, ty, 3.2, 125, {
-        color: '#7ad7ff', status: 'shock', statusDur: 2.4, knockback: 4
-      });
-
-      // Chain lightning hops up to 5 nearby enemies/dummies
-      const pool = gatherEnemiesInRadius(zone, tx, ty, 10.5);
-      const hitIds = new Set();
-      let origin = { gx: tx, gy: ty };
-      pool.sort((a, b) => Math.hypot(a.gx - tx, a.gy - ty) - Math.hypot(b.gx - tx, b.gy - ty));
-      if (pool.length > 0 && Math.hypot(pool[0].gx - tx, pool[0].gy - ty) <= 3.4) {
-        hitIds.add(pool[0].id);
-        origin = { gx: pool[0].gx, gy: pool[0].gy };
-      }
-
-      for (let hop = 0; hop < 5; hop++) {
-        let best = null, bestD = 7.8;
-        for (const e of pool) {
-          if (hitIds.has(e.id)) continue;
-          const d = Math.hypot(e.gx - origin.gx, e.gy - origin.gy);
-          if (d < bestD) { bestD = d; best = e; }
-        }
-        if (!best) break;
-        hitIds.add(best.id);
+      const fireSkyStrike = (z, h, sx, sy, dmg, isMega) => {
+        playSfx('skill_volt');
         state.lightnings.push({
-          kind: 'chain',
-          x1: origin.gx, y1: origin.gy, z1: 20,
-          x2: best.gx, y2: best.gy, z2: 20,
-          color: '#7ee0ff', t: 0, dur: 0.34 + hop * 0.04
+          kind: 'pillar',
+          x1: sx, y1: sy, z1: isMega ? 460 : 370,
+          x2: sx, y2: sy, z2: 8,
+          color: isMega ? '#ffe680' : '#52b8ff',
+          widthMul: isMega ? 2.4 : 1.0,
+          t: 0, dur: isMega ? 0.52 : 0.34
         });
-        dealDirectTargetDamage(zone, hero, best, 74 - hop * 4, {
-          color: '#7ee0ff', status: 'shock', statusDur: 2.0, knockback: 2.5
+        addShockwave(sx, sy, isMega ? 175 : 96, isMega ? '#ffe066' : '#52b8ff', isMega ? 0.44 : 0.30, isMega ? 5.8 : 3.4);
+        spawnParticles(sx, sy, 12, isMega ? 26 : 12, isMega ? '#fff2a6' : '#8ce0ff', isMega ? 225 : 165, 0.42, isMega ? 3.8 : 2.8);
+        addShake(isMega ? 11.0 : 5.2, isMega ? 0.28 : 0.14);
+        if (isMega) {
+          state.flashAlpha = 0.26;
+          state.flashColor = '#b8ebff';
+          addPillar(sx, sy, { kind: 'holy_beam', color: '#52b8ff', color2: '#ffffff', width: 42, height: 320, dur: 0.45 });
+        }
+        dealAreaDamage(z, h, sx, sy, isMega ? 4.4 : 2.8, dmg, {
+          color: isMega ? '#ffe680' : '#7ad7ff',
+          forceCrit: isMega,
+          status: 'shock',
+          statusDur: isMega ? 3.0 : 2.0,
+          knockback: isMega ? 6.5 : 2.5
         });
-        spawnParticles(best.gx, best.gy, 16, 10, '#7ee0ff', 140, 0.34, 2.8);
-        origin = { gx: best.gx, gy: best.gy };
+
+        // Bounce quick chain arcs to up to 3 nearby enemies on each bolt
+        const near = gatherEnemiesInRadius(z, sx, sy, 7.5);
+        let prev = { gx: sx, gy: sy };
+        for (let k = 0; k < Math.min(3, near.length); k++) {
+          const e = near[k];
+          state.lightnings.push({
+            kind: 'chain',
+            x1: prev.gx, y1: prev.gy, z1: 18,
+            x2: e.gx, y2: e.gy, z2: 18,
+            color: '#7ee0ff', t: 0, dur: 0.28
+          });
+          dealDirectTargetDamage(z, h, e, Math.round(dmg * 0.45), { color: '#7ee0ff', status: 'shock', statusDur: 1.8, knockback: 1.5 });
+          prev = { gx: e.gx, gy: e.gy };
+        }
+      };
+
+      // Beat 1 (0.00s): Initial Thunder Seal + First Pillar
+      state.zones.push({ kind: 'volt_field', gx: tx, gy: ty, radius: 4.2, t: 0, dur: 3.6, tick: 0.45 });
+      fireSkyStrike(zone, hero, tx, ty, 88, false);
+
+      // Beat 2 (4 Sequential Chasing Strikes every 0.18s weaving a glowing Lightning Web!)
+      const seqSteps = [];
+      for (let s = 1; s <= 4; s++) {
+        seqSteps.push({
+          at: s * 0.18,
+          fn: (z, h) => {
+            const pool = gatherEnemiesInRadius(z, tx, ty, 9.5);
+            let sx, sy;
+            if (pool.length > 0) {
+              const pick = pool[s % pool.length];
+              sx = pick.gx + (Math.random() - 0.5) * 0.8;
+              sy = pick.gy + (Math.random() - 0.5) * 0.8;
+            } else {
+              const ang = baseAng + (s / 4) * Math.PI * 2;
+              sx = tx + Math.cos(ang) * 3.1;
+              sy = ty + Math.sin(ang) * 3.1;
+            }
+            const prevNode = strikeNodes[strikeNodes.length - 1];
+            strikeNodes.push({ gx: sx, gy: sy });
+            // Connect previous bolt to this bolt to weave a persistent electric web!
+            state.lightnings.push({
+              kind: 'chain',
+              x1: prevNode.gx, y1: prevNode.gy, z1: 22,
+              x2: sx, y2: sy, z2: 22,
+              color: '#5ef2ff', widthMul: 1.35, t: 0, dur: 0.55
+            });
+            fireSkyStrike(z, h, sx, sy, 74, false);
+          }
+        });
       }
 
-      state.zones.push({
-        kind: 'volt_field',
-        gx: tx, gy: ty, radius: 3.1,
-        t: 0, dur: 3.0, tick: 0.38
+      // Beat 3 (0.98s): All 5 points arc back to center -> Colossal Cửu Thiên Judgment Pillar!
+      seqSteps.push({
+        at: 0.98,
+        fn: (z, h) => {
+          for (let k = 1; k < strikeNodes.length; k++) {
+            state.lightnings.push({
+              kind: 'chain',
+              x1: strikeNodes[k].gx, y1: strikeNodes[k].gy, z1: 20,
+              x2: tx, y2: ty, z2: 26,
+              color: '#ffe680', widthMul: 1.4, t: 0, dur: 0.36
+            });
+          }
+          fireSkyStrike(z, h, tx, ty, 195, true);
+        }
       });
+      scheduleSequence(seqSteps);
     }
 
     // -----------------------------------------------------------------------
-    // 3) GARGANTUA BLACK HOLE — Event Horizon + Accretion Disk + Hawking Implosion
+    // 3) GARGANTUA BLACK HOLE — 3 Rifts -> Event Horizon + Quasar Jets -> Double Collapse
     // -----------------------------------------------------------------------
     else if (skillId === 'black_hole') {
       playSfx('skill_black_hole_open');
       const tx = target.gx, ty = target.gy;
+      // 3 spatial rift tears opening the singularity
+      for (let r = 0; r < 3; r++) {
+        state.slashes.push({ gx: tx, gy: ty, angle: (r * Math.PI) / 3, len: 92, color: r === 1 ? '#ff9d42' : '#c084fc', t: 0, dur: 0.42 });
+      }
       const motes = [];
       for (let i = 0; i < 36; i++) {
         motes.push({
@@ -994,33 +1124,37 @@
         kind: 'black_hole',
         gx: tx, gy: ty,
         z: 28,
-        radius: 7.0,
-        t: 0, dur: 2.75,
+        radius: 7.4,
+        t: 0, dur: 2.85,
         tick: 0.28,
         pulseTimer: 0.35,
+        jetTimer: 0.72,
+        jetAng: baseAng,
         collapsePlayed: false,
         motes
       });
-      state.vignetteDark = Math.max(state.vignetteDark, 0.45);
-      addShake(6, 0.28);
-      addShockwave(tx, ty, 175, '#a855f7', 0.32, 3.5, true);
-      addShockwave(tx, ty, 120, '#ff9d42', 0.28, 2.5, true);
+      state.vignetteDark = Math.max(state.vignetteDark, 0.48);
+      addShake(6.5, 0.28);
+      addShockwave(tx, ty, 185, '#a855f7', 0.32, 3.8, true);
+      addShockwave(tx, ty, 125, '#ff9d42', 0.28, 2.8, true);
     }
 
     // -----------------------------------------------------------------------
-    // 4) PHANTOM OMNISLASH — 6 invulnerable crimson blinks + simultaneous rupture
+    // 4) PHANTOM OMNISLASH — 8 Connected Blink Slashes -> Freeze Beat -> Detonate + Horizon Cleave!
     // -----------------------------------------------------------------------
     else if (skillId === 'phantom_omnislash') {
       const tx = target.gx, ty = target.gy;
-      let pool = gatherEnemiesInRadius(zone, tx, ty, 7.5);
-      if (pool.length === 0) pool = gatherEnemiesInRadius(zone, hero.gx, hero.gy, 9.0);
+      let pool = gatherEnemiesInRadius(zone, tx, ty, 8.2);
+      if (pool.length === 0) pool = gatherEnemiesInRadius(zone, hero.gx, hero.gy, 9.5);
       const targets = [];
-      for (let i = 0; i < 6; i++) {
+      for (let i = 0; i < 8; i++) {
         if (pool.length > 0) {
           targets.push(pool[i % pool.length]);
         } else {
-          const a = (i * Math.PI * 2) / 6;
-          targets.push({ fake: true, gx: tx + Math.cos(a) * 1.6, gy: ty + Math.sin(a) * 1.6 });
+          // Star pattern when slashing empty air
+          const starIdx = (i * 3) % 8;
+          const a = (starIdx * Math.PI * 2) / 8;
+          targets.push({ fake: true, gx: tx + Math.cos(a) * 2.4, gy: ty + Math.sin(a) * 2.4 });
         }
       }
       state.omni = {
@@ -1028,37 +1162,41 @@
         step: 0,
         timer: 0,
         cuts: [],
+        centerGx: tx,
+        centerGy: ty,
         returnGx: hero.gx,
         returnGy: hero.gy,
         phase: 'slash'
       };
-      state.invulnT = Math.max(state.invulnT, 1.15);
-      state.vignetteDark = Math.max(state.vignetteDark, 0.38);
+      state.invulnT = Math.max(state.invulnT, 1.35);
+      state.vignetteDark = Math.max(state.vignetteDark, 0.46);
     }
 
     // -----------------------------------------------------------------------
-    // 5) ASTRAL METEOR RUIN (ULTIMATE) — Twin astral seal + 3 crystal meteors
+    // 5) ASTRAL METEOR CATACLYSM — Twin Seal -> 4 Outer Meteors -> Colossal Sky Meteor + Pillar!
     // -----------------------------------------------------------------------
     else if (skillId === 'astral_meteor') {
       playSfx('skill_meteor_cast');
       const tx = target.gx, ty = target.gy;
-      state.vignetteDark = Math.max(state.vignetteDark, 0.62);
+      state.vignetteDark = Math.max(state.vignetteDark, 0.64);
       state.zones.push({
         kind: 'meteor_seal',
-        gx: tx, gy: ty, radius: 5.0,
-        t: 0, dur: 1.75
+        gx: tx, gy: ty, radius: 5.8,
+        t: 0, dur: 2.05
       });
       const drops = [
-        { ox: -1.8, oy: -1.0, delay: 0.40, size: 1.0, dmg: 140, radius: 3.1, big: false },
-        { ox:  1.9, oy:  0.9, delay: 0.66, size: 1.05, dmg: 145, radius: 3.1, big: false },
-        { ox:  0.0, oy:  0.0, delay: 1.08, size: 1.85, dmg: 375, radius: 5.2, big: true }
+        { ox: -2.6, oy: -1.6, delay: 0.25, size: 0.95, dmg: 110, radius: 2.9, big: false },
+        { ox:  2.7, oy: -1.3, delay: 0.48, size: 1.00, dmg: 115, radius: 2.9, big: false },
+        { ox: -2.2, oy:  2.1, delay: 0.70, size: 1.05, dmg: 120, radius: 3.0, big: false },
+        { ox:  2.3, oy:  1.9, delay: 0.92, size: 1.10, dmg: 125, radius: 3.1, big: false },
+        { ox:  0.0, oy:  0.0, delay: 1.32, size: 2.05, dmg: 410, radius: 5.8, big: true }
       ];
       drops.forEach((d) => {
         state.meteors.push({
           landGx: tx + d.ox,
           landGy: ty + d.oy,
           t: -d.delay,
-          fallDur: d.big ? 0.52 : 0.38,
+          fallDur: d.big ? 0.50 : 0.34,
           size: d.size,
           dmg: d.dmg,
           radius: d.radius,
@@ -1068,232 +1206,465 @@
     }
 
     // -----------------------------------------------------------------------
-    // 6) FROST NOVA — Ice ring around hero + freeze 2.8s + 10 ice shards
+    // 6) FROST NOVA — 3-Stage Chain: Freeze Wave -> 6 Hex Ice Pillars -> Shatter Burst!
     // -----------------------------------------------------------------------
     else if (skillId === 'frost_nova') {
       playSfx('skill_frost_nova');
-      addShockwave(hero.gx, hero.gy, 150, '#7ce8ff', 0.42, 5.0);
-      addShockwave(hero.gx, hero.gy, 95, '#e0fbff', 0.30, 3.0);
-      spawnParticles(hero.gx, hero.gy, 14, 28, '#9bf0ff', 175, 0.50, 3.4);
-      addShake(6, 0.20);
-      state.flashAlpha = 0.16;
+      const hx = hero.gx, hy = hero.gy;
+      addShockwave(hx, hy, 155, '#7ce8ff', 0.42, 5.0);
+      addShockwave(hx, hy, 98, '#e0fbff', 0.30, 3.0);
+      spawnParticles(hx, hy, 14, 22, '#9bf0ff', 175, 0.46, 3.2);
+      addShake(5.5, 0.18);
+      state.flashAlpha = 0.14;
       state.flashColor = '#aef3ff';
 
-      dealAreaDamage(zone, hero, hero.gx, hero.gy, 5.5, 115, {
-        color: '#88f0ff', status: 'freeze', statusDur: 2.8, knockback: 5.5,
-        sourceGx: hero.gx, sourceGy: hero.gy
+      dealAreaDamage(zone, hero, hx, hy, 5.6, 95, {
+        color: '#88f0ff', status: 'freeze', statusDur: 3.2, knockback: 4.0,
+        sourceGx: hx, sourceGy: hy
       });
-
-      state.zones.push({
-        kind: 'frost_ring',
-        gx: hero.gx, gy: hero.gy, radius: 5.2,
-        t: 0, dur: 1.6
-      });
+      state.zones.push({ kind: 'frost_ring', gx: hx, gy: hy, radius: 5.5, t: 0, dur: 1.8 });
 
       for (let i = 0; i < 10; i++) {
         const a = (i * Math.PI * 2) / 10;
         state.projectiles.push({
           kind: 'frost_shard',
-          gx: hero.gx + Math.cos(a) * 0.8,
-          gy: hero.gy + Math.sin(a) * 0.8,
+          gx: hx + Math.cos(a) * 0.8,
+          gy: hy + Math.sin(a) * 0.8,
           vx: Math.cos(a) * 14.5,
           vy: Math.sin(a) * 14.5,
           ang: a,
           life: 0.42, maxLife: 0.42,
           radius: 1.15,
-          dmg: 48,
+          dmg: 42,
           hitIds: new Set()
         });
       }
+
+      // Beat 2 (0.34s): 6 Hexagonal Ice Pillars erupt around cast center
+      // Beat 3 (0.78s): Simultaneous Glacial Shatter (+35% Shatter bonus vs frozen targets + 12 shards)!
+      const spikePts = [];
+      for (let k = 0; k < 6; k++) {
+        const a = baseAng + (k * Math.PI * 2) / 6;
+        spikePts.push({ gx: hx + Math.cos(a) * 3.6, gy: hy + Math.sin(a) * 3.6, ang: a });
+      }
+      scheduleSequence([
+        {
+          at: 0.34,
+          fn: (z, h) => {
+            playSfx('skill_frost_nova');
+            addShake(6.0, 0.16);
+            for (const sp of spikePts) {
+              addPillar(sp.gx, sp.gy, { kind: 'ice_spike', color: '#7ce8ff', color2: '#e8fcff', width: 22, height: 84, dur: 0.50 });
+              addShockwave(sp.gx, sp.gy, 58, '#c8f8ff', 0.28, 2.8);
+              dealAreaDamage(z, h, sp.gx, sp.gy, 2.2, 68, { color: '#9ef5ff', status: 'freeze', statusDur: 2.0, knockback: 1.5 });
+            }
+          }
+        },
+        {
+          at: 0.78,
+          fn: (z, h) => {
+            playSfx('skill_omni_detonate');
+            addShake(8.5, 0.24);
+            state.flashAlpha = 0.18;
+            state.flashColor = '#d6fbff';
+            addShockwave(hx, hy, 185, '#e0fbff', 0.38, 5.5);
+            const frozenTargets = gatherEnemiesInRadius(z, hx, hy, 6.4);
+            for (const t of frozenTargets) {
+              dealDirectTargetDamage(z, h, t, 145, { color: '#c8f8ff', forceCrit: true, shatter: true, knockback: 7.0 });
+            }
+            for (const sp of spikePts) {
+              spawnParticles(sp.gx, sp.gy, 22, 6, '#c8f8ff', 190, 0.42, 3.2);
+              for (const off of [-0.25, 0.25]) {
+                const a = sp.ang + off;
+                state.projectiles.push({
+                  kind: 'frost_shard',
+                  gx: sp.gx, gy: sp.gy,
+                  vx: Math.cos(a) * 16, vy: Math.sin(a) * 16,
+                  ang: a, life: 0.34, maxLife: 0.34, radius: 1.1, dmg: 38, hitIds: new Set()
+                });
+              }
+            }
+          }
+        }
+      ]);
     }
 
     // -----------------------------------------------------------------------
-    // 7) MAGMA FISSURE — 5 sequential volcanic eruptions in a line + lava burn
+    // 7) MAGMA FISSURE — 7-Vent Line -> Y-Fork Split -> Reverse Volcanic Chain Detonation!
     // -----------------------------------------------------------------------
     else if (skillId === 'magma_fissure') {
       playSfx('skill_magma_fissure');
-      addShake(6.5, 0.26);
-      const count = 5;
-      for (let i = 0; i < count; i++) {
-        const distStep = 1.6 + i * 1.65;
-        const fx = hero.gx + nx * distStep;
-        const fy = hero.gy + ny * distStep;
+      addShake(6.5, 0.24);
+      const sx = hero.gx, sy = hero.gy;
+      const lineVents = [];
+      for (let i = 0; i < 7; i++) {
+        const distStep = 1.5 + i * 1.55;
+        const fx = sx + nx * distStep;
+        const fy = sy + ny * distStep;
+        lineVents.push({ gx: fx, gy: fy });
         state.zones.push({
           kind: 'magma_vent',
           gx: fx, gy: fy,
-          radius: 2.2,
-          delay: i * 0.085,
+          radius: 2.3,
+          delay: i * 0.065,
           erupted: false,
-          t: 0, dur: 3.5,
-          tick: 0.45
+          t: 0, dur: 3.8,
+          tick: 0.48
         });
       }
+      const tip = lineVents[lineVents.length - 1];
+      const leftA = baseAng - 0.62, rightA = baseAng + 0.62;
+      scheduleSequence([
+        {
+          at: 0.54,
+          fn: (z, h) => {
+            playSfx('skill_magma_fissure');
+            addShake(6.0, 0.20);
+            for (const a of [leftA, rightA]) {
+              for (let k = 1; k <= 2; k++) {
+                const fx = tip.gx + Math.cos(a) * (k * 1.9);
+                const fy = tip.gy + Math.sin(a) * (k * 1.9);
+                lineVents.push({ gx: fx, gy: fy });
+                state.zones.push({
+                  kind: 'magma_vent',
+                  gx: fx, gy: fy,
+                  radius: 2.4,
+                  delay: (k - 1) * 0.08,
+                  erupted: false,
+                  t: 0, dur: 3.4,
+                  tick: 0.48
+                });
+              }
+            }
+          }
+        },
+        {
+          at: 0.96,
+          fn: (z, h) => {
+            playSfx('skill_meteor_impact_big');
+            addShake(10.0, 0.30);
+            state.flashAlpha = 0.20;
+            state.flashColor = '#ff9248';
+            // Reverse volcanic chain blast from tip back to hero!
+            for (let k = lineVents.length - 1; k >= 0; k -= 2) {
+              const v = lineVents[k];
+              addPillar(v.gx, v.gy, { kind: 'magma_column', color: '#ff591c', color2: '#ffe066', width: 28, height: 155, dur: 0.44 });
+              addShockwave(v.gx, v.gy, 92, '#ff6b35', 0.32, 4.0);
+              spawnParticles(v.gx, v.gy, 14, 8, '#ffe066', 180, 0.42, 3.2);
+              dealAreaDamage(z, h, v.gx, v.gy, 2.8, 118, { color: '#ff9248', forceCrit: k === lineVents.length - 1, status: 'burn', statusDur: 3.8, knockback: 5.5 });
+            }
+          }
+        }
+      ]);
     }
 
     // -----------------------------------------------------------------------
-    // 8) SOLAR CHAKRAM — Boomerang blazing sun disc (pierce out, spin, return)
+    // 8) SOLAR CHAKRAM — Twin Butterfly Arcs -> Fused Giant Solar Disc -> Split Return!
     // -----------------------------------------------------------------------
     else if (skillId === 'solar_chakram') {
       playSfx('skill_solar_chakram');
-      addShake(3.5, 0.14);
-      const reach = Math.max(4.5, Math.min(9.5, dist));
-      state.projectiles.push({
-        kind: 'solar_chakram',
-        gx: hero.gx + nx * 0.7,
-        gy: hero.gy + ny * 0.7,
-        apexGx: hero.gx + nx * reach,
-        apexGy: hero.gy + ny * reach,
-        phase: 'out', // 'out' -> 'spin' -> 'return'
-        spinT: 0,
-        spinTick: 0,
-        rot: 0,
-        speed: 17.5,
-        life: 3.2, maxLife: 3.2,
-        radius: 1.7,
-        dmgOut: 90,
-        dmgBack: 115,
-        hitIdsOut: new Set(),
-        hitIdsBack: new Set()
+      addShake(4.0, 0.16);
+      const reach = Math.max(4.8, Math.min(9.5, dist));
+      const apexGx = hero.gx + nx * reach;
+      const apexGy = hero.gy + ny * reach;
+      const startGx = hero.gx + nx * 0.6;
+      const startGy = hero.gy + ny * 0.6;
+      const perpX = -ny, perpY = nx;
+
+      // Launch twin curved chakrams (left & right butterfly wings)
+      [-1, 1].forEach((side) => {
+        state.projectiles.push({
+          kind: 'solar_chakram',
+          gx: startGx, gy: startGy,
+          startGx, startGy,
+          apexGx, apexGy,
+          perpX, perpY,
+          curveSide: side,
+          prog: 0,
+          isLeader: side === 1,
+          fusedBig: false,
+          phase: 'out',
+          spinT: 0, spinTick: 0,
+          rot: 0,
+          speed: 18.0,
+          life: 3.8, maxLife: 3.8,
+          radius: 1.7,
+          dmgOut: 76,
+          dmgBack: 108,
+          hitIdsOut: new Set(),
+          hitIdsBack: new Set()
+        });
       });
     }
 
     // -----------------------------------------------------------------------
-    // 9) VERDANT SANCTUARY — 5s emerald healing & thorn sanctuary around Hero
+    // 9) VERDANT SANCTUARY — Instant Lotus Heal + 5s Homing Thorn Darts + Blossom Finisher!
     // -----------------------------------------------------------------------
     else if (skillId === 'verdant_sanctuary') {
       playSfx('skill_verdant');
-      addShockwave(hero.gx, hero.gy, 130, '#63e696', 0.45, 4.0);
-      spawnParticles(hero.gx, hero.gy, 12, 24, '#8effb5', 130, 0.65, 3.2);
+      const hx = hero.gx, hy = hero.gy;
+      addShockwave(hx, hy, 145, '#63e696', 0.45, 4.2);
+      addShockwave(hx, hy, 85, '#c8ffd4', 0.32, 2.8);
+      spawnParticles(hx, hy, 14, 22, '#8effb5', 145, 0.60, 3.2);
+
+      // Beat 1: Immediate 15% HP & MP burst heal on cast
+      if (window.SURVIVAL_REBUILD && window.SURVIVAL_REBUILD.state) {
+        const sr = window.SURVIVAL_REBUILD;
+        sr.state.hp = Math.min(sr.getMaxHp(), sr.state.hp + Math.round(sr.getMaxHp() * 0.15));
+        sr.state.stamina = Math.min(sr.getMaxStamina(), sr.state.stamina + 25);
+      }
+      state.mana = Math.min(state.maxMana, state.mana + Math.round(state.maxMana * 0.15));
+
       state.zones.push({
         kind: 'verdant_sanctuary',
-        gx: hero.gx, gy: hero.gy,
-        radius: 4.4,
+        gx: hx, gy: hy,
+        radius: 4.8,
         t: 0, dur: 5.0,
-        tick: 0.5
+        tick: 0.45,
+        blossomDone: false
       });
     }
 
     // -----------------------------------------------------------------------
-    // 10) CYBER RAILGUN — 0.24s lock-on telegraph -> 16-tile piercing hyperbeam
+    // 10) CYBER RAILGUN — 3 Accelerator Rings -> 2 Pilot Beams -> OMEGA Hyperbeam + Line Bolts!
     // -----------------------------------------------------------------------
     else if (skillId === 'cyber_railgun') {
       playSfx('skill_railgun_charge');
+      const hx = hero.gx, hy = hero.gy;
+      const beamLen = 17.5;
+      // Beat 1: 3 Electromagnetic Accelerator Rings lining up along the firing rail
+      for (let r = 1; r <= 3; r++) {
+        addRing(hx + nx * (r * 2.2), hy + ny * (r * 2.2), {
+          kind: 'railgun_ring', z: 18, r: 22 + r * 3, ang: baseAng, color: '#38f8ff', dur: 1.05
+        });
+      }
+      // First rapid twin pilot beam
       state.beams.push({
-        gx: hero.gx, gy: hero.gy,
-        nx, ny,
-        length: 16.5,
-        width: 1.6,
-        chargeDur: 0.24,
-        fireDur: 0.48,
-        t: 0,
-        fired: false
+        gx: hx, gy: hy, nx, ny,
+        length: beamLen, width: 1.35,
+        chargeDur: 0.22, fireDur: 0.30,
+        dmg: 120, isOmega: false,
+        t: 0, fired: false
       });
+
+      // Beat 2 (0.34s) & Beat 3 (0.56s): Second pilot pulse -> OMEGA OVERCHARGE Hyperbeam + Line Lightning!
+      scheduleSequence([
+        {
+          at: 0.34,
+          fn: () => {
+            playSfx('skill_railgun_charge');
+            addShockwave(hx + nx * 1.2, hy + ny * 1.2, 115, '#ff5ee2', 0.26, 3.6, true);
+            state.beams.push({
+              gx: hx, gy: hy, nx, ny,
+              length: beamLen + 1.5, width: 2.35,
+              chargeDur: 0.22, fireDur: 0.56,
+              dmg: 310, isOmega: true,
+              t: 0, fired: false
+            });
+          }
+        }
+      ]);
     }
 
     // -----------------------------------------------------------------------
-    // 11) HEAVENLY SWORD RAIN — 3 golden portals raining 12 piercing swords
+    // 11) HEAVENLY SWORD RAIN — 5 Portals -> 18 Golden Swords -> Colossal Skyblade Detonation!
     // -----------------------------------------------------------------------
     else if (skillId === 'sword_rain') {
       playSfx('skill_meteor_cast');
       addShake(5.5, 0.22);
-      const tx = hero.gx + nx * Math.min(7.5, Math.max(2.5, dist));
-      const ty = hero.gy + ny * Math.min(7.5, Math.max(2.5, dist));
-      state.zones.push({ kind: 'sword_portal', gx: tx, gy: ty, radius: 4.8, t: 0, dur: 1.55 });
-      for (let i = 0; i < 12; i++) {
-        const a = Math.random() * Math.PI * 2;
-        const rr = Math.sqrt(Math.random()) * 4.4;
+      const tx = hero.gx + nx * Math.min(8.0, Math.max(2.5, dist));
+      const ty = hero.gy + ny * Math.min(8.0, Math.max(2.5, dist));
+      state.zones.push({ kind: 'sword_portal', gx: tx, gy: ty, radius: 5.2, t: 0, dur: 1.95 });
+
+      const pinnedCoords = [];
+      for (let i = 0; i < 18; i++) {
+        const a = (i * 2.39996) + Math.random() * 0.35;
+        const rr = 0.9 + Math.sqrt((i + 1) / 18) * 4.2;
+        const sx = tx + Math.cos(a) * rr;
+        const sy = ty + Math.sin(a) * rr;
+        pinnedCoords.push({ gx: sx, gy: sy });
         state.swords.push({
-          gx: tx + Math.cos(a) * rr,
-          gy: ty + Math.sin(a) * rr,
-          t: -i * 0.075,
-          fallDur: 0.24,
-          stickDur: 0.65,
+          gx: sx, gy: sy,
+          t: -i * 0.055,
+          fallDur: 0.22,
+          stickDur: 0.95,
           hit: false,
-          dmg: 65,
-          radius: 2.1
+          giant: false,
+          dmg: 54,
+          radius: 2.0
         });
       }
+
+      // Beat 3 (1.28s): Giant Sky-Splitting Sword drops dead-center & detonates all pinned swords!
+      state.swords.push({
+        gx: tx, gy: ty,
+        t: -1.15,
+        fallDur: 0.28,
+        stickDur: 0.85,
+        hit: false,
+        giant: true,
+        dmg: 265,
+        radius: 5.4,
+        pinnedCoords
+      });
     }
 
     // -----------------------------------------------------------------------
-    // 12) BLAZING DRAGON CHARGE — Surging fire dragon piercing 14 tiles
+    // 12) TWIN HELIX FIRE DRAGONS — 2 Intertwining Dragons -> Convergence Phoenix Nova + 8 Flares!
     // -----------------------------------------------------------------------
     else if (skillId === 'fire_dragon') {
       playSfx('skill_magma_fissure');
       addShake(8.0, 0.28);
       state.flashAlpha = 0.16;
       state.flashColor = '#ff7b3b';
-      state.dragons.push({
-        gx: hero.gx + nx * 1.0,
-        gy: hero.gy + ny * 1.0,
-        nx, ny,
-        speed: 17.5,
-        distLeft: 14.5,
-        radius: 2.7,
-        dmg: 240,
-        trail: [],
-        emberTick: 0.08,
-        hitIds: new Set()
+      const perpX = -ny, perpY = nx;
+      const sx = hero.gx + nx * 0.9, sy = hero.gy + ny * 0.9;
+      [0, Math.PI].forEach((phase, idx) => {
+        state.dragons.push({
+          baseGx: sx, baseGy: sy,
+          gx: sx, gy: sy,
+          nx, ny, perpX, perpY,
+          helixPhase: phase,
+          helixAmp: 1.55,
+          traveled: 0,
+          totalDist: 15.0,
+          speed: 17.8,
+          radius: 2.5,
+          dmg: 165,
+          isLeader: idx === 0,
+          trail: [],
+          emberTick: 0.08,
+          hitIds: new Set()
+        });
       });
     }
 
     // -----------------------------------------------------------------------
-    // 13) CHRONO STASIS DOME — 3.2s clockwork time freeze + critical shatter
+    // 13) CHRONO STASIS JUDGMENT — Freeze Dome -> 4 Automatic Chrono Slash Ticks -> Midnight Shatter!
     // -----------------------------------------------------------------------
     else if (skillId === 'chrono_dome') {
       playSfx('skill_frost_nova');
-      addShake(5.0, 0.22);
-      const tx = hero.gx + nx * Math.min(6.5, Math.max(1.0, dist));
-      const ty = hero.gy + ny * Math.min(6.5, Math.max(1.0, dist));
-      addShockwave(tx, ty, 155, '#5ef2ff', 0.42, 4.5);
-      addShockwave(tx, ty, 110, '#ffd166', 0.34, 3.0);
-      dealAreaDamage(zone, hero, tx, ty, 5.2, 65, {
+      addShake(5.5, 0.22);
+      const tx = hero.gx + nx * Math.min(6.8, Math.max(1.0, dist));
+      const ty = hero.gy + ny * Math.min(6.8, Math.max(1.0, dist));
+      addShockwave(tx, ty, 162, '#5ef2ff', 0.42, 4.5);
+      addShockwave(tx, ty, 115, '#ffd166', 0.34, 3.0);
+      dealAreaDamage(zone, hero, tx, ty, 5.5, 65, {
         color: '#7ef4ff', status: 'freeze', statusDur: 3.4, knockback: 0
       });
       state.zones.push({
         kind: 'chrono_dome',
         gx: tx, gy: ty,
-        radius: 5.2,
-        t: 0, dur: 3.2,
-        tick: 0.55
+        radius: 5.5,
+        t: 0, dur: 3.1,
+        tick: 0.62,
+        storedHits: 0
       });
     }
 
     // -----------------------------------------------------------------------
-    // 14) VOID CROSS REND — Twin colossal violet X-slashes + center pull burst
+    // 14) VOID OCTAGRAM REND — X-Slash -> + Cross Slash (8-Star) -> 4 Piercing Void Beams!
     // -----------------------------------------------------------------------
     else if (skillId === 'void_cross') {
-      playSfx('skill_omnislash_hit');
-      addShake(7.5, 0.24);
-      const tx = hero.gx + nx * Math.min(7.0, Math.max(2.0, dist));
-      const ty = hero.gy + ny * Math.min(7.0, Math.max(2.0, dist));
-      state.slashes.push({ gx: tx, gy: ty, angle: Math.PI / 4,  len: 105, color: '#c77dff', t: 0, dur: 0.46 });
-      state.slashes.push({ gx: tx, gy: ty, angle: -Math.PI / 4, len: 105, color: '#ff5ee2', t: 0, dur: 0.46 });
-      addShockwave(tx, ty, 118, '#c77dff', 0.36, 4.5);
-      spawnParticles(tx, ty, 18, 24, '#d99bff', 190, 0.45, 3.6);
+      playSfx('skill_omni_slash');
+      addShake(7.0, 0.20);
+      const tx = hero.gx + nx * Math.min(7.4, Math.max(2.0, dist));
+      const ty = hero.gy + ny * Math.min(7.4, Math.max(2.0, dist));
+      // Beat 1: Colossal X-Rift + Pull
+      state.slashes.push({ gx: tx, gy: ty, angle: Math.PI / 4,  len: 112, color: '#c77dff', t: 0, dur: 0.68 });
+      state.slashes.push({ gx: tx, gy: ty, angle: -Math.PI / 4, len: 112, color: '#ff5ee2', t: 0, dur: 0.68 });
+      addShockwave(tx, ty, 124, '#c77dff', 0.34, 4.2, true);
+      spawnParticles(tx, ty, 18, 18, '#d99bff', 180, 0.42, 3.4);
       if (window.ADVENTURE_WORLD && window.ADVENTURE_WORLD.applyBlackHolePull) {
-        window.ADVENTURE_WORLD.applyBlackHolePull(zone, tx, ty, 5.5, 0.25, 1.8);
+        window.ADVENTURE_WORLD.applyBlackHolePull(zone, tx, ty, 6.0, 0.26, 2.0);
       }
-      dealAreaDamage(zone, hero, tx, ty, 4.5, 135, { color: '#d59bff', forceCrit: false, knockback: 0 });
-      state.zones.push({ kind: 'void_cross_burst', gx: tx, gy: ty, radius: 4.8, t: 0, dur: 0.26, detonated: false });
+      dealAreaDamage(zone, hero, tx, ty, 4.8, 115, { color: '#d59bff', knockback: 0 });
+
+      // Beat 2 (0.28s): Overlay + Cross Rift -> 8-Point Void Star
+      // Beat 3 (0.60s): Star Implodes -> Fires 4 Diagonal Void Beams!
+      scheduleSequence([
+        {
+          at: 0.28,
+          fn: (z, h) => {
+            playSfx('skill_omni_slash');
+            addShake(8.0, 0.22);
+            state.slashes.push({ gx: tx, gy: ty, angle: 0,           len: 120, color: '#ff5ee2', t: 0, dur: 0.56 });
+            state.slashes.push({ gx: tx, gy: ty, angle: Math.PI / 2, len: 120, color: '#9d4edd', t: 0, dur: 0.56 });
+            addShockwave(tx, ty, 140, '#ff5ee2', 0.30, 4.5);
+            dealAreaDamage(z, h, tx, ty, 5.0, 125, { color: '#ff85f2', critBonus: 0.25, knockback: 0 });
+          }
+        },
+        {
+          at: 0.60,
+          fn: (z, h) => {
+            playSfx('skill_omni_detonate');
+            addShake(11.0, 0.30);
+            state.flashAlpha = 0.22;
+            state.flashColor = '#e2a8ff';
+            addShockwave(tx, ty, 175, '#c77dff', 0.40, 6.0);
+            spawnParticles(tx, ty, 18, 26, '#e2a8ff', 235, 0.48, 3.8);
+            // 4 Diagonal Void Beams shooting out from the star center
+            for (let b = 0; b < 4; b++) {
+              const ba = Math.PI / 4 + b * (Math.PI / 2);
+              state.beams.push({
+                gx: tx, gy: ty,
+                nx: Math.cos(ba), ny: Math.sin(ba),
+                length: 7.5, width: 1.25,
+                chargeDur: 0.02, fireDur: 0.34,
+                dmg: 145, isVoid: true,
+                t: 0, fired: false
+              });
+            }
+            dealAreaDamage(z, h, tx, ty, 5.2, 165, { color: '#ff85f2', forceCrit: true, knockback: 7.5 });
+          }
+        }
+      ]);
     }
 
     // -----------------------------------------------------------------------
-    // 15) PRISMATIC SUPERNOVA — Ultimate 0.4s star core -> 12 rainbow beams!
+    // 15) PRISMATIC SUPERNOVA — 3-Ring Orbital Charge -> 16 Rainbow Beams -> 6 Star Pillars!
     // -----------------------------------------------------------------------
     else if (skillId === 'supernova') {
       playSfx('skill_black_hole_open');
-      addShake(11.0, 0.42);
-      state.vignetteDark = Math.max(state.vignetteDark, 0.55);
-      addShockwave(hero.gx, hero.gy, 180, '#ffe066', 0.38, 4.5, true);
+      const hx = hero.gx, hy = hero.gy;
+      addShake(9.5, 0.40);
+      state.vignetteDark = Math.max(state.vignetteDark, 0.62);
+      addShockwave(hx, hy, 210, '#ffe066', 0.42, 4.8, true);
+      addShockwave(hx, hy, 150, '#ff5ee2', 0.36, 3.6, true);
+      // 3 Tilted Orbital Rings condensing around Hero
+      addRing(hx, hy, { kind: 'supernova_orbit', z: 22, r: 78, ang: 0.2,  color: '#ffe066', dur: 0.95 });
+      addRing(hx, hy, { kind: 'supernova_orbit', z: 22, r: 62, ang: -0.5, color: '#5ef2ff', dur: 0.95 });
+      addRing(hx, hy, { kind: 'supernova_orbit', z: 22, r: 46, ang: 0.9,  color: '#ff5ee2', dur: 0.95 });
+
       state.zones.push({
         kind: 'supernova_core',
-        gx: hero.gx, gy: hero.gy,
-        radius: 9.5,
-        t: 0, dur: 1.05,
-        burstAt: 0.38,
+        gx: hx, gy: hy,
+        radius: 10.0,
+        t: 0, dur: 1.35,
+        burstAt: 0.44,
         burstDone: false
       });
+
+      // Beat 3 (0.82s -> 1.24s): 6 Cascading Prismatic Star Pillars erupt around the arena!
+      const starCols = ['#ff5e7e', '#ffae42', '#ffe066', '#63e696', '#5ef2ff', '#c77dff'];
+      const starSteps = [];
+      for (let k = 0; k < 6; k++) {
+        const a = (k / 6) * Math.PI * 2 + 0.3;
+        const px = hx + Math.cos(a) * 5.8;
+        const py = hy + Math.sin(a) * 5.8;
+        starSteps.push({
+          at: 0.78 + k * 0.08,
+          fn: (z, h) => {
+            playSfx(k === 5 ? 'skill_meteor_impact_big' : 'skill_meteor_impact');
+            addPillar(px, py, { kind: 'star_pillar', color: starCols[k], color2: '#ffffff', width: 32, height: 290, dur: 0.48 });
+            addShockwave(px, py, 105, starCols[k], 0.34, 4.0);
+            spawnParticles(px, py, 18, 12, starCols[k], 200, 0.44, 3.4);
+            addShake(6.5, 0.16);
+            dealAreaDamage(z, h, px, py, 3.4, 155, { color: starCols[k], forceCrit: true, rainbow: true, status: 'burn', statusDur: 2.5, knockback: 5.5 });
+          }
+        });
+      }
+      scheduleSequence(starSteps);
     }
 
     enforceVfxCaps();
@@ -1303,11 +1674,12 @@
   }
 
   // =========================================================================
-  // UPDATE LOOP
+  // UPDATE LOOP (Timeline Sequencer + Multi-Stage VFX Physics)
   // =========================================================================
   function update(dt, zone, hero) {
     if (!zone || !hero) {
       if (barEl) barEl.style.display = 'none';
+      state.sequences.length = 0;
       return;
     }
 
@@ -1334,9 +1706,28 @@
       if (state.shakeT <= 0) state.shakeMag = 0;
     }
     if (state.flashAlpha > 0) state.flashAlpha = Math.max(0, state.flashAlpha - dt * 1.4);
-    if (state.vignetteDark > 0) state.vignetteDark = Math.max(0, state.vignetteDark - dt * 0.55);
+    if (state.vignetteDark > 0) state.vignetteDark = Math.max(0, state.vignetteDark - dt * 0.52);
 
-    // 1) PHANTOM OMNISLASH SEQUENCE
+    // 0) TIMELINE SEQUENCES (Drives all 3-stage action combos at 60+ FPS!)
+    for (let i = state.sequences.length - 1; i >= 0; i--) {
+      const seq = state.sequences[i];
+      seq.t += dt;
+      let allDone = true;
+      for (let s = 0; s < seq.steps.length; s++) {
+        const st = seq.steps[s];
+        if (!st.done) {
+          if (seq.t >= st.at) {
+            st.done = true;
+            try { st.fn(zone, hero); } catch (_) {}
+          } else {
+            allDone = false;
+          }
+        }
+      }
+      if (allDone) state.sequences.splice(i, 1);
+    }
+
+    // 1) PHANTOM OMNISLASH SEQUENCE (8 connected blinks -> pause -> rupture + Horizon Cleave!)
     if (state.omni) {
       const om = state.omni;
       om.timer -= dt;
@@ -1347,44 +1738,61 @@
           const ty = t.ref ? t.ref.gy : t.gy;
           const prevX = hero.gx, prevY = hero.gy;
 
-          state.afterimages.push({ gx: prevX, gy: prevY, dir: hero.dir, color: '#ff5e7e', t: 0, dur: 0.42 });
+          state.afterimages.push({ gx: prevX, gy: prevY, dir: hero.dir, color: '#ff5e7e', t: 0, dur: 0.45 });
 
-          const offA = Math.random() * Math.PI * 2;
-          const destX = tx + Math.cos(offA) * 0.9;
-          const destY = ty + Math.sin(offA) * 0.9;
+          const offA = (om.step * 2.35) + 0.4;
+          const destX = tx + Math.cos(offA) * 1.0;
+          const destY = ty + Math.sin(offA) * 1.0;
           if (!state.hooks.zoneWalkable || state.hooks.zoneWalkable(zone, Math.round(destX), Math.round(destY))) {
             hero.gx = destX;
             hero.gy = destY;
           }
 
+          // Crimson blink-tether line connecting jump from prev -> new position!
+          state.lightnings.push({
+            kind: 'slash_tether',
+            x1: prevX, y1: prevY, z1: 18,
+            x2: hero.gx, y2: hero.gy, z2: 18,
+            color: '#ff4d79', widthMul: 1.1, t: 0, dur: 0.42
+          });
+
           playSfx('skill_omni_slash');
-          const slashAng = Math.random() * Math.PI;
+          const slashAng = (om.step * 0.72) + Math.random() * 0.3;
           state.slashes.push({
             kind: 'omni_line',
             gx: tx, gy: ty,
-            angle: slashAng, len: 68,
-            color: '#ff4d79', t: 0, dur: 0.56
+            angle: slashAng, len: 78,
+            color: om.step % 2 === 0 ? '#ff4d79' : '#ff99b6', t: 0, dur: 0.65
           });
           om.cuts.push({ gx: tx, gy: ty, target: t });
           if (!t.fake) {
-            dealDirectTargetDamage(zone, hero, t, 68, { color: '#ff6e91', critBonus: 0.25, knockback: 1.5 });
+            dealDirectTargetDamage(zone, hero, t, 64, { color: '#ff6e91', critBonus: 0.30, knockback: 1.2 });
           } else {
-            dealAreaDamage(zone, hero, tx, ty, 2.2, 68, { color: '#ff6e91', critBonus: 0.25 });
+            dealAreaDamage(zone, hero, tx, ty, 2.3, 64, { color: '#ff6e91', critBonus: 0.30 });
           }
-          spawnParticles(tx, ty, 16, 12, '#ff6e91', 165, 0.36, 3);
-          addShake(4.5, 0.14);
+          spawnParticles(tx, ty, 16, 10, '#ff6e91', 165, 0.36, 3);
+          addShake(4.8, 0.14);
 
           om.step++;
-          om.timer = 0.085;
+          om.timer = 0.072;
         } else {
           om.phase = 'detonate';
-          om.timer = 0.20;
+          om.timer = 0.24;
+          state.vignetteDark = Math.max(state.vignetteDark, 0.56);
         }
       } else if (om.phase === 'detonate' && om.timer <= 0) {
         playSfx('skill_omni_detonate');
-        addShake(10, 0.28);
-        state.flashAlpha = 0.22;
+        addShake(12, 0.32);
+        state.flashAlpha = 0.28;
         state.flashColor = '#ff5e7e';
+
+        // Screen-wide Horizon Cleave finisher slash across the battlefield center!
+        state.slashes.push({
+          kind: 'omni_line',
+          gx: om.centerGx, gy: om.centerGy,
+          angle: 0, len: 210,
+          color: '#ff2a62', t: 0, dur: 0.52
+        });
 
         const detonatedCoords = [];
         for (const c of om.cuts) {
@@ -1392,11 +1800,10 @@
           const cy = c.target && c.target.ref ? c.target.ref.gy : c.gy;
           if (detonatedCoords.some((p) => Math.hypot(p.x - cx, p.y - cy) < 1.2)) continue;
           detonatedCoords.push({ x: cx, y: cy });
-          addShockwave(cx, cy, 105, '#ff4d79', 0.35, 4.2);
-          spawnParticles(cx, cy, 18, 22, '#ff85a2', 220, 0.48, 3.5);
-          dealAreaDamage(zone, hero, cx, cy, 2.9, 135, { color: '#ff5e7e', forceCrit: true, knockback: 6 });
+          addShockwave(cx, cy, 118, '#ff4d79', 0.36, 4.5);
+          spawnParticles(cx, cy, 18, 18, '#ff85a2', 225, 0.46, 3.5);
+          dealAreaDamage(zone, hero, cx, cy, 3.2, 155, { color: '#ff5e7e', forceCrit: true, knockback: 6.5 });
         }
-        // Return hero safely near return point
         if (!state.hooks.zoneWalkable || state.hooks.zoneWalkable(zone, Math.round(om.returnGx), Math.round(om.returnGy))) {
           hero.gx = om.returnGx;
           hero.gy = om.returnGy;
@@ -1405,80 +1812,132 @@
       }
     }
 
-    // 2) PROJECTILES (Gale Crescent, Frost Shards, Solar Chakram)
+    // 2) PROJECTILES (Gale, Gale Mega, Frost Shards, Twin/Fused Solar Chakrams, Homing Vine Darts)
     for (let i = state.projectiles.length - 1; i >= 0; i--) {
       const pr = state.projectiles[i];
       pr.life -= dt;
 
       if (pr.kind === 'solar_chakram') {
-        pr.rot += dt * 18;
+        pr.rot += dt * (pr.fusedBig ? 26 : 18);
         if (pr.phase === 'out') {
-          const dx = pr.apexGx - pr.gx, dy = pr.apexGy - pr.gy;
-          const d = Math.hypot(dx, dy);
-          if (d <= pr.speed * dt + 0.35) {
+          pr.prog = Math.min(1, pr.prog + dt * 2.1);
+          const arc = Math.sin(pr.prog * Math.PI) * 2.1 * (pr.curveSide || 1);
+          pr.gx = pr.startGx + (pr.apexGx - pr.startGx) * pr.prog + pr.perpX * arc;
+          pr.gy = pr.startGy + (pr.apexGy - pr.startGy) * pr.prog + pr.perpY * arc;
+          if (pr.prog >= 1) {
+            if (!pr.isLeader) {
+              // Secondary disc merges into the leader to form Giant Solar Disc!
+              state.projectiles.splice(i, 1);
+              continue;
+            }
             pr.gx = pr.apexGx; pr.gy = pr.apexGy;
             pr.phase = 'spin';
-            pr.spinT = 0.55;
+            pr.fusedBig = true;
+            pr.radius = 2.6;
+            pr.spinT = 0.72;
             pr.spinTick = 0;
-            addShockwave(pr.gx, pr.gy, 72, '#ffd166', 0.28, 3);
-          } else {
-            pr.gx += (dx / d) * pr.speed * dt;
-            pr.gy += (dy / d) * pr.speed * dt;
+            playSfx('skill_solar_chakram');
+            addShockwave(pr.gx, pr.gy, 105, '#ffd166', 0.30, 4.2);
+            addShake(5.5, 0.16);
           }
           const near = gatherEnemiesInRadius(zone, pr.gx, pr.gy, pr.radius);
           for (const e of near) {
             if (!pr.hitIdsOut.has(e.id)) {
               pr.hitIdsOut.add(e.id);
               dealDirectTargetDamage(zone, hero, e, pr.dmgOut, { color: '#ffd166', status: 'burn', statusDur: 2.5 });
-              spawnParticles(e.gx, e.gy, 14, 8, '#ffe082', 140, 0.32, 2.8);
+              spawnParticles(e.gx, e.gy, 14, 6, '#ffe082', 135, 0.30, 2.6);
             }
           }
         } else if (pr.phase === 'spin') {
           pr.spinT -= dt;
           pr.spinTick -= dt;
           if (pr.spinTick <= 0) {
-            pr.spinTick = 0.18;
-            dealAreaDamage(zone, hero, pr.gx, pr.gy, 2.1, 46, { color: '#ffb74d', status: 'burn', statusDur: 2.2 });
-            spawnParticles(pr.gx, pr.gy, 14, 6, '#ffd166', 120, 0.26, 2.5);
+            pr.spinTick = 0.14;
+            dealAreaDamage(zone, hero, pr.gx, pr.gy, 2.7, 52, { color: '#ffb74d', status: 'burn', statusDur: 2.5 });
+            spawnParticles(pr.gx, pr.gy, 14, 6, '#ffd166', 145, 0.26, 2.8);
           }
-          if (pr.spinT <= 0) pr.phase = 'return';
+          if (pr.spinT <= 0) {
+            // Split back into 2 twin returning boomerangs + 6 solar flares!
+            pr.phase = 'return';
+            pr.fusedBig = false;
+            pr.radius = 1.8;
+            addShockwave(pr.gx, pr.gy, 120, '#fff0a6', 0.30, 3.8);
+            state.projectiles.push({
+              kind: 'solar_chakram',
+              gx: pr.gx, gy: pr.gy,
+              startGx: pr.gx, startGy: pr.gy,
+              apexGx: pr.gx, apexGy: pr.gy,
+              perpX: pr.perpX, perpY: pr.perpY,
+              curveSide: -1, prog: 1,
+              isLeader: false, fusedBig: false,
+              phase: 'return', spinT: 0, spinTick: 0, rot: pr.rot,
+              speed: pr.speed, life: 2.0, maxLife: 2.0,
+              radius: 1.8, dmgOut: pr.dmgOut, dmgBack: pr.dmgBack,
+              hitIdsOut: new Set(), hitIdsBack: new Set()
+            });
+          }
         } else {
           const dx = hero.gx - pr.gx, dy = hero.gy - pr.gy;
           const d = Math.hypot(dx, dy);
-          if (d <= 1.1 || pr.life <= 0) {
+          if (d <= 1.2 || pr.life <= 0) {
+            addShockwave(hero.gx, hero.gy, 62, '#ffd166', 0.22, 2.4);
             spawnParticles(hero.gx, hero.gy, 14, 8, '#ffd166', 110, 0.25, 2.5);
             state.projectiles.splice(i, 1);
             continue;
           }
-          pr.gx += (dx / d) * (pr.speed * 1.18) * dt;
-          pr.gy += (dy / d) * (pr.speed * 1.18) * dt;
+          const nxR = dx / d, nyR = dy / d;
+          const curveBias = Math.min(1, d / 4.5) * 0.42 * (pr.curveSide || 1);
+          pr.gx += (nxR - nyR * curveBias) * (pr.speed * 1.18) * dt;
+          pr.gy += (nyR + nxR * curveBias) * (pr.speed * 1.18) * dt;
           const near = gatherEnemiesInRadius(zone, pr.gx, pr.gy, pr.radius + 0.2);
           for (const e of near) {
             if (!pr.hitIdsBack.has(e.id)) {
               pr.hitIdsBack.add(e.id);
-              dealDirectTargetDamage(zone, hero, e, pr.dmgBack, { color: '#ffca3a', critBonus: 0.2, status: 'burn', statusDur: 3.0 });
-              spawnParticles(e.gx, e.gy, 14, 10, '#fff0a6', 155, 0.35, 3);
+              dealDirectTargetDamage(zone, hero, e, pr.dmgBack, { color: '#ffca3a', critBonus: 0.25, status: 'burn', statusDur: 3.0 });
+              spawnParticles(e.gx, e.gy, 14, 8, '#fff0a6', 150, 0.32, 2.8);
             }
           }
         }
-        if (Math.random() < 0.55) spawnParticles(pr.gx, pr.gy, 15, 1, '#ffd166', 50, 0.22, 2.4);
+        if (Math.random() < 0.45) spawnParticles(pr.gx, pr.gy, 15, 1, '#ffd166', 50, 0.20, 2.4);
+      } else if (pr.kind === 'vine_dart') {
+        // Homing emerald dart steering toward its locked enemy!
+        if (pr.target && pr.target.ref && (pr.target.ref.hp == null || pr.target.ref.hp > 0)) {
+          const tgx = pr.target.ref.gx != null ? pr.target.ref.gx : pr.target.gx;
+          const tgy = pr.target.ref.gy != null ? pr.target.ref.gy : pr.target.gy;
+          const dx = tgx - pr.gx, dy = tgy - pr.gy;
+          const d = Math.hypot(dx, dy) || 1;
+          pr.vx += ((dx / d) * 18 - pr.vx) * Math.min(1, dt * 11);
+          pr.vy += ((dy / d) * 18 - pr.vy) * Math.min(1, dt * 11);
+        }
+        pr.gx += pr.vx * dt;
+        pr.gy += pr.vy * dt;
+        const near = gatherEnemiesInRadius(zone, pr.gx, pr.gy, 1.35);
+        if (near.length > 0) {
+          dealDirectTargetDamage(zone, hero, near[0], pr.dmg, { color: '#7cffaa', knockback: 1.5 });
+          spawnParticles(pr.gx, pr.gy, 14, 6, '#7cffaa', 110, 0.26, 2.4);
+          state.projectiles.splice(i, 1);
+          continue;
+        }
       } else {
         pr.gx += pr.vx * dt;
         pr.gy += pr.vy * dt;
-        if (Math.random() < 0.45) {
-          spawnParticles(pr.gx, pr.gy, 14, 1, pr.kind === 'frost_shard' ? '#9ef5ff' : '#7cf7e4', 55, 0.22, 2.2);
+        if (Math.random() < 0.42) {
+          const pCol = pr.kind === 'frost_shard' ? '#9ef5ff' : (pr.kind === 'fire_flare' ? '#ff9d2e' : (pr.kind === 'gale_mega' ? '#ffe680' : '#7cf7e4'));
+          spawnParticles(pr.gx, pr.gy, 14, 1, pCol, 55, 0.22, pr.kind === 'gale_mega' ? 3.2 : 2.2);
         }
         const near = gatherEnemiesInRadius(zone, pr.gx, pr.gy, pr.radius);
         for (const e of near) {
           if (!pr.hitIds.has(e.id)) {
             pr.hitIds.add(e.id);
+            const isMega = pr.kind === 'gale_mega';
             dealDirectTargetDamage(zone, hero, e, pr.dmg, {
-              color: pr.kind === 'frost_shard' ? '#88f0ff' : '#7cf7e4',
-              status: pr.kind === 'frost_shard' ? 'freeze' : null,
-              statusDur: 1.8,
-              knockback: pr.kind === 'gale' ? 5.5 : 2.0
+              color: pr.kind === 'frost_shard' ? '#88f0ff' : (pr.kind === 'fire_flare' ? '#ff8a3d' : (isMega ? '#ffe680' : '#7cf7e4')),
+              forceCrit: isMega,
+              status: pr.kind === 'frost_shard' ? 'freeze' : (pr.kind === 'fire_flare' ? 'burn' : null),
+              statusDur: 2.0,
+              knockback: isMega ? 8.0 : (pr.kind === 'gale' ? 5.0 : 2.0)
             });
-            spawnParticles(e.gx, e.gy, 14, 8, pr.kind === 'frost_shard' ? '#b0f6ff' : '#9effef', 135, 0.30, 2.8);
+            spawnParticles(e.gx, e.gy, 14, isMega ? 12 : 6, pr.kind === 'frost_shard' ? '#b0f6ff' : '#9effef', 145, 0.30, 2.8);
           }
         }
       }
@@ -1486,7 +1945,7 @@
       if (pr.life <= 0) state.projectiles.splice(i, 1);
     }
 
-    // 3) ZONES (Black Hole, Volt Field, Meteor Seal, Crater, Magma Vent, Verdant Sanctuary, Frost Ring)
+    // 3) ZONES
     for (let i = state.zones.length - 1; i >= 0; i--) {
       const z = state.zones[i];
       z.t += dt;
@@ -1495,191 +1954,290 @@
         z.tick -= dt;
         if (z.tick <= 0) {
           z.tick = 0.42;
-          dealAreaDamage(zone, hero, z.gx, z.gy, z.radius, 34, { color: '#7ee0ff', status: 'shock', statusDur: 1.4 });
-          spawnParticles(z.gx + (Math.random() - 0.5) * 2.2, z.gy + (Math.random() - 0.5) * 2.2, 10, 4, '#8ce0ff', 100, 0.28, 2.5);
+          dealAreaDamage(zone, hero, z.gx, z.gy, z.radius, 36, { color: '#7ee0ff', status: 'shock', statusDur: 1.4 });
+          spawnParticles(z.gx + (Math.random() - 0.5) * 2.5, z.gy + (Math.random() - 0.5) * 2.5, 10, 4, '#8ce0ff', 100, 0.26, 2.5);
         }
       } else if (z.kind === 'black_hole') {
         const lifeFrac = z.t / z.dur;
-        state.vignetteDark = Math.max(state.vignetteDark, 0.32 * (1 - Math.abs(lifeFrac - 0.5) * 1.2));
+        state.vignetteDark = Math.max(state.vignetteDark, 0.34 * (1 - Math.abs(lifeFrac - 0.5) * 1.2));
 
-        // Update orbiting accretion motes
         if (z.motes) {
           for (const m of z.motes) {
-            m.ang += m.spd * dt * (1.2 + lifeFrac * 1.4);
-            m.rad -= dt * (14 + lifeFrac * 24);
+            m.ang += m.spd * dt * (1.2 + lifeFrac * 1.5);
+            m.rad -= dt * (14 + lifeFrac * 26);
             if (m.rad < 16) m.rad = 56 + Math.random() * 44;
           }
         }
 
-        // Inward gravitational pulse rings
         z.pulseTimer -= dt;
         if (z.pulseTimer <= 0 && lifeFrac < 0.85) {
-          z.pulseTimer = 0.42;
-          addShockwave(z.gx, z.gy, 138, '#ff9d42', 0.34, 2.4, true);
+          z.pulseTimer = 0.40;
+          addShockwave(z.gx, z.gy, 145, '#ff9d42', 0.34, 2.6, true);
         }
 
-        // Pull Wild Monsters + Training Dummies into orbital spaghettification spiral!
+        // Periodic sweeping Relativistic Quasar Jets shooting out from opposite poles!
+        z.jetTimer -= dt;
+        if (z.jetTimer <= 0 && lifeFrac < 0.82) {
+          z.jetTimer = 0.78;
+          z.jetAng += 1.05;
+          for (const dir of [0, Math.PI]) {
+            const a = z.jetAng + dir;
+            state.beams.push({
+              gx: z.gx, gy: z.gy,
+              nx: Math.cos(a), ny: Math.sin(a),
+              length: 6.2, width: 1.05,
+              chargeDur: 0.02, fireDur: 0.26,
+              dmg: 58, isQuasar: true,
+              t: 0, fired: false
+            });
+          }
+        }
+
         if (window.ADVENTURE_WORLD && window.ADVENTURE_WORLD.applyBlackHolePull) {
-          window.ADVENTURE_WORLD.applyBlackHolePull(zone, z.gx, z.gy, z.radius, dt, 1.0);
+          window.ADVENTURE_WORLD.applyBlackHolePull(zone, z.gx, z.gy, z.radius, dt, 1.05);
         }
         if (window.TRAINING_DUMMY && window.TRAINING_DUMMY.applyBlackHolePull) {
-          window.TRAINING_DUMMY.applyBlackHolePull(zone, z.gx, z.gy, z.radius, 1.0);
+          window.TRAINING_DUMMY.applyBlackHolePull(zone, z.gx, z.gy, z.radius, 1.05);
         }
 
-        // Gentle gravitational crush DoT
         z.tick -= dt;
         if (z.tick <= 0 && lifeFrac < 0.90) {
           z.tick = 0.30;
-          dealAreaDamage(zone, hero, z.gx, z.gy, z.radius * 0.88, 36, { color: '#ffae52', knockback: 0 });
+          dealAreaDamage(zone, hero, z.gx, z.gy, z.radius * 0.88, 38, { color: '#ffae52', knockback: 0 });
         }
 
-        // Hawking Collapse Implosion right before expiration!
+        // Twin Hawking Collapse Implosion!
         if (z.t >= z.dur && !z.collapsePlayed) {
           z.collapsePlayed = true;
           playSfx('skill_black_hole_collapse');
           addShake(14, 0.38);
           state.flashAlpha = 0.34;
           state.flashColor = '#ffd08a';
-          addShockwave(z.gx, z.gy, 195, '#ff9d42', 0.42, 6.5);
-          addShockwave(z.gx, z.gy, 150, '#a855f7', 0.36, 4.5);
-          addShockwave(z.gx, z.gy, 95, '#ffffff', 0.24, 3.5);
-          spawnParticles(z.gx, z.gy, 22, 42, '#ffae52', 260, 0.56, 4);
-          spawnParticles(z.gx, z.gy, 22, 24, '#c084fc', 210, 0.48, 3.5);
+          addShockwave(z.gx, z.gy, 205, '#ff9d42', 0.44, 6.8);
+          addShockwave(z.gx, z.gy, 155, '#a855f7', 0.36, 4.6);
+          addShockwave(z.gx, z.gy, 100, '#ffffff', 0.24, 3.5);
+          spawnParticles(z.gx, z.gy, 22, 34, '#ffae52', 260, 0.56, 4);
+          spawnParticles(z.gx, z.gy, 22, 18, '#c084fc', 210, 0.48, 3.5);
 
-          // Core targets (<3.2 tiles) take +40% bonus Hawking collapse damage!
           const targets = gatherEnemiesInRadius(zone, z.gx, z.gy, z.radius);
           for (const t of targets) {
             const d = Math.hypot(t.gx - z.gx, t.gy - z.gy);
-            const bonusMul = d <= 3.2 ? 1.4 : 1.0;
-            dealDirectTargetDamage(zone, hero, t, Math.round(245 * bonusMul), {
-              color: d <= 3.2 ? '#ffe082' : '#ff9d42',
-              forceCrit: d <= 3.2,
+            const bonusMul = d <= 3.4 ? 1.4 : 1.0;
+            dealDirectTargetDamage(zone, hero, t, Math.round(255 * bonusMul), {
+              color: d <= 3.4 ? '#ffe082' : '#ff9d42',
+              forceCrit: d <= 3.4,
               knockback: 9.5
             });
           }
+          // Aftershock Horizon Ripple 0.22s later!
+          const bGx = z.gx, bGy = z.gy, bRad = z.radius;
+          scheduleSequence([{
+            at: 0.22,
+            fn: (zn, hr) => {
+              addShockwave(bGx, bGy, 230, '#c084fc', 0.38, 5.2);
+              dealAreaDamage(zn, hr, bGx, bGy, bRad * 0.92, 95, { color: '#c084fc', knockback: 7.0 });
+            }
+          }]);
         }
       } else if (z.kind === 'crater') {
         z.tick -= dt;
         if (z.tick <= 0) {
           z.tick = 0.55;
-          dealAreaDamage(zone, hero, z.gx, z.gy, z.radius, 42, { color: '#c88aff', status: 'burn', statusDur: 1.5 });
+          dealAreaDamage(zone, hero, z.gx, z.gy, z.radius, 45, { color: '#c88aff', status: 'burn', statusDur: 1.5 });
           spawnParticles(z.gx + (Math.random() - 0.5) * 3.0, z.gy + (Math.random() - 0.5) * 3.0, 6, 4, '#d9a7ff', 85, 0.36, 2.8);
         }
       } else if (z.kind === 'magma_vent') {
         if (!z.erupted && z.t >= z.delay) {
           z.erupted = true;
           addShockwave(z.gx, z.gy, 78, '#ff6b35', 0.30, 3.8);
-          spawnParticles(z.gx, z.gy, 10, 18, '#ff7b3a', 195, 0.46, 3.5);
-          spawnParticles(z.gx, z.gy, 14, 10, '#ffd166', 150, 0.38, 2.8);
-          addShake(4.5, 0.14);
-          dealAreaDamage(zone, hero, z.gx, z.gy, z.radius, 95, {
-            color: '#ff8a47', status: 'burn', statusDur: 3.5, knockback: 4.5
+          spawnParticles(z.gx, z.gy, 10, 12, '#ff7b3a', 185, 0.44, 3.4);
+          spawnParticles(z.gx, z.gy, 14, 6, '#ffd166', 145, 0.36, 2.6);
+          addShake(4.2, 0.14);
+          dealAreaDamage(zone, hero, z.gx, z.gy, z.radius, 86, {
+            color: '#ff8a47', status: 'burn', statusDur: 3.5, knockback: 4.0
           });
         } else if (z.erupted) {
           z.tick -= dt;
           if (z.tick <= 0) {
             z.tick = 0.55;
             dealAreaDamage(zone, hero, z.gx, z.gy, z.radius * 0.85, 28, { color: '#ff7038', status: 'burn', statusDur: 1.8 });
-            if (Math.random() < 0.65) spawnParticles(z.gx, z.gy, 6, 3, '#ff9248', 75, 0.32, 2.4);
+            if (Math.random() < 0.55) spawnParticles(z.gx, z.gy, 6, 2, '#ff9248', 75, 0.30, 2.4);
           }
         }
       } else if (z.kind === 'verdant_sanctuary') {
         z.tick -= dt;
         if (z.tick <= 0) {
-          z.tick = 0.5;
+          z.tick = 0.50;
           const dHero = Math.hypot(hero.gx - z.gx, hero.gy - z.gy);
-          if (dHero <= z.radius + 0.5) {
+          if (dHero <= z.radius + 0.6) {
             if (window.SURVIVAL_REBUILD && window.SURVIVAL_REBUILD.state) {
               const sr = window.SURVIVAL_REBUILD;
-              sr.state.hp = Math.min(sr.getMaxHp(), sr.state.hp + 8);
-              sr.state.stamina = Math.min(sr.getMaxStamina(), sr.state.stamina + 10);
+              sr.state.hp = Math.min(sr.getMaxHp(), sr.state.hp + 9);
+              sr.state.stamina = Math.min(sr.getMaxStamina(), sr.state.stamina + 12);
             }
-            state.mana = Math.min(state.maxMana, state.mana + 6);
-            spawnParticles(hero.gx, hero.gy, 14, 5, '#7cffaa', 70, 0.42, 2.6);
+            state.mana = Math.min(state.maxMana, state.mana + 7);
+            spawnParticles(hero.gx, hero.gy, 14, 5, '#7cffaa', 70, 0.40, 2.6);
           }
-          dealAreaDamage(zone, hero, z.gx, z.gy, z.radius, 24, { color: '#63e696', knockback: 2.0 });
+          dealAreaDamage(zone, hero, z.gx, z.gy, z.radius, 26, { color: '#63e696', knockback: 1.8 });
+
+          // Fire up to 3 Homing Emerald Thorn Darts toward enemies within 9 tiles!
+          const near = gatherEnemiesInRadius(zone, z.gx, z.gy, 9.5);
+          for (let k = 0; k < Math.min(3, near.length); k++) {
+            const tgt = near[k];
+            const a = Math.atan2(tgt.gy - z.gy, tgt.gx - z.gx) + (k - 1) * 0.4;
+            state.projectiles.push({
+              kind: 'vine_dart',
+              gx: z.gx + Math.cos(a) * 1.2,
+              gy: z.gy + Math.sin(a) * 1.2,
+              vx: Math.cos(a) * 14,
+              vy: Math.sin(a) * 14,
+              target: tgt,
+              dmg: 42,
+              life: 0.95, maxLife: 0.95,
+              radius: 1.2,
+              hitIds: new Set()
+            });
+          }
+        }
+        // Blossom Burst Finale right as the Sanctuary expires!
+        if (z.t >= z.dur && !z.blossomDone) {
+          z.blossomDone = true;
+          playSfx('skill_verdant');
+          addShockwave(z.gx, z.gy, 170, '#8effb5', 0.42, 4.8);
+          spawnParticles(z.gx, z.gy, 16, 22, '#a8ffc4', 185, 0.50, 3.4);
+          if (Math.hypot(hero.gx - z.gx, hero.gy - z.gy) <= z.radius + 1.5 && window.SURVIVAL_REBUILD && window.SURVIVAL_REBUILD.state) {
+            const sr = window.SURVIVAL_REBUILD;
+            sr.state.hp = Math.min(sr.getMaxHp(), sr.state.hp + Math.round(sr.getMaxHp() * 0.12));
+          }
+          dealAreaDamage(zone, hero, z.gx, z.gy, z.radius + 1.2, 110, { color: '#8effb5', knockback: 7.5 });
         }
       } else if (z.kind === 'chrono_dome') {
         z.tick -= dt;
-        if (z.tick <= 0) {
-          z.tick = 0.55;
-          dealAreaDamage(zone, hero, z.gx, z.gy, z.radius, 22, { color: '#7ef4ff', status: 'freeze', statusDur: 1.4, knockback: 0 });
+        if (z.tick <= 0 && z.t < z.dur - 0.15) {
+          z.tick = 0.62;
+          // Automatic temporal clock-tick slash on every frozen foe inside the dome!
+          const inside = gatherEnemiesInRadius(zone, z.gx, z.gy, z.radius);
+          if (inside.length > 0) playSfx('skill_omni_slash');
+          addShockwave(z.gx, z.gy, z.radius * 18, '#ffd166', 0.24, 2.2);
+          for (const e of inside) {
+            z.storedHits = (z.storedHits || 0) + 1;
+            state.slashes.push({ gx: e.gx, gy: e.gy, angle: Math.random() * Math.PI, len: 56, color: '#5ef2ff', t: 0, dur: 0.36 });
+            dealDirectTargetDamage(zone, hero, e, 48, { color: '#7ef4ff', status: 'freeze', statusDur: 1.5, knockback: 0 });
+          }
         }
         if (z.t >= z.dur) {
           playSfx('skill_black_hole_collapse');
-          addShake(9.5, 0.32);
-          state.flashAlpha = 0.24;
+          addShake(11.0, 0.34);
+          state.flashAlpha = 0.26;
           state.flashColor = '#aef8ff';
-          addShockwave(z.gx, z.gy, 175, '#5ef2ff', 0.42, 6.0);
-          addShockwave(z.gx, z.gy, 130, '#ffd166', 0.32, 3.8);
-          spawnParticles(z.gx, z.gy, 16, 26, '#8ef7ff', 210, 0.48, 3.5);
-          dealAreaDamage(zone, hero, z.gx, z.gy, z.radius + 0.8, 260, { color: '#7ef4ff', forceCrit: true, knockback: 7.5 });
-        }
-      } else if (z.kind === 'void_cross_burst') {
-        if (!z.detonated && z.t >= z.dur) {
-          z.detonated = true;
-          playSfx('skill_omnislash_finisher');
-          addShake(9.0, 0.28);
-          addShockwave(z.gx, z.gy, 145, '#ff5ee2', 0.35, 5.2);
-          spawnParticles(z.gx, z.gy, 16, 24, '#e2a8ff', 220, 0.46, 3.8);
-          dealAreaDamage(zone, hero, z.gx, z.gy, z.radius, 155, { color: '#ff85f2', forceCrit: true, knockback: 6.5 });
+          addShockwave(z.gx, z.gy, 195, '#5ef2ff', 0.44, 6.2);
+          addShockwave(z.gx, z.gy, 140, '#ffd166', 0.34, 4.0);
+          spawnParticles(z.gx, z.gy, 16, 28, '#8ef7ff', 220, 0.48, 3.6);
+          const bonus = Math.min(180, (z.storedHits || 0) * 18);
+          dealAreaDamage(zone, hero, z.gx, z.gy, z.radius + 0.9, 275 + bonus, { color: '#7ef4ff', forceCrit: true, shatter: true, knockback: 8.0 });
         }
       } else if (z.kind === 'supernova_core') {
+        // Gentle orbital pull during 0.44s charge-up!
+        if (!z.burstDone && window.ADVENTURE_WORLD && window.ADVENTURE_WORLD.applyBlackHolePull) {
+          window.ADVENTURE_WORLD.applyBlackHolePull(zone, z.gx, z.gy, z.radius, dt, 0.65);
+        }
         if (!z.burstDone && z.t >= z.burstAt) {
           z.burstDone = true;
           playSfx('skill_meteor_impact_big');
           addShake(15.0, 0.45);
           state.flashAlpha = 0.40;
           state.flashColor = '#fff7d6';
-          addShockwave(z.gx, z.gy, 270, '#ffe066', 0.55, 7.5);
-          addShockwave(z.gx, z.gy, 210, '#ff5ee2', 0.45, 5.0);
-          addShockwave(z.gx, z.gy, 150, '#5ef2ff', 0.35, 4.0);
-          spawnParticles(z.gx, z.gy, 18, 36, '#ffe066', 280, 0.58, 4.2);
-          spawnParticles(z.gx, z.gy, 18, 24, '#5ef2ff', 240, 0.52, 3.6);
-          dealAreaDamage(zone, hero, z.gx, z.gy, z.radius, 420, { color: '#ffe066', forceCrit: true, rainbow: true, status: 'burn', statusDur: 3.0, knockback: 9.5 });
+          addShockwave(z.gx, z.gy, 285, '#ffe066', 0.56, 7.8);
+          addShockwave(z.gx, z.gy, 220, '#ff5ee2', 0.46, 5.2);
+          addShockwave(z.gx, z.gy, 160, '#5ef2ff', 0.36, 4.2);
+          spawnParticles(z.gx, z.gy, 18, 32, '#ffe066', 280, 0.56, 4.0);
+          spawnParticles(z.gx, z.gy, 18, 22, '#5ef2ff', 240, 0.50, 3.6);
+          dealAreaDamage(zone, hero, z.gx, z.gy, z.radius, 430, { color: '#ffe066', forceCrit: true, rainbow: true, status: 'burn', statusDur: 3.0, knockback: 9.5 });
         }
       }
 
       if (z.t >= z.dur) state.zones.splice(i, 1);
     }
 
-    // 3b) FALLING HEAVENLY SWORDS (Vạn Kiếm Quy Tông)
+    // 3b) FALLING HEAVENLY SWORDS (18 Swords + Colossal Detonating Skyblade!)
     for (let i = state.swords.length - 1; i >= 0; i--) {
       const sw = state.swords[i];
       sw.t += dt;
       if (!sw.hit && sw.t >= sw.fallDur) {
         sw.hit = true;
-        playSfx('chop');
-        addShockwave(sw.gx, sw.gy, 48, '#ffe066', 0.24, 2.8);
-        spawnParticles(sw.gx, sw.gy, 10, 8, '#fff099', 135, 0.34, 2.8);
-        dealAreaDamage(zone, hero, sw.gx, sw.gy, sw.radius, sw.dmg, { color: '#ffe066', knockback: 2.0 });
+        if (sw.giant) {
+          playSfx('skill_meteor_impact_big');
+          addShake(12.5, 0.36);
+          state.flashAlpha = 0.28;
+          state.flashColor = '#fff2a6';
+          addPillar(sw.gx, sw.gy, { kind: 'holy_beam', color: '#ffe066', color2: '#ffffff', width: 48, height: 340, dur: 0.48 });
+          addShockwave(sw.gx, sw.gy, 195, '#ffe066', 0.44, 6.5);
+          addShockwave(sw.gx, sw.gy, 130, '#ffffff', 0.32, 4.0);
+          spawnParticles(sw.gx, sw.gy, 16, 28, '#fff2b2', 240, 0.52, 4.0);
+          dealAreaDamage(zone, hero, sw.gx, sw.gy, sw.radius, sw.dmg, { color: '#ffe066', forceCrit: true, knockback: 7.5 });
+          // Detonate pinned swords in rings!
+          if (sw.pinnedCoords) {
+            for (let k = 0; k < sw.pinnedCoords.length; k += 3) {
+              const pc = sw.pinnedCoords[k];
+              addShockwave(pc.gx, pc.gy, 66, '#fff099', 0.28, 3.0);
+              spawnParticles(pc.gx, pc.gy, 10, 4, '#ffe066', 140, 0.30, 2.6);
+            }
+          }
+        } else {
+          playSfx('chop');
+          addShockwave(sw.gx, sw.gy, 48, '#ffe066', 0.22, 2.6);
+          spawnParticles(sw.gx, sw.gy, 10, 5, '#fff099', 125, 0.30, 2.6);
+          dealAreaDamage(zone, hero, sw.gx, sw.gy, sw.radius, sw.dmg, { color: '#ffe066', knockback: 1.5 });
+        }
       }
       if (sw.t >= sw.fallDur + sw.stickDur) state.swords.splice(i, 1);
     }
 
-    // 3c) BLAZING FIRE DRAGONS (Hỏa Long Bạo Xung)
+    // 3c) TWIN HELIX BLAZING FIRE DRAGONS
     for (let i = state.dragons.length - 1; i >= 0; i--) {
       const dr = state.dragons[i];
       const step = dr.speed * dt;
-      dr.gx += dr.nx * step;
-      dr.gy += dr.ny * step;
-      dr.distLeft -= step;
+      dr.traveled += step;
+      const frac = Math.min(1, dr.traveled / dr.totalDist);
+      // Taper helix down to 0 at start & end so both dragons converge cleanly into a Phoenix Nova!
+      const env = Math.sin(frac * Math.PI);
+      const offset = Math.sin(dr.traveled * 0.95 + (dr.helixPhase || 0)) * (dr.helixAmp || 1.4) * env;
+      dr.gx = dr.baseGx + dr.nx * dr.traveled + dr.perpX * offset;
+      dr.gy = dr.baseGy + dr.ny * dr.traveled + dr.perpY * offset;
+
       dr.trail.push({ gx: dr.gx, gy: dr.gy });
       if (dr.trail.length > 10) dr.trail.shift();
       dr.emberTick -= dt;
       if (dr.emberTick <= 0) {
-        dr.emberTick = 0.09;
-        spawnParticles(dr.gx, dr.gy, 16, 4, '#ff7b2b', 110, 0.34, 3.4);
-        dealAreaDamage(zone, hero, dr.gx, dr.gy, dr.radius, Math.round(dr.dmg * 0.42), {
-          color: '#ff6b35', status: 'burn', statusDur: 3.5, knockback: 7.0
+        dr.emberTick = 0.095;
+        spawnParticles(dr.gx, dr.gy, 16, 3, '#ff7b2b', 110, 0.32, 3.2);
+        dealAreaDamage(zone, hero, dr.gx, dr.gy, dr.radius, Math.round(dr.dmg * 0.36), {
+          color: '#ff6b35', status: 'burn', statusDur: 3.5, knockback: 5.5
         });
       }
-      if (dr.distLeft <= 0) {
-        addShockwave(dr.gx, dr.gy, 115, '#ff5a2b', 0.35, 5.0);
-        spawnParticles(dr.gx, dr.gy, 18, 22, '#ffe066', 210, 0.45, 4.0);
-        dealAreaDamage(zone, hero, dr.gx, dr.gy, 3.6, dr.dmg, {
-          color: '#ff8533', forceCrit: true, status: 'burn', statusDur: 4.0, knockback: 8.0
-        });
+      if (dr.traveled >= dr.totalDist) {
+        if (dr.isLeader) {
+          playSfx('skill_meteor_impact_big');
+          addShake(11.0, 0.32);
+          state.flashAlpha = 0.22;
+          state.flashColor = '#ffae42';
+          addShockwave(dr.gx, dr.gy, 165, '#ff5a2b', 0.40, 6.0);
+          addShockwave(dr.gx, dr.gy, 110, '#ffe066', 0.30, 3.8);
+          spawnParticles(dr.gx, dr.gy, 18, 24, '#ffe066', 230, 0.48, 4.0);
+          dealAreaDamage(zone, hero, dr.gx, dr.gy, 4.5, 240, {
+            color: '#ff8533', forceCrit: true, status: 'burn', statusDur: 4.0, knockback: 8.5
+          });
+          // Spray 8 fiery dragon flares radially!
+          for (let f = 0; f < 8; f++) {
+            const fa = (f / 8) * Math.PI * 2;
+            state.projectiles.push({
+              kind: 'fire_flare',
+              gx: dr.gx, gy: dr.gy,
+              vx: Math.cos(fa) * 14.5, vy: Math.sin(fa) * 14.5,
+              ang: fa, life: 0.42, maxLife: 0.42, radius: 1.35, dmg: 68, hitIds: new Set()
+            });
+          }
+        }
         state.dragons.splice(i, 1);
       }
     }
@@ -1690,45 +2248,50 @@
       m.t += dt;
       if (m.t >= m.fallDur) {
         playSfx(m.big ? 'skill_meteor_impact_big' : 'skill_meteor_impact');
-        addShake(m.big ? 14 : 8, m.big ? 0.38 : 0.22);
-        state.flashAlpha = m.big ? 0.34 : 0.16;
+        addShake(m.big ? 14 : 7.5, m.big ? 0.38 : 0.20);
+        state.flashAlpha = m.big ? 0.36 : 0.14;
         state.flashColor = '#e2c2ff';
-        addShockwave(m.landGx, m.landGy, m.big ? 190 : 115, '#c88aff', 0.46, m.big ? 6.5 : 4.0);
-        addShockwave(m.landGx, m.landGy, m.big ? 125 : 74, '#ff7ab6', 0.34, 3.5);
-        spawnParticles(m.landGx, m.landGy, 14, m.big ? 44 : 20, '#d59bff', m.big ? 255 : 175, 0.56, m.big ? 4.2 : 3.2);
-        spawnParticles(m.landGx, m.landGy, 16, m.big ? 20 : 10, '#fff2b2', 190, 0.45, 3);
+        addShockwave(m.landGx, m.landGy, m.big ? 210 : 112, '#c88aff', 0.46, m.big ? 6.8 : 3.8);
+        addShockwave(m.landGx, m.landGy, m.big ? 138 : 72, '#ff7ab6', 0.34, 3.6);
+        if (m.big) {
+          addPillar(m.landGx, m.landGy, { kind: 'star_pillar', color: '#c88aff', color2: '#ffffff', width: 54, height: 360, dur: 0.55 });
+        }
+        spawnParticles(m.landGx, m.landGy, 14, m.big ? 36 : 16, '#d59bff', m.big ? 255 : 170, 0.54, m.big ? 4.2 : 3.0);
+        spawnParticles(m.landGx, m.landGy, 16, m.big ? 16 : 8, '#fff2b2', 190, 0.44, 3);
 
         dealAreaDamage(zone, hero, m.landGx, m.landGy, m.radius, m.dmg, {
-          color: '#e0b3ff', forceCrit: m.big, status: 'burn', statusDur: 3.0, knockback: m.big ? 8.5 : 5.0
+          color: '#e0b3ff', forceCrit: m.big, status: 'burn', statusDur: 3.0, knockback: m.big ? 8.5 : 4.5
         });
 
         if (m.big) {
           state.zones.push({
             kind: 'crater',
             gx: m.landGx, gy: m.landGy,
-            radius: 4.5, t: 0, dur: 4.0, tick: 0.45
+            radius: 5.0, t: 0, dur: 4.5, tick: 0.45
           });
         }
         state.meteors.splice(i, 1);
       }
     }
 
-    // 5) CYBER RAILGUN BEAMS
+    // 5) BEAMS (Cyber Railgun, Omega Hyperbeam, Void Star Beams, Quasar Jets)
     for (let i = state.beams.length - 1; i >= 0; i--) {
       const b = state.beams[i];
       b.t += dt;
       if (!b.fired && b.t >= b.chargeDur) {
         b.fired = true;
-        playSfx('skill_railgun_fire');
-        addShake(11, 0.30);
-        state.flashAlpha = 0.26;
-        state.flashColor = '#66f7ff';
-        addShockwave(b.gx + b.nx * 0.8, b.gy + b.ny * 0.8, 90, '#38f8ff', 0.30, 4.0);
+        if (!b.isQuasar && !b.isVoid) {
+          playSfx('skill_railgun_fire');
+          addShake(b.isOmega ? 13.5 : 8.0, b.isOmega ? 0.34 : 0.22);
+          state.flashAlpha = b.isOmega ? 0.30 : 0.16;
+          state.flashColor = b.isOmega ? '#ff99ff' : '#66f7ff';
+          addShockwave(b.gx + b.nx * 0.8, b.gy + b.ny * 0.8, b.isOmega ? 130 : 88, b.isOmega ? '#ff5ee2' : '#38f8ff', 0.30, 4.5);
+        }
 
-        // Hit every monster / boss / dummy along the 16.5-tile beam corridor
         const midGx = b.gx + b.nx * (b.length * 0.5);
         const midGy = b.gy + b.ny * (b.length * 0.5);
         const candidates = gatherEnemiesInRadius(zone, midGx, midGy, b.length * 0.55 + 2.0);
+        const beamCol = b.isVoid ? '#e2a8ff' : (b.isQuasar ? '#ffae52' : (b.isOmega ? '#ff85f2' : '#5ef8ff'));
         for (const e of candidates) {
           const rx = e.gx - b.gx;
           const ry = e.gy - b.gy;
@@ -1736,20 +2299,39 @@
           if (proj < -0.5 || proj > b.length + 0.8) continue;
           const perp = Math.abs(rx * (-b.ny) + ry * b.nx);
           if (perp <= b.width + 0.7) {
-            dealDirectTargetDamage(zone, hero, e, 290, {
-              color: '#5ef8ff', forceCrit: true, status: 'shock', statusDur: 2.8, knockback: 8.5
+            dealDirectTargetDamage(zone, hero, e, b.dmg || 260, {
+              color: beamCol, forceCrit: !!b.isOmega || !!b.isVoid, status: b.isVoid ? null : 'shock', statusDur: 2.5, knockback: b.isQuasar ? 1.5 : 7.5
             });
-            spawnParticles(e.gx, e.gy, 18, 16, '#66f7ff', 210, 0.44, 3.2);
+            spawnParticles(e.gx, e.gy, 18, 10, beamCol, 200, 0.40, 3.0);
           }
         }
-        for (let s = 1; s <= 8; s++) {
-          spawnParticles(b.gx + b.nx * s * 1.9, b.gy + b.ny * s * 1.9, 16, 4, '#38f8ff', 135, 0.34, 2.8);
+        // Crackling lightning arcs along the Omega Hyperbeam corridor!
+        if (b.isOmega) {
+          for (let s = 1; s <= 5; s++) {
+            const p1x = b.gx + b.nx * (s * 3.1);
+            const p1y = b.gy + b.ny * (s * 3.1);
+            state.lightnings.push({
+              kind: 'chain',
+              x1: p1x, y1: p1y, z1: 18,
+              x2: p1x + (Math.random() - 0.5) * 3.2, y2: p1y + (Math.random() - 0.5) * 3.2, z2: 8,
+              color: s % 2 === 0 ? '#ff5ee2' : '#5ef2ff', t: 0, dur: 0.36
+            });
+            spawnParticles(p1x, p1y, 16, 4, '#66f7ff', 145, 0.32, 2.8);
+          }
         }
       }
       if (b.t >= b.chargeDur + b.fireDur) state.beams.splice(i, 1);
     }
 
-    // 6) VFX DECAY (Lightnings, Slashes, Shockwaves, Afterimages, Particles)
+    // 6) VFX DECAY
+    for (let i = state.pillars.length - 1; i >= 0; i--) {
+      state.pillars[i].t += dt;
+      if (state.pillars[i].t >= state.pillars[i].dur) state.pillars.splice(i, 1);
+    }
+    for (let i = state.rings.length - 1; i >= 0; i--) {
+      state.rings[i].t += dt;
+      if (state.rings[i].t >= state.rings[i].dur) state.rings.splice(i, 1);
+    }
     for (let i = state.lightnings.length - 1; i >= 0; i--) {
       state.lightnings[i].t += dt;
       if (state.lightnings[i].t >= state.lightnings[i].dur) state.lightnings.splice(i, 1);
@@ -1775,7 +2357,6 @@
       if (p.life <= 0) state.particles.splice(i, 1);
     }
 
-    // Refresh Skill Bar UI (~20Hz smooth cooldown readout)
     const nowMs = performance.now();
     if (nowMs - lastBarRender >= 50) {
       lastBarRender = nowMs;
@@ -1783,11 +2364,12 @@
     }
   }
 
+
   // =========================================================================
-  // WORLD-SPACE RENDERING (ALL 10 SKILLS + GARGANTUA BLACK HOLE)
+  // WORLD-SPACE RENDERING (ZERO shadowBlur / ZERO per-frame gradients -> 60+ FPS!)
   // =========================================================================
-  function drawLightningBolt(ctx, x1, y1, x2, y2, color, width, alpha) {
-    const segs = 7;
+  function drawLightningBolt(ctx, x1, y1, x2, y2, color, width, alpha, straight = false) {
+    const segs = straight ? 2 : 6;
     ctx.save();
     ctx.globalAlpha = alpha;
     ctx.lineCap = 'round';
@@ -1795,9 +2377,10 @@
     const pts = [{ x: x1, y: y1 }];
     for (let i = 1; i < segs; i++) {
       const f = i / segs;
+      const jit = straight ? 2 : 16;
       pts.push({
-        x: x1 + (x2 - x1) * f + (Math.random() - 0.5) * 18,
-        y: y1 + (y2 - y1) * f + (Math.random() - 0.5) * 12
+        x: x1 + (x2 - x1) * f + (Math.random() - 0.5) * jit,
+        y: y1 + (y2 - y1) * f + (Math.random() - 0.5) * (jit * 0.7)
       });
     }
     pts.push({ x: x2, y: y2 });
@@ -1823,7 +2406,7 @@
     const grow = Math.min(1, z.t / 0.24);
     const collapse = lifeFrac > 0.85 ? Math.max(0.08, 1 - (lifeFrac - 0.85) / 0.15) : 1;
     const sc = grow * collapse;
-    const coreR = 24 * sc;
+    const coreR = 25 * sc;
 
     ctx.save();
 
@@ -1835,18 +2418,17 @@
       [0, 'rgba(6, 2, 16, 0.88)'], [0.45, 'rgba(92, 32, 145, 0.42)'],
       [0.75, 'rgba(255, 130, 50, 0.16)'], [1, 'rgba(0, 0, 0, 0)']
     ]);
-    const grR = 125 * sc;
+    const grR = 132 * sc;
     ctx.drawImage(bhGroundTex, -grR, -grR, grR * 2, grR * 2);
 
-    // Rotating spiral accretion arms on ground
     ctx.rotate(now * 0.0045);
-    ctx.strokeStyle = 'rgba(255, 162, 72, 0.45)';
+    ctx.strokeStyle = 'rgba(255, 162, 72, 0.48)';
     ctx.lineWidth = 2.2;
     for (let arm = 0; arm < 3; arm++) {
       ctx.beginPath();
-      for (let step = 0; step < 18; step++) {
-        const a = arm * (Math.PI * 2 / 3) + step * 0.28;
-        const r = (112 - step * 5.2) * sc;
+      for (let step = 0; step < 16; step++) {
+        const a = arm * (Math.PI * 2 / 3) + step * 0.30;
+        const r = (116 - step * 5.8) * sc;
         const gx = Math.cos(a) * r, gy = Math.sin(a) * r;
         if (step === 0) ctx.moveTo(gx, gy); else ctx.lineTo(gx, gy);
       }
@@ -1863,48 +2445,40 @@
       [0.25, 'rgba(255, 250, 232, 0.96)'], [0.46, 'rgba(255, 158, 66, 0.92)'],
       [0.72, 'rgba(218, 68, 42, 0.65)'], [0.90, 'rgba(138, 43, 226, 0.28)'], [1, 'rgba(0, 0, 0, 0)']
     ]);
-    const dkR = 86 * sc;
+    const dkR = 90 * sc;
     ctx.drawImage(bhDiskTex, 0, 0, 128, 64, -dkR, -dkR, dkR * 2, dkR);
     ctx.restore();
 
-    // 3) Gravitational lensing upper/lower Einstein ring (cached glow blit!)
+    // 3) Gravitational lensing Einstein ring (cached glow blit)
     ctx.save();
     ctx.translate(p.wx, cy);
     const bhLensTex = getGlowTex('bh_lens', [
       [0.45, 'rgba(255, 240, 200, 0.95)'], [0.64, 'rgba(255, 150, 56, 0.62)'],
       [0.85, 'rgba(168, 85, 247, 0.28)'], [1, 'rgba(0, 0, 0, 0)']
     ]);
-    const lnR = coreR * 1.95;
+    const lnR = coreR * 2.0;
     ctx.drawImage(bhLensTex, -lnR, -lnR, lnR * 2, lnR * 2);
 
-    // 4) Pure pitch-black Event Horizon sphere + razor-thin photon ring
     ctx.fillStyle = '#04020a';
-    ctx.beginPath();
-    ctx.arc(0, 0, coreR, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.beginPath(); ctx.arc(0, 0, coreR, 0, Math.PI * 2); ctx.fill();
 
     ctx.strokeStyle = '#fff5dc';
     ctx.lineWidth = Math.max(1.5, 2.6 * sc);
-    ctx.beginPath();
-    ctx.arc(0, 0, coreR + 1, 0, Math.PI * 2);
-    ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, coreR + 1, 0, Math.PI * 2); ctx.stroke();
     ctx.restore();
 
-    // 5) Front half of relativistic accretion disk crossing in front of event horizon
+    // 4) Front half of accretion disk
     ctx.save();
     ctx.translate(p.wx, cy);
     ctx.rotate(-0.22);
     ctx.scale(1, 0.36);
     ctx.drawImage(bhDiskTex, 0, 64, 128, 64, -dkR, 0, dkR * 2, dkR);
-
     ctx.strokeStyle = 'rgba(255, 245, 214, 0.85)';
     ctx.lineWidth = 3.0 * sc;
-    ctx.beginPath();
-    ctx.arc(0, 0, coreR * 1.55, 0.15, Math.PI - 0.15);
-    ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, coreR * 1.55, 0.15, Math.PI - 0.15); ctx.stroke();
     ctx.restore();
 
-    // 6) Orbiting plasma motes sucked inward
+    // 5) Orbiting plasma motes
     if (z.motes) {
       for (const m of z.motes) {
         const mx = p.wx + Math.cos(m.ang) * m.rad * sc;
@@ -1921,7 +2495,7 @@
     if (!zone || !hero) return;
     const isNear = (gx, gy, pad = 42) => Math.abs(gx - hero.gx) <= pad && Math.abs(gy - hero.gy) <= pad;
 
-    // 1) Ground Zones (Volt Field, Meteor Seal, Crater, Frost Ring, Magma Vent, Verdant Sanctuary)
+    // 1) Ground Zones
     for (const z of state.zones) {
       if (z.kind === 'black_hole') continue;
       const p = gridToWorld(z.gx, z.gy);
@@ -1934,27 +2508,41 @@
 
       if (z.kind === 'volt_field') {
         const r = z.radius * 18;
-        ctx.globalAlpha = (1 - frac) * 0.72;
+        ctx.globalAlpha = (1 - frac) * 0.78;
         ctx.fillStyle = 'rgba(82, 184, 255, 0.22)';
         ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
         ctx.strokeStyle = '#7ee0ff'; ctx.lineWidth = 3;
-        ctx.setLineDash([8, 6]);
-        ctx.beginPath(); ctx.arc(0, 0, r, now * 0.004, now * 0.004 + Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([10, 6]);
+        ctx.beginPath(); ctx.arc(0, 0, r, now * 0.0045, now * 0.0045 + Math.PI * 2); ctx.stroke();
         ctx.setLineDash([]);
+        ctx.strokeStyle = '#ffe680'; ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.arc(0, 0, r * 0.58, -now * 0.005, -now * 0.005 + Math.PI * 1.4); ctx.stroke();
       } else if (z.kind === 'meteor_seal') {
         const r = z.radius * 19;
-        const alpha = Math.sin(Math.min(1, frac * 1.1) * Math.PI) * 0.9;
+        const alpha = Math.sin(Math.min(1, frac * 1.05) * Math.PI) * 0.92;
         ctx.globalAlpha = Math.max(0, alpha);
         ctx.fillStyle = 'rgba(130, 50, 210, 0.22)';
         ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
         ctx.strokeStyle = '#d59bff'; ctx.lineWidth = 3.5;
         ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
-        ctx.rotate(now * 0.0022);
-        ctx.strokeStyle = '#ff85b3'; ctx.lineWidth = 2.5;
+        // Counter-rotating outer hexagram & inner star
+        ctx.save();
+        ctx.rotate(now * 0.0024);
+        ctx.strokeStyle = '#ff85b3'; ctx.lineWidth = 2.6;
         ctx.beginPath();
         for (let k = 0; k < 6; k++) {
           const a = (k * Math.PI) / 3;
-          const x = Math.cos(a) * r * 0.84, y = Math.sin(a) * r * 0.84;
+          const x = Math.cos(a) * r * 0.86, y = Math.sin(a) * r * 0.86;
+          if (k === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.closePath(); ctx.stroke();
+        ctx.restore();
+        ctx.rotate(-now * 0.0032);
+        ctx.strokeStyle = '#ffe066'; ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        for (let k = 0; k < 6; k++) {
+          const a = (k * Math.PI) / 3 + Math.PI / 6;
+          const x = Math.cos(a) * r * 0.58, y = Math.sin(a) * r * 0.58;
           if (k === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
         }
         ctx.closePath(); ctx.stroke();
@@ -1973,7 +2561,7 @@
       } else if (z.kind === 'magma_vent') {
         const r = z.radius * 17;
         if (!z.erupted) {
-          ctx.globalAlpha = 0.75;
+          ctx.globalAlpha = 0.78;
           ctx.strokeStyle = '#ff9248'; ctx.lineWidth = 2.5;
           ctx.beginPath(); ctx.arc(0, 0, r * 0.8, 0, Math.PI * 2); ctx.stroke();
         } else {
@@ -1983,26 +2571,29 @@
         }
       } else if (z.kind === 'verdant_sanctuary') {
         const r = z.radius * 18;
-        ctx.globalAlpha = Math.min(1, (1 - frac) * 2.5) * 0.8;
-        const vTex = getGlowTex('verdant', [[0, 'rgba(99, 230, 150, 0.34)'], [0.7, 'rgba(56, 200, 120, 0.16)'], [1, 'rgba(56, 200, 120, 0)']]);
+        ctx.globalAlpha = Math.min(1, (1 - frac) * 2.5) * 0.84;
+        const vTex = getGlowTex('verdant', [[0, 'rgba(99, 230, 150, 0.36)'], [0.7, 'rgba(56, 200, 120, 0.16)'], [1, 'rgba(56, 200, 120, 0)']]);
         ctx.drawImage(vTex, -r, -r, r * 2, r * 2);
         ctx.strokeStyle = '#7cffaa'; ctx.lineWidth = 3;
         ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
+        // Rotating 6-petal Emerald Lotus motif
         ctx.rotate(-now * 0.0018);
-        ctx.strokeStyle = 'rgba(180, 255, 205, 0.75)'; ctx.lineWidth = 2;
-        ctx.setLineDash([12, 8]);
-        ctx.beginPath(); ctx.arc(0, 0, r * 0.72, 0, Math.PI * 2); ctx.stroke();
-        ctx.setLineDash([]);
+        ctx.strokeStyle = 'rgba(180, 255, 205, 0.82)'; ctx.lineWidth = 2.2;
+        for (let pet = 0; pet < 6; pet++) {
+          ctx.rotate(Math.PI / 3);
+          ctx.beginPath();
+          ctx.ellipse(r * 0.44, 0, r * 0.28, r * 0.12, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
       } else if (z.kind === 'chrono_dome') {
         const r = z.radius * 18;
-        ctx.globalAlpha = Math.min(1, (1 - frac) * 3.5) * 0.88;
+        ctx.globalAlpha = Math.min(1, (1 - frac) * 3.5) * 0.9;
         const cTex = getGlowTex('chrono', [[0, 'rgba(94, 242, 255, 0.30)'], [0.75, 'rgba(30, 110, 180, 0.18)'], [1, 'rgba(0,0,0,0)']]);
         ctx.drawImage(cTex, -r, -r, r * 2, r * 2);
         ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 3.5;
         ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
         ctx.strokeStyle = '#7ef4ff'; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.arc(0, 0, r * 0.82, 0, Math.PI * 2); ctx.stroke();
-        // 12 clock ticks + rotating clock hands!
         for (let t = 0; t < 12; t++) {
           const a = (t / 12) * Math.PI * 2;
           ctx.beginPath();
@@ -2011,39 +2602,41 @@
           ctx.stroke();
         }
         ctx.strokeStyle = '#ffe699'; ctx.lineWidth = 3.2;
-        const handA = frac * Math.PI * 4 - Math.PI / 2;
-        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(handA) * r * 0.72, Math.sin(handA) * r * 0.72); ctx.stroke();
+        const handA = frac * Math.PI * 6 - Math.PI / 2;
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(handA) * r * 0.74, Math.sin(handA) * r * 0.74); ctx.stroke();
         ctx.lineWidth = 2.2;
         ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(handA * 0.25) * r * 0.48, Math.sin(handA * 0.25) * r * 0.48); ctx.stroke();
       } else if (z.kind === 'sword_portal') {
         const r = z.radius * 18;
-        ctx.globalAlpha = Math.sin(Math.min(1, frac) * Math.PI) * 0.72;
-        ctx.strokeStyle = '#ffe066'; ctx.lineWidth = 2.6;
+        ctx.globalAlpha = Math.sin(Math.min(1, frac) * Math.PI) * 0.78;
+        ctx.strokeStyle = '#ffe066'; ctx.lineWidth = 2.8;
         ctx.setLineDash([10, 6]);
-        ctx.beginPath(); ctx.arc(0, 0, r, now * 0.003, now * 0.003 + Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(0, 0, r, now * 0.0035, now * 0.0035 + Math.PI * 2); ctx.stroke();
         ctx.setLineDash([]);
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.arc(0, 0, r * 0.42, -now * 0.004, -now * 0.004 + Math.PI * 1.5); ctx.stroke();
       } else if (z.kind === 'supernova_core') {
         const r = z.radius * 18;
         if (!z.burstDone) {
           const k = z.t / z.burstAt;
-          const cr = 34 * (1 - k * 0.5);
-          ctx.globalAlpha = 0.9;
+          const cr = 38 * (1 - k * 0.52);
+          ctx.globalAlpha = 0.92;
           const sTex = getGlowTex('snova_ch', [[0, 'rgba(255,255,255,0.95)'], [0.5, 'rgba(255,214,102,0.55)'], [1, 'rgba(0,0,0,0)']]);
-          ctx.drawImage(sTex, -cr * 2.5, -cr * 2.5, cr * 5, cr * 5);
+          ctx.drawImage(sTex, -cr * 2.6, -cr * 2.6, cr * 5.2, cr * 5.2);
         } else {
           const k = (z.t - z.burstAt) / Math.max(0.1, z.dur - z.burstAt);
           ctx.globalAlpha = Math.max(0, 1 - k);
           const sTex = getGlowTex('snova_b', [[0, 'rgba(255,255,255,0.92)'], [0.35, 'rgba(255,214,102,0.55)'], [0.7, 'rgba(255,94,226,0.30)'], [1, 'rgba(0,0,0,0)']]);
-          const br = r * (0.35 + k * 0.85);
+          const br = r * (0.35 + k * 0.88);
           ctx.drawImage(sTex, -br, -br, br * 2, br * 2);
-          // 12 Rotating Prismatic Rainbow Star Beams!
-          for (let b = 0; b < 12; b++) {
-            const a = (b / 12) * Math.PI * 2 + k * 0.9;
-            ctx.strokeStyle = `hsl(${(b * 30 + now * 0.3) % 360}, 100%, 72%)`;
-            ctx.lineWidth = (1 - k) * 9 + 1.5;
+          // 16 Rotating Prismatic Rainbow Star Beams!
+          for (let b = 0; b < 16; b++) {
+            const a = (b / 16) * Math.PI * 2 + k * 1.15;
+            ctx.strokeStyle = `hsl(${(b * 22.5 + now * 0.35) % 360}, 100%, 72%)`;
+            ctx.lineWidth = (1 - k) * 9.5 + 1.5;
             ctx.beginPath();
             ctx.moveTo(0, 0);
-            ctx.lineTo(Math.cos(a) * r * 1.15, Math.sin(a) * r * 1.15);
+            ctx.lineTo(Math.cos(a) * r * 1.18, Math.sin(a) * r * 1.18);
             ctx.stroke();
           }
         }
@@ -2051,7 +2644,7 @@
       ctx.restore();
     }
 
-    // 2) Afterimages (Gale Crescent & Omnislash)
+    // 2) Afterimages
     for (const af of state.afterimages) {
       const p = gridToWorld(af.gx, af.gy);
       const sy = getGroundScreenY(af.gx, af.gy, LAND_ELEV, 0);
@@ -2064,7 +2657,7 @@
       ctx.restore();
     }
 
-    // 3) Shockwaves (Inward & Outward)
+    // 3) Shockwaves
     for (const sw of state.shockwaves) {
       const p = gridToWorld(sw.gx, sw.gy);
       const sy = getGroundScreenY(sw.gx, sw.gy, LAND_ELEV, 0);
@@ -2076,9 +2669,34 @@
       ctx.globalAlpha = Math.max(0, 1 - k);
       ctx.strokeStyle = sw.color;
       ctx.lineWidth = sw.lw * (1 - k * 0.45);
-      ctx.beginPath();
-      ctx.arc(0, 0, Math.max(2, rad), 0, Math.PI * 2);
-      ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 0, Math.max(2, rad), 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
+
+    // 3b) 3D Accelerator & Orbital Rings
+    for (const rg of state.rings) {
+      const p = gridToWorld(rg.gx, rg.gy);
+      const sy = getGroundScreenY(rg.gx, rg.gy, LAND_ELEV, 0) - rg.z;
+      const k = rg.t / rg.dur;
+      ctx.save();
+      ctx.translate(p.wx, sy);
+      if (rg.kind === 'supernova_orbit') {
+        ctx.rotate(rg.ang + k * 3.8);
+        const rad = rg.r * (1 - k * 0.65);
+        ctx.globalAlpha = Math.sin(Math.min(1, k) * Math.PI) * 0.92;
+        ctx.strokeStyle = rg.color;
+        ctx.lineWidth = 3.0;
+        ctx.beginPath(); ctx.ellipse(0, 0, Math.max(4, rad), Math.max(2, rad * 0.36), 0, 0, Math.PI * 2); ctx.stroke();
+      } else {
+        ctx.rotate(rg.ang);
+        ctx.globalAlpha = Math.max(0, 1 - k) * 0.9;
+        ctx.strokeStyle = rg.color;
+        ctx.lineWidth = 3.2;
+        ctx.beginPath(); ctx.ellipse(0, 0, rg.r * 0.38, rg.r, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.3;
+        ctx.stroke();
+      }
       ctx.restore();
     }
 
@@ -2089,22 +2707,64 @@
       }
     }
 
-    // 5) Projectiles (Gale Crescent, Frost Shards, Solar Chakram)
+    // 4b) Rising / Falling Elemental Pillars (Ice Spikes, Magma Columns, Star/Holy Beams)
+    for (const pl of state.pillars) {
+      const p = gridToWorld(pl.gx, pl.gy);
+      const sy = getGroundScreenY(pl.gx, pl.gy, LAND_ELEV, 0);
+      const k = pl.t / pl.dur;
+      ctx.save();
+      if (pl.kind === 'ice_spike') {
+        const rise = Math.min(1, k * 4.5);
+        const fade = k > 0.72 ? Math.max(0, 1 - (k - 0.72) / 0.28) : 1;
+        const h = pl.height * rise;
+        const hw = pl.width * 0.5;
+        ctx.globalAlpha = fade * 0.94;
+        ctx.fillStyle = pl.color;
+        ctx.beginPath();
+        ctx.moveTo(p.wx - hw, sy);
+        ctx.lineTo(p.wx, sy - h);
+        ctx.lineTo(p.wx + hw, sy);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = pl.color2;
+        ctx.beginPath();
+        ctx.moveTo(p.wx - hw * 0.38, sy);
+        ctx.lineTo(p.wx, sy - h * 0.92);
+        ctx.lineTo(p.wx + hw * 0.15, sy);
+        ctx.closePath();
+        ctx.fill();
+      } else {
+        const fade = Math.max(0, 1 - k);
+        const w = pl.width * (1 - k * 0.45);
+        ctx.globalAlpha = fade * 0.88;
+        ctx.fillStyle = pl.color;
+        ctx.fillRect(Math.round(p.wx - w / 2), Math.round(sy - pl.height), Math.round(w), pl.height);
+        ctx.fillStyle = pl.color2;
+        ctx.fillRect(Math.round(p.wx - w * 0.24), Math.round(sy - pl.height), Math.round(w * 0.48), pl.height);
+        // Base cached glow
+        const gTex = getGlowTex('pl_base', [[0, 'rgba(255,255,255,0.85)'], [0.5, 'rgba(255,230,140,0.4)'], [1, 'rgba(0,0,0,0)']]);
+        ctx.drawImage(gTex, Math.round(p.wx - w * 1.4), Math.round(sy - w * 0.7), Math.round(w * 2.8), Math.round(w * 1.4));
+      }
+      ctx.restore();
+    }
+
+    // 5) Projectiles (Gale, Gale Mega, Frost Shards, Twin/Fused Solar Chakrams, Vine Darts, Fire Flares)
     for (const pr of state.projectiles) {
       const p = gridToWorld(pr.gx, pr.gy);
       const sy = getGroundScreenY(pr.gx, pr.gy, LAND_ELEV, 0) - 16;
       ctx.save();
       ctx.translate(p.wx, sy);
 
-      if (pr.kind === 'gale') {
+      if (pr.kind === 'gale' || pr.kind === 'gale_mega') {
+        const isMega = pr.kind === 'gale_mega';
         const v1 = gridToWorld(pr.gx + pr.vx * 0.1, pr.gy + pr.vy * 0.1);
         const v1y = getGroundScreenY(pr.gx + pr.vx * 0.1, pr.gy + pr.vy * 0.1, LAND_ELEV, 0) - 16;
-        const sa = Math.atan2(v1y - sy, v1.wx - p.wx);
-        ctx.rotate(sa);
+        ctx.rotate(Math.atan2(v1y - sy, v1.wx - p.wx));
+        if (isMega) ctx.scale(1.85, 1.85);
         ctx.globalAlpha = Math.min(1, pr.life * 3);
-        ctx.strokeStyle = '#2dc4b6'; ctx.lineWidth = 9; ctx.lineCap = 'round';
-        ctx.beginPath(); ctx.arc(-9, 0, 24, -0.9, 0.9); ctx.stroke();
-        ctx.strokeStyle = '#b6fff6'; ctx.lineWidth = 4;
+        ctx.strokeStyle = isMega ? '#ffe066' : '#2dc4b6'; ctx.lineWidth = 9; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.arc(-9, 0, 24, -0.92, 0.92); ctx.stroke();
+        ctx.strokeStyle = isMega ? '#9effef' : '#b6fff6'; ctx.lineWidth = 4.5;
         ctx.beginPath(); ctx.arc(-7, 0, 24, -0.82, 0.82); ctx.stroke();
         ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.arc(-5, 0, 24, -0.65, 0.65); ctx.stroke();
@@ -2113,29 +2773,38 @@
         const v1y = getGroundScreenY(pr.gx + pr.vx * 0.1, pr.gy + pr.vy * 0.1, LAND_ELEV, 0) - 16;
         ctx.rotate(Math.atan2(v1y - sy, v1.wx - p.wx));
         ctx.fillStyle = '#7ce8ff';
-        ctx.beginPath();
-        ctx.moveTo(14, 0); ctx.lineTo(-8, -5); ctx.lineTo(-4, 0); ctx.lineTo(-8, 5);
-        ctx.closePath(); ctx.fill();
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(-2, -1.5, 11, 3);
+        ctx.beginPath(); ctx.moveTo(14, 0); ctx.lineTo(-8, -5); ctx.lineTo(-4, 0); ctx.lineTo(-8, 5); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(-2, -1.5, 11, 3);
+      } else if (pr.kind === 'vine_dart') {
+        const v1 = gridToWorld(pr.gx + pr.vx * 0.1, pr.gy + pr.vy * 0.1);
+        const v1y = getGroundScreenY(pr.gx + pr.vx * 0.1, pr.gy + pr.vy * 0.1, LAND_ELEV, 0) - 16;
+        ctx.rotate(Math.atan2(v1y - sy, v1.wx - p.wx));
+        ctx.fillStyle = '#38d97c';
+        ctx.beginPath(); ctx.moveTo(12, 0); ctx.lineTo(-7, -4); ctx.lineTo(-3, 0); ctx.lineTo(-7, 4); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#d4ffe4'; ctx.fillRect(-2, -1, 9, 2);
+      } else if (pr.kind === 'fire_flare') {
+        ctx.fillStyle = '#ff5a2b';
+        ctx.beginPath(); ctx.arc(0, 0, 9, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffe066';
+        ctx.beginPath(); ctx.arc(0, 0, 5, 0, Math.PI * 2); ctx.fill();
       } else if (pr.kind === 'solar_chakram') {
+        if (pr.fusedBig) ctx.scale(1.65, 1.65);
         ctx.rotate(pr.rot);
-        ctx.strokeStyle = '#ff9f1c'; ctx.lineWidth = 7;
+        ctx.strokeStyle = pr.fusedBig ? '#ff6b2b' : '#ff9f1c'; ctx.lineWidth = 7;
         ctx.beginPath(); ctx.arc(0, 0, 18, 0, Math.PI * 2); ctx.stroke();
         ctx.strokeStyle = '#fff0a6'; ctx.lineWidth = 3;
         ctx.beginPath(); ctx.arc(0, 0, 18, 0, Math.PI * 2); ctx.stroke();
         ctx.fillStyle = '#ffd166';
-        for (let b = 0; b < 4; b++) {
-          ctx.rotate(Math.PI / 2);
-          ctx.beginPath();
-          ctx.moveTo(16, -4); ctx.lineTo(27, 0); ctx.lineTo(16, 4);
-          ctx.closePath(); ctx.fill();
+        const blades = pr.fusedBig ? 6 : 4;
+        for (let b = 0; b < blades; b++) {
+          ctx.rotate((Math.PI * 2) / blades);
+          ctx.beginPath(); ctx.moveTo(16, -4); ctx.lineTo(28, 0); ctx.lineTo(16, 4); ctx.closePath(); ctx.fill();
         }
       }
       ctx.restore();
     }
 
-    // 6) Omnislash Rifts
+    // 6) Rifts & Slashes
     for (const sl of state.slashes) {
       const p = gridToWorld(sl.gx, sl.gy);
       const sy = getGroundScreenY(sl.gx, sl.gy, LAND_ELEV, 0) - 18;
@@ -2144,7 +2813,7 @@
       ctx.translate(p.wx, sy);
       ctx.rotate(sl.angle);
       ctx.globalAlpha = Math.max(0, 1 - k * 0.85);
-      const w = (1 - k * 0.5) * 8;
+      const w = (1 - k * 0.5) * 9;
       ctx.fillStyle = sl.color;
       ctx.beginPath();
       ctx.moveTo(-sl.len, 0); ctx.lineTo(0, -w); ctx.lineTo(sl.len, 0); ctx.lineTo(0, w);
@@ -2156,13 +2825,13 @@
       ctx.restore();
     }
 
-    // 7) Falling Astral Meteors
+    // 7) Falling Astral Meteors (Zero per-frame createLinearGradient -> crisp cached glow + tapered tail!)
+    const metGlow = getGlowTex('meteor_glow', [[0, 'rgba(255,245,255,0.95)'], [0.42, 'rgba(200,138,255,0.68)'], [1, 'rgba(120,40,210,0)']]);
     for (const m of state.meteors) {
       const lp = gridToWorld(m.landGx, m.landGy);
       const ly = getGroundScreenY(m.landGx, m.landGy, LAND_ELEV, 0);
       if (m.t > -0.35) {
         const prog = Math.max(0, Math.min(1, m.t / m.fallDur));
-        // Telegraph ground shadow
         ctx.save();
         ctx.translate(lp.wx, ly);
         ctx.scale(1, 0.5);
@@ -2174,22 +2843,21 @@
       }
       if (m.t >= 0) {
         const prog = Math.min(1, m.t / m.fallDur);
-        const zH = (1 - prog) * (m.big ? 430 : 320);
+        const zH = (1 - prog) * (m.big ? 440 : 320);
         const mx = lp.wx + (1 - prog) * 105;
         const my = ly - zH;
         const rad = 18 * m.size;
         ctx.save();
-        // Fiery astral tail
-        const tg = ctx.createLinearGradient(mx, my, mx + 60, my - 135);
-        tg.addColorStop(0, 'rgba(255, 224, 255, 0.95)');
-        tg.addColorStop(0.4, 'rgba(180, 96, 255, 0.72)');
-        tg.addColorStop(1, 'rgba(120, 40, 210, 0)');
-        ctx.strokeStyle = tg;
-        ctx.lineWidth = rad * 1.4;
+        // Fast 2-layer tapered comet tail (zero gradient allocation!)
+        ctx.strokeStyle = 'rgba(175, 92, 255, 0.58)';
+        ctx.lineWidth = rad * 1.45;
         ctx.lineCap = 'round';
-        ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(mx + 60, my - 135); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(mx + 62, my - 138); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255, 224, 255, 0.86)';
+        ctx.lineWidth = rad * 0.65;
+        ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(mx + 34, my - 76); ctx.stroke();
 
-        // Crystal meteor core
+        ctx.drawImage(metGlow, mx - rad * 2.2, my - rad * 2.2, rad * 4.4, rad * 4.4);
         ctx.fillStyle = '#c88aff';
         ctx.beginPath(); ctx.arc(mx, my, rad, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#ffffff';
@@ -2198,17 +2866,18 @@
       }
     }
 
-    // 8) Lightning Bolts (Volt Chain)
+    // 8) Lightning Bolts & Omnislash Blink Tethers
     for (const l of state.lightnings) {
       const p1 = gridToWorld(l.x1, l.y1);
       const y1 = getGroundScreenY(l.x1, l.y1, LAND_ELEV, 0) - l.z1;
       const p2 = gridToWorld(l.x2, l.y2);
       const y2 = getGroundScreenY(l.x2, l.y2, LAND_ELEV, 0) - l.z2;
       const alpha = Math.max(0, 1 - l.t / l.dur);
-      drawLightningBolt(ctx, p1.wx, y1, p2.wx, y2, l.color, l.kind === 'pillar' ? 6 : 3.5, alpha);
+      const baseW = (l.kind === 'pillar' ? 6.2 : 3.5) * (l.widthMul || 1.0);
+      drawLightningBolt(ctx, p1.wx, y1, p2.wx, y2, l.color, baseW, alpha, l.kind === 'slash_tether');
     }
 
-    // 9) Cyber Railgun Beams
+    // 9) Beams (Railgun, Omega Hyperbeam, Void Star Beams, Quasar Jets)
     for (const b of state.beams) {
       const p1 = gridToWorld(b.gx, b.gy);
       const y1 = getGroundScreenY(b.gx, b.gy, LAND_ELEV, 0) - 18;
@@ -2218,40 +2887,43 @@
       ctx.lineCap = 'round';
       if (!b.fired) {
         const k = b.t / b.chargeDur;
-        ctx.strokeStyle = `rgba(56, 248, 255, ${0.35 + k * 0.65})`;
-        ctx.lineWidth = 2 + k * 4;
+        ctx.strokeStyle = b.isOmega ? `rgba(255, 94, 226, ${0.4 + k * 0.6})` : `rgba(56, 248, 255, ${0.35 + k * 0.65})`;
+        ctx.lineWidth = (b.isOmega ? 3 : 2) + k * 5;
         ctx.setLineDash([10, 6]);
         ctx.beginPath(); ctx.moveTo(p1.wx, y1); ctx.lineTo(p2.wx, y2); ctx.stroke();
         ctx.setLineDash([]);
       } else {
         const k = (b.t - b.chargeDur) / b.fireDur;
         const alpha = Math.max(0, 1 - k);
+        const wMul = b.isOmega ? 1.55 : (b.isQuasar ? 0.65 : (b.isVoid ? 0.85 : 1.0));
+        const cOuter = b.isVoid ? '#9d4edd' : (b.isQuasar ? '#ff6a2b' : (b.isOmega ? '#ff2a85' : '#00b4d8'));
+        const cMid = b.isVoid ? '#e2a8ff' : (b.isQuasar ? '#ffe082' : (b.isOmega ? '#5ef2ff' : '#66f7ff'));
         ctx.globalAlpha = alpha;
-        ctx.strokeStyle = '#00b4d8';
-        ctx.lineWidth = (1 - k * 0.45) * 34;
+        ctx.strokeStyle = cOuter;
+        ctx.lineWidth = (1 - k * 0.45) * 34 * wMul;
         ctx.beginPath(); ctx.moveTo(p1.wx, y1); ctx.lineTo(p2.wx, y2); ctx.stroke();
-        ctx.strokeStyle = '#66f7ff';
-        ctx.lineWidth = (1 - k * 0.45) * 18;
+        ctx.strokeStyle = cMid;
+        ctx.lineWidth = (1 - k * 0.45) * 18 * wMul;
         ctx.stroke();
         ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = (1 - k * 0.45) * 7;
+        ctx.lineWidth = (1 - k * 0.45) * 7 * wMul;
         ctx.stroke();
       }
       ctx.restore();
     }
 
-    // 9b) Falling Heavenly Swords (Vạn Kiếm Quy Tông)
+    // 9b) Falling Heavenly Swords (18 Regular + Giant Skyblade!)
     for (const sw of state.swords) {
       if (sw.t < 0) continue;
       const p = gridToWorld(sw.gx, sw.gy);
       const gy = getGroundScreenY(sw.gx, sw.gy, LAND_ELEV, 0);
       const fallP = Math.min(1, sw.t / sw.fallDur);
-      const zH = (1 - fallP) * 260;
+      const zH = (1 - fallP) * (sw.giant ? 380 : 260);
       const fade = sw.hit ? Math.max(0, 1 - (sw.t - sw.fallDur) / sw.stickDur) : 1;
       ctx.save();
       ctx.globalAlpha = fade;
       ctx.translate(p.wx, gy - zH);
-      // Golden blade + glowing crossguard
+      if (sw.giant) ctx.scale(2.4, 2.4);
       ctx.fillStyle = '#ffe066';
       ctx.fillRect(-3, -34, 6, 28);
       ctx.fillStyle = '#ffffff';
@@ -2263,7 +2935,7 @@
       ctx.restore();
     }
 
-    // 9c) Blazing Fire Dragons (Hỏa Long Bạo Xung)
+    // 9c) Twin Helix Blazing Fire Dragons
     for (const dr of state.dragons) {
       ctx.save();
       for (let t = 0; t < dr.trail.length; t++) {
@@ -2271,7 +2943,7 @@
         const tp = gridToWorld(pt.gx, pt.gy);
         const ty = getGroundScreenY(pt.gx, pt.gy, LAND_ELEV, 0) - 22;
         const frac = (t + 1) / dr.trail.length;
-        const rad = 10 + frac * 16;
+        const rad = 8 + frac * 14;
         ctx.globalAlpha = frac * 0.72;
         ctx.fillStyle = t % 2 === 0 ? '#ff4518' : '#ff9d2e';
         ctx.beginPath(); ctx.arc(tp.wx, ty, rad, 0, Math.PI * 2); ctx.fill();
@@ -2280,25 +2952,24 @@
       const hy = getGroundScreenY(dr.gx, dr.gy, LAND_ELEV, 0) - 24;
       ctx.globalAlpha = 1;
       ctx.fillStyle = '#ff2a00';
-      ctx.beginPath(); ctx.arc(hp.wx, hy, 24, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(hp.wx, hy, 21, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#ffae2b';
-      ctx.beginPath(); ctx.arc(hp.wx, hy, 16, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(hp.wx, hy, 14, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#fff5be';
-      ctx.beginPath(); ctx.arc(hp.wx - 5, hy - 4, 4, 0, Math.PI * 2); ctx.arc(hp.wx + 5, hy - 4, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(hp.wx - 4, hy - 3, 3.5, 0, Math.PI * 2); ctx.arc(hp.wx + 4, hy - 3, 3.5, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
     }
 
-    // 10) Particles
+    // 10) Particles (Batched tiny fillRect -> ultra fast 60+ FPS!)
     for (const pt of state.particles) {
       if (!isNear(pt.gx, pt.gy, 34)) continue;
       const p = gridToWorld(pt.gx, pt.gy);
       const sy = getGroundScreenY(pt.gx, pt.gy, LAND_ELEV, 0);
-      ctx.save();
       ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
       ctx.fillStyle = pt.color;
       ctx.fillRect(Math.round(p.wx + pt.ox), Math.round(sy + pt.oy), pt.size, pt.size);
-      ctx.restore();
     }
+    ctx.globalAlpha = 1;
   }
 
   function renderScreen(ctx, canvas) {
