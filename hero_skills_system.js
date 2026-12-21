@@ -354,6 +354,7 @@
     noCdInfMana: false,
     // Active world effects (strictly capped for 60+ FPS!)
     sequences: [],
+    vfxAnims: [],
     projectiles: [],
     zones: [],
     meteors: [],
@@ -669,8 +670,64 @@
     });
   }
 
+  function getSkillVfx(skillId) {
+    const map = window.GAME_ASSETS && window.GAME_ASSETS.skillVfx;
+    const e = map && map[skillId];
+    return (e && e.img && e.fw > 0 && e.fh > 0) ? e : null;
+  }
+
+  function drawVfxFrame(ctx, skillId, frameIdx, wx, sy, size, opts) {
+    const e = getSkillVfx(skillId);
+    if (!e) return false;
+    const f = Math.max(0, Math.min(e.frames - 1, Math.floor(frameIdx)));
+    const sx = (f % e.cols) * e.fw;
+    const sySrc = ((f / e.cols) | 0) * e.fh;
+    const anchorY = (opts && opts.anchorY != null) ? opts.anchorY : 0.5;
+    const rot = (opts && opts.rot) ? opts.rot : 0;
+    const alpha = (opts && opts.alpha != null) ? opts.alpha : 1;
+    const scaleX = (opts && opts.scaleX != null) ? opts.scaleX : 1;
+    const scaleY = (opts && opts.scaleY != null) ? opts.scaleY : 1;
+
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    if (alpha < 0.999) ctx.globalAlpha = Math.max(0, alpha);
+    if (opts && opts.additive) ctx.globalCompositeOperation = 'lighter';
+    ctx.translate(Math.round(wx), Math.round(sy));
+    if (rot) ctx.rotate(rot);
+    if (scaleX !== 1 || scaleY !== 1) ctx.scale(scaleX, scaleY);
+    const dw = Math.round(size);
+    const dh = Math.round(size);
+    ctx.drawImage(e.img, sx, sySrc, e.fw, e.fh, -Math.round(dw / 2), -Math.round(dh * anchorY), dw, dh);
+    ctx.restore();
+    return true;
+  }
+
+  function spawnVfxAnim(skillId, gx, gy, opts = {}) {
+    if (!getSkillVfx(skillId)) return false;
+    if (state.vfxAnims.length >= 20) state.vfxAnims.shift();
+    state.vfxAnims.push({
+      skillId,
+      gx, gy,
+      z: opts.z != null ? opts.z : 14,
+      size: opts.size || 210,
+      dur: opts.dur || 0.72,
+      t: -(opts.delay || 0),
+      startFrame: opts.startFrame != null ? opts.startFrame : 0,
+      endFrame: opts.endFrame != null ? opts.endFrame : 8,
+      anchorY: opts.anchorY != null ? opts.anchorY : 0.5,
+      rot: opts.rot || 0,
+      scaleX: opts.scaleX != null ? opts.scaleX : 1,
+      scaleY: opts.scaleY != null ? opts.scaleY : 1,
+      alpha: opts.alpha != null ? opts.alpha : 1,
+      additive: !!opts.additive,
+      followHero: !!opts.followHero
+    });
+    return true;
+  }
+
   function enforceVfxCaps() {
     while (state.sequences.length > 16) state.sequences.shift();
+    while (state.vfxAnims.length > 20) state.vfxAnims.shift();
     while (state.zones.length > 18) state.zones.shift();
     let bhCnt = 0;
     for (let i = state.zones.length - 1; i >= 0; i--) {
@@ -935,6 +992,7 @@
       state.invulnT = Math.max(state.invulnT, 0.28);
       const dashGx = hero.gx, dashGy = hero.gy;
       addShockwave(dashGx, dashGy, 84, '#5cd6c8', 0.28, 3.2);
+      spawnVfxAnim('gale_crescent', dashGx, dashGy, { size: 175, dur: 0.42, startFrame: 0, endFrame: 3, z: 16, rot: Math.atan2((nx + ny) * 0.5, nx - ny) });
       spawnParticles(dashGx, dashGy, 14, 14, '#7cf7e4', 155, 0.38, 3);
       addShake(4.5, 0.16);
 
@@ -964,6 +1022,7 @@
           fn: (z, h) => {
             playSfx('skill_omni_slash');
             addShockwave(vGx, vGy, 108, '#9effef', 0.26, 3.5, true);
+            spawnVfxAnim('gale_crescent', vGx, vGy, { size: 220, dur: 0.48, startFrame: 4, endFrame: 8, z: 16 });
             state.slashes.push({ gx: vGx, gy: vGy, angle: Math.PI / 4, len: 76, color: '#5cd6c8', t: 0, dur: 0.34 });
             state.slashes.push({ gx: vGx, gy: vGy, angle: -Math.PI / 4, len: 76, color: '#b6fff6', t: 0, dur: 0.34 });
             if (window.ADVENTURE_WORLD && window.ADVENTURE_WORLD.applyBlackHolePull) {
@@ -1016,6 +1075,7 @@
           t: 0, dur: isMega ? 0.52 : 0.34
         });
         addShockwave(sx, sy, isMega ? 175 : 96, isMega ? '#ffe066' : '#52b8ff', isMega ? 0.44 : 0.30, isMega ? 5.8 : 3.4);
+        spawnVfxAnim('volt_chain', sx, sy, { size: isMega ? 300 : 185, dur: isMega ? 0.82 : 0.58, anchorY: 0.80, z: 0 });
         spawnParticles(sx, sy, 12, isMega ? 26 : 12, isMega ? '#fff2a6' : '#8ce0ff', isMega ? 225 : 165, 0.42, isMega ? 3.8 : 2.8);
         addShake(isMega ? 11.0 : 5.2, isMega ? 0.28 : 0.14);
         if (isMega) {
@@ -1170,6 +1230,7 @@
       };
       state.invulnT = Math.max(state.invulnT, 1.35);
       state.vignetteDark = Math.max(state.vignetteDark, 0.46);
+      spawnVfxAnim('phantom_omnislash', tx, ty, { size: 265, dur: 0.78, startFrame: 0, endFrame: 4, z: 20 });
     }
 
     // -----------------------------------------------------------------------
@@ -1223,6 +1284,7 @@
         sourceGx: hx, sourceGy: hy
       });
       state.zones.push({ kind: 'frost_ring', gx: hx, gy: hy, radius: 5.5, t: 0, dur: 1.8 });
+      spawnVfxAnim('frost_nova', hx, hy, { size: 285, dur: 1.15, anchorY: 0.64, z: 0 });
 
       for (let i = 0; i < 10; i++) {
         const a = (i * Math.PI * 2) / 10;
@@ -1348,7 +1410,7 @@
             // Reverse volcanic chain blast from tip back to hero!
             for (let k = lineVents.length - 1; k >= 0; k -= 2) {
               const v = lineVents[k];
-              addPillar(v.gx, v.gy, { kind: 'magma_column', color: '#ff591c', color2: '#ffe066', width: 28, height: 155, dur: 0.44 });
+              if (!spawnVfxAnim('magma_fissure', v.gx, v.gy, { size: 230, dur: 0.78, startFrame: 2, endFrame: 8, anchorY: 0.68, z: 0 })) addPillar(v.gx, v.gy, { kind: 'magma_column', color: '#ff591c', color2: '#ffe066', width: 28, height: 155, dur: 0.44 });
               addShockwave(v.gx, v.gy, 92, '#ff6b35', 0.32, 4.0);
               spawnParticles(v.gx, v.gy, 14, 8, '#ffe066', 180, 0.42, 3.2);
               dealAreaDamage(z, h, v.gx, v.gy, 2.8, 118, { color: '#ff9248', forceCrit: k === lineVents.length - 1, status: 'burn', statusDur: 3.8, knockback: 5.5 });
@@ -1438,6 +1500,7 @@
           kind: 'railgun_ring', z: 18, r: 22 + r * 3, ang: baseAng, color: '#38f8ff', dur: 1.05
         });
       }
+      spawnVfxAnim('cyber_railgun', hx + nx * 1.4, hy + ny * 1.4, { size: 165, dur: 0.72, startFrame: 0, endFrame: 5, z: 18 });
       // First rapid twin pilot beam
       state.beams.push({
         gx: hx, gy: hy, nx, ny,
@@ -1475,6 +1538,7 @@
       const tx = hero.gx + nx * Math.min(8.0, Math.max(2.5, dist));
       const ty = hero.gy + ny * Math.min(8.0, Math.max(2.5, dist));
       state.zones.push({ kind: 'sword_portal', gx: tx, gy: ty, radius: 5.2, t: 0, dur: 1.95 });
+      spawnVfxAnim('sword_rain', tx, ty, { size: 300, dur: 1.25, startFrame: 0, endFrame: 4, anchorY: 0.72, z: 0 });
 
       const pinnedCoords = [];
       for (let i = 0; i < 18; i++) {
@@ -1519,6 +1583,7 @@
       state.flashColor = '#ff7b3b';
       const perpX = -ny, perpY = nx;
       const sx = hero.gx + nx * 0.9, sy = hero.gy + ny * 0.9;
+      spawnVfxAnim('fire_dragon', sx + nx * 1.2, sy + ny * 1.2, { size: 225, dur: 0.65, startFrame: 0, endFrame: 4, anchorY: 0.66, z: 0 });
       [0, Math.PI].forEach((phase, idx) => {
         state.dragons.push({
           baseGx: sx, baseGy: sy,
@@ -1570,6 +1635,7 @@
       addShake(7.0, 0.20);
       const tx = hero.gx + nx * Math.min(7.4, Math.max(2.0, dist));
       const ty = hero.gy + ny * Math.min(7.4, Math.max(2.0, dist));
+      spawnVfxAnim('void_cross', tx, ty, { size: 285, dur: 0.96, startFrame: 0, endFrame: 8, z: 16 });
       // Beat 1: Colossal X-Rift + Pull
       state.slashes.push({ gx: tx, gy: ty, angle: Math.PI / 4,  len: 112, color: '#c77dff', t: 0, dur: 0.68 });
       state.slashes.push({ gx: tx, gy: ty, angle: -Math.PI / 4, len: 112, color: '#ff5ee2', t: 0, dur: 0.68 });
@@ -1656,6 +1722,7 @@
           at: 0.78 + k * 0.08,
           fn: (z, h) => {
             playSfx(k === 5 ? 'skill_meteor_impact_big' : 'skill_meteor_impact');
+            spawnVfxAnim('supernova', px, py, { size: 190, dur: 0.52, startFrame: 3, endFrame: 8, z: 16 });
             addPillar(px, py, { kind: 'star_pillar', color: starCols[k], color2: '#ffffff', width: 32, height: 290, dur: 0.48 });
             addShockwave(px, py, 105, starCols[k], 0.34, 4.0);
             spawnParticles(px, py, 18, 12, starCols[k], 200, 0.44, 3.4);
@@ -1786,6 +1853,7 @@
         state.flashAlpha = 0.28;
         state.flashColor = '#ff5e7e';
 
+        spawnVfxAnim('phantom_omnislash', om.centerGx, om.centerGy, { size: 320, dur: 0.58, startFrame: 5, endFrame: 8, z: 20 });
         // Screen-wide Horizon Cleave finisher slash across the battlefield center!
         state.slashes.push({
           kind: 'omni_line',
@@ -1862,6 +1930,7 @@
             pr.fusedBig = false;
             pr.radius = 1.8;
             addShockwave(pr.gx, pr.gy, 120, '#fff0a6', 0.30, 3.8);
+            spawnVfxAnim('solar_chakram', pr.gx, pr.gy, { size: 225, dur: 0.55, startFrame: 5, endFrame: 8, z: 16 });
             state.projectiles.push({
               kind: 'solar_chakram',
               gx: pr.gx, gy: pr.gy,
@@ -2050,6 +2119,7 @@
         if (!z.erupted && z.t >= z.delay) {
           z.erupted = true;
           addShockwave(z.gx, z.gy, 78, '#ff6b35', 0.30, 3.8);
+          spawnVfxAnim('magma_fissure', z.gx, z.gy, { size: 155, dur: 0.72, anchorY: 0.68, z: 0 });
           spawnParticles(z.gx, z.gy, 10, 12, '#ff7b3a', 185, 0.44, 3.4);
           spawnParticles(z.gx, z.gy, 14, 6, '#ffd166', 145, 0.36, 2.6);
           addShake(4.2, 0.14);
@@ -2170,6 +2240,7 @@
           addShake(12.5, 0.36);
           state.flashAlpha = 0.28;
           state.flashColor = '#fff2a6';
+          spawnVfxAnim('sword_rain', sw.gx, sw.gy, { size: 340, dur: 0.85, startFrame: 5, endFrame: 8, anchorY: 0.76, z: 0 });
           addPillar(sw.gx, sw.gy, { kind: 'holy_beam', color: '#ffe066', color2: '#ffffff', width: 48, height: 340, dur: 0.48 });
           addShockwave(sw.gx, sw.gy, 195, '#ffe066', 0.44, 6.5);
           addShockwave(sw.gx, sw.gy, 130, '#ffffff', 0.32, 4.0);
@@ -2222,6 +2293,7 @@
           state.flashAlpha = 0.22;
           state.flashColor = '#ffae42';
           addShockwave(dr.gx, dr.gy, 165, '#ff5a2b', 0.40, 6.0);
+          spawnVfxAnim('fire_dragon', dr.gx, dr.gy, { size: 310, dur: 0.75, startFrame: 4, endFrame: 8, anchorY: 0.56, z: 12 });
           addShockwave(dr.gx, dr.gy, 110, '#ffe066', 0.30, 3.8);
           spawnParticles(dr.gx, dr.gy, 18, 24, '#ffe066', 230, 0.48, 4.0);
           dealAreaDamage(zone, hero, dr.gx, dr.gy, 4.5, 240, {
@@ -2252,6 +2324,7 @@
         state.flashAlpha = m.big ? 0.36 : 0.14;
         state.flashColor = '#e2c2ff';
         addShockwave(m.landGx, m.landGy, m.big ? 210 : 112, '#c88aff', 0.46, m.big ? 6.8 : 3.8);
+        spawnVfxAnim('astral_meteor', m.landGx, m.landGy, { size: m.big ? 330 : 195, dur: m.big ? 0.95 : 0.65, startFrame: 3, endFrame: 8, anchorY: 0.74, z: 0 });
         addShockwave(m.landGx, m.landGy, m.big ? 138 : 72, '#ff7ab6', 0.34, 3.6);
         if (m.big) {
           addPillar(m.landGx, m.landGy, { kind: 'star_pillar', color: '#c88aff', color2: '#ffffff', width: 54, height: 360, dur: 0.55 });
@@ -2305,6 +2378,10 @@
             spawnParticles(e.gx, e.gy, 18, 10, beamCol, 200, 0.40, 3.0);
           }
         }
+        if (b.isOmega) {
+          spawnVfxAnim('cyber_railgun', b.gx + b.nx * 5.5, b.gy + b.ny * 5.5, { size: 245, dur: 0.62, startFrame: 3, endFrame: 8, z: 18 });
+          spawnVfxAnim('cyber_railgun', b.gx + b.nx * 11.5, b.gy + b.ny * 11.5, { size: 265, dur: 0.68, startFrame: 3, endFrame: 8, z: 18 });
+        }
         // Crackling lightning arcs along the Omega Hyperbeam corridor!
         if (b.isOmega) {
           for (let s = 1; s <= 5; s++) {
@@ -2324,6 +2401,12 @@
     }
 
     // 6) VFX DECAY
+    for (let i = state.vfxAnims.length - 1; i >= 0; i--) {
+      const va = state.vfxAnims[i];
+      va.t += dt;
+      if (va.followHero && hero) { va.gx = hero.gx; va.gy = hero.gy; }
+      if (va.t >= va.dur) state.vfxAnims.splice(i, 1);
+    }
     for (let i = state.pillars.length - 1; i >= 0; i--) {
       state.pillars[i].t += dt;
       if (state.pillars[i].t >= state.pillars[i].dur) state.pillars.splice(i, 1);
@@ -2403,6 +2486,25 @@
     const groundY = getGroundScreenY(z.gx, z.gy, LAND_ELEV, 0);
     const cy = groundY - z.z;
     const lifeFrac = z.t / z.dur;
+
+    // Hybrid Sprite Sheet Mode: crisp 9-frame Gargantua pixel-art atlas (0..2 open -> 3..5 spin -> 6..8 collapse)!
+    if (getSkillVfx('black_hole')) {
+      let fIdx;
+      let sz = 270;
+      if (lifeFrac < 0.16) {
+        fIdx = Math.min(2, Math.floor((lifeFrac / 0.16) * 3));
+        sz = 190 + (lifeFrac / 0.16) * 80;
+      } else if (lifeFrac < 0.84) {
+        fIdx = 3 + (Math.floor(now * 0.009) % 3);
+        sz = 265 + Math.sin(now * 0.012) * 14;
+      } else {
+        const cf = (lifeFrac - 0.84) / 0.16;
+        fIdx = 6 + Math.min(2, Math.floor(cf * 3));
+        sz = 290 + cf * 110;
+      }
+      drawVfxFrame(ctx, 'black_hole', fIdx, p.wx, cy, sz, { anchorY: 0.52 });
+      return;
+    }
     const grow = Math.min(1, z.t / 0.24);
     const collapse = lifeFrac > 0.85 ? Math.max(0.08, 1 - (lifeFrac - 0.85) / 0.15) : 1;
     const sc = grow * collapse;
@@ -2512,10 +2614,8 @@
         ctx.fillStyle = 'rgba(82, 184, 255, 0.22)';
         ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
         ctx.strokeStyle = '#7ee0ff'; ctx.lineWidth = 3;
-        ctx.setLineDash([10, 6]);
         ctx.beginPath(); ctx.arc(0, 0, r, now * 0.0045, now * 0.0045 + Math.PI * 2); ctx.stroke();
-        ctx.setLineDash([]);
-        ctx.strokeStyle = '#ffe680'; ctx.lineWidth = 1.8;
+                ctx.strokeStyle = '#ffe680'; ctx.lineWidth = 1.8;
         ctx.beginPath(); ctx.arc(0, 0, r * 0.58, -now * 0.005, -now * 0.005 + Math.PI * 1.4); ctx.stroke();
       } else if (z.kind === 'meteor_seal') {
         const r = z.radius * 19;
@@ -2570,6 +2670,15 @@
           ctx.drawImage(lTex, -r, -r, r * 2, r * 2);
         }
       } else if (z.kind === 'verdant_sanctuary') {
+        if (getSkillVfx('verdant_sanctuary')) {
+          ctx.restore();
+          let vf;
+          if (frac < 0.14) vf = Math.min(2, Math.floor((frac / 0.14) * 3));
+          else if (frac < 0.84) vf = 3 + (Math.floor(now * 0.005) % 3);
+          else vf = 6 + Math.min(2, Math.floor(((frac - 0.84) / 0.16) * 3));
+          drawVfxFrame(ctx, 'verdant_sanctuary', vf, p.wx, sy, 260, { anchorY: 0.62, alpha: Math.min(1, (1 - frac) * 3.5) });
+          continue;
+        }
         const r = z.radius * 18;
         ctx.globalAlpha = Math.min(1, (1 - frac) * 2.5) * 0.84;
         const vTex = getGlowTex('verdant', [[0, 'rgba(99, 230, 150, 0.36)'], [0.7, 'rgba(56, 200, 120, 0.16)'], [1, 'rgba(56, 200, 120, 0)']]);
@@ -2586,6 +2695,15 @@
           ctx.stroke();
         }
       } else if (z.kind === 'chrono_dome') {
+        if (getSkillVfx('chrono_dome')) {
+          ctx.restore();
+          let cf;
+          if (frac < 0.16) cf = Math.min(2, Math.floor((frac / 0.16) * 3));
+          else if (frac < 0.82) cf = 3 + (Math.floor(now * 0.006) % 2);
+          else cf = 5 + Math.min(3, Math.floor(((frac - 0.82) / 0.18) * 4));
+          drawVfxFrame(ctx, 'chrono_dome', cf, p.wx, sy, 290, { anchorY: 0.64 });
+          continue;
+        }
         const r = z.radius * 18;
         ctx.globalAlpha = Math.min(1, (1 - frac) * 3.5) * 0.9;
         const cTex = getGlowTex('chrono', [[0, 'rgba(94, 242, 255, 0.30)'], [0.75, 'rgba(30, 110, 180, 0.18)'], [1, 'rgba(0,0,0,0)']]);
@@ -2610,12 +2728,26 @@
         const r = z.radius * 18;
         ctx.globalAlpha = Math.sin(Math.min(1, frac) * Math.PI) * 0.78;
         ctx.strokeStyle = '#ffe066'; ctx.lineWidth = 2.8;
-        ctx.setLineDash([10, 6]);
         ctx.beginPath(); ctx.arc(0, 0, r, now * 0.0035, now * 0.0035 + Math.PI * 2); ctx.stroke();
-        ctx.setLineDash([]);
-        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.6;
+                ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.6;
         ctx.beginPath(); ctx.arc(0, 0, r * 0.42, -now * 0.004, -now * 0.004 + Math.PI * 1.5); ctx.stroke();
       } else if (z.kind === 'supernova_core') {
+        if (getSkillVfx('supernova')) {
+          ctx.restore();
+          let sf;
+          let sSz;
+          if (!z.burstDone) {
+            const ck = Math.min(1, z.t / Math.max(0.01, z.burstAt));
+            sf = Math.min(2, Math.floor(ck * 3));
+            sSz = 220 + ck * 80;
+          } else {
+            const bk = Math.min(1, (z.t - z.burstAt) / Math.max(0.1, z.dur - z.burstAt));
+            sf = 3 + Math.min(5, Math.floor(bk * 6));
+            sSz = 360 + bk * 110;
+          }
+          drawVfxFrame(ctx, 'supernova', sf, p.wx, sy - 16, sSz, { anchorY: 0.5 });
+          continue;
+        }
         const r = z.radius * 18;
         if (!z.burstDone) {
           const k = z.t / z.burstAt;
@@ -2759,7 +2891,14 @@
         const isMega = pr.kind === 'gale_mega';
         const v1 = gridToWorld(pr.gx + pr.vx * 0.1, pr.gy + pr.vy * 0.1);
         const v1y = getGroundScreenY(pr.gx + pr.vx * 0.1, pr.gy + pr.vy * 0.1, LAND_ELEV, 0) - 16;
-        ctx.rotate(Math.atan2(v1y - sy, v1.wx - p.wx));
+        const sa = Math.atan2(v1y - sy, v1.wx - p.wx);
+        if (getSkillVfx('gale_crescent')) {
+          ctx.restore();
+          const gf = isMega ? (5 + (Math.floor(now * 0.015) % 2)) : (1 + (Math.floor(now * 0.018) % 3));
+          drawVfxFrame(ctx, 'gale_crescent', gf, p.wx, sy, isMega ? 155 : 92, { rot: sa, alpha: Math.min(1, pr.life * 3) });
+          continue;
+        }
+        ctx.rotate(sa);
         if (isMega) ctx.scale(1.85, 1.85);
         ctx.globalAlpha = Math.min(1, pr.life * 3);
         ctx.strokeStyle = isMega ? '#ffe066' : '#2dc4b6'; ctx.lineWidth = 9; ctx.lineCap = 'round';
@@ -2788,6 +2927,12 @@
         ctx.fillStyle = '#ffe066';
         ctx.beginPath(); ctx.arc(0, 0, 5, 0, Math.PI * 2); ctx.fill();
       } else if (pr.kind === 'solar_chakram') {
+        if (getSkillVfx('solar_chakram')) {
+          ctx.restore();
+          const sf = pr.fusedBig ? (4 + (Math.floor(now * 0.018) % 2)) : (1 + (Math.floor(now * 0.020) % 3));
+          drawVfxFrame(ctx, 'solar_chakram', sf, p.wx, sy, pr.fusedBig ? 148 : 88, { rot: pr.rot });
+          continue;
+        }
         if (pr.fusedBig) ctx.scale(1.65, 1.65);
         ctx.rotate(pr.rot);
         ctx.strokeStyle = pr.fusedBig ? '#ff6b2b' : '#ff9f1c'; ctx.lineWidth = 7;
@@ -2889,10 +3034,8 @@
         const k = b.t / b.chargeDur;
         ctx.strokeStyle = b.isOmega ? `rgba(255, 94, 226, ${0.4 + k * 0.6})` : `rgba(56, 248, 255, ${0.35 + k * 0.65})`;
         ctx.lineWidth = (b.isOmega ? 3 : 2) + k * 5;
-        ctx.setLineDash([10, 6]);
         ctx.beginPath(); ctx.moveTo(p1.wx, y1); ctx.lineTo(p2.wx, y2); ctx.stroke();
-        ctx.setLineDash([]);
-      } else {
+              } else {
         const k = (b.t - b.chargeDur) / b.fireDur;
         const alpha = Math.max(0, 1 - k);
         const wMul = b.isOmega ? 1.55 : (b.isQuasar ? 0.65 : (b.isVoid ? 0.85 : 1.0));
@@ -2958,6 +3101,18 @@
       ctx.fillStyle = '#fff5be';
       ctx.beginPath(); ctx.arc(hp.wx - 4, hy - 3, 3.5, 0, Math.PI * 2); ctx.arc(hp.wx + 4, hy - 3, 3.5, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
+    }
+
+    // 9d) Pixel-Art 9-Frame Skill VFX Sprite Sheet Animations (1 fast GPU drawImage per active VFX!)
+    for (let i = 0; i < state.vfxAnims.length; i++) {
+      const va = state.vfxAnims[i];
+      if (va.t < 0 || !isNear(va.gx, va.gy, 44)) continue;
+      const p = gridToWorld(va.gx, va.gy);
+      const sy = getGroundScreenY(va.gx, va.gy, LAND_ELEV, 0) - va.z;
+      const k = Math.max(0, Math.min(0.9999, va.t / Math.max(0.01, va.dur)));
+      const span = Math.max(1, va.endFrame - va.startFrame + 1);
+      const fIdx = va.startFrame + Math.floor(k * span);
+      drawVfxFrame(ctx, va.skillId, fIdx, p.wx, sy, va.size, va);
     }
 
     // 10) Particles (Batched tiny fillRect -> ultra fast 60+ FPS!)

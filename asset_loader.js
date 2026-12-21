@@ -838,6 +838,34 @@
         );
       }
 
+      // 15c) Preload 15 Skill VFX 3x3 Sprite Sheets (assets/vfx/vfx_<skillId>.png?v=22)
+      state.skillVfx = state.skillVfx || {};
+      const SKILL_VFX_IDS = [
+        'gale_crescent', 'volt_chain', 'black_hole', 'phantom_omnislash', 'astral_meteor',
+        'frost_nova', 'magma_fissure', 'solar_chakram', 'verdant_sanctuary', 'cyber_railgun',
+        'sword_rain', 'fire_dragon', 'chrono_dome', 'void_cross', 'supernova'
+      ];
+      for (const sid of SKILL_VFX_IDS) {
+        const vFile = `assets/vfx/vfx_${sid}.png`;
+        tasks.push(
+          loadImage(vFile + '?v=22')
+            .then((img) => {
+              const iw = img.naturalWidth || img.width;
+              const ih = img.naturalHeight || img.height;
+              state.skillVfx[sid] = {
+                img,
+                cols: 3,
+                rows: 3,
+                frames: 9,
+                fw: Math.floor(iw / 3),
+                fh: Math.floor(ih / 3),
+                file: vFile
+              };
+            })
+            .catch(() => {}) // Smooth fallback to procedural VFX if PNG is missing
+        );
+      }
+
       // 16) Preload 10 Unique House Interior Paintings (assets/interiors/house_interior_*.png)
       state.houseInteriors = state.houseInteriors || {};
       if (manifest.house_interiors) {
