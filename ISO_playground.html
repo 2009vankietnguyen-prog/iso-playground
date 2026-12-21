@@ -584,7 +584,7 @@
 <script src="training_dummy.js?v=12"></script>
 <script src="hero_skills_system.js?v=13"></script>
 <script src="title_screen.js"></script>
-<script src="world_hub.js"></script>
+<script src="world_hub.js?v=14"></script>
 <script src="ground_renderer.js?v=3"></script>
 <script src="qa_autotest.js?v=14"></script>
 <script src="skydive_intro.js"></script>
@@ -4023,12 +4023,20 @@
     return { x: cam.x, y: cam.y, zoom: cam.zoom };
   }
 
-  function enterZone(regionKey) {
+  function enterZone(regionKey, opts) {
     if (transitioning) return;
+    const reg = REGIONS[regionKey];
+    if (!reg) return;
+    if (!(opts && opts.force) && window.WORLD_HUB && window.WORLD_HUB.isLockedRegion && window.WORLD_HUB.isLockedRegion(regionKey)) {
+      if (!(opts && opts.lockedFeedbackDone) && window.WORLD_HUB.triggerLockedFeedback) {
+        window.WORLD_HUB.triggerLockedFeedback(regionKey);
+      }
+      showToast(`${reg.name} • COMING SOON`, 'Đảo này đang tạm phong ấn để tập trung hoàn thiện 3 vùng đất chính!');
+      return;
+    }
     transitioning = true;
     tooltipEl.classList.remove('show');
     closeDialogue(); closeInventory();
-    const reg = REGIONS[regionKey];
 
     const islWorld = gridToWorld(reg.ow.cx, reg.ow.cy);
     cam.targetX = islWorld.wx; cam.targetY = islWorld.wy - 20;
@@ -6835,7 +6843,8 @@
     }
     if (!window.WORLD_EXT) return;
     const st = window.WORLD_EXT.loadWorldState();
-    if (st && st.scene === 'ZONE' && st.regionKey && REGIONS[st.regionKey]) {
+    const isSavedLocked = !!(st && st.regionKey && window.WORLD_HUB && window.WORLD_HUB.isLockedRegion && window.WORLD_HUB.isLockedRegion(st.regionKey));
+    if (st && st.scene === 'ZONE' && st.regionKey && REGIONS[st.regionKey] && !isSavedLocked) {
       pendingSavedState = st;
     }
   }
@@ -7089,7 +7098,7 @@
       },
       showToast,
       addItem: (id, qty) => addItemToInventory(id, qty),
-      enterBiome: (rk) => enterZone(rk),
+      enterBiome: (rk) => enterZone(rk, { force: true }),
       enterBossHall: (rk) => {
         if (window.CASTLE_INTERIORS && activeZone) {
           const z = buildZone(rk);

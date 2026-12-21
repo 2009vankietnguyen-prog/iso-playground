@@ -18,6 +18,12 @@
   const LAND_ELEV = 5;
   const ZONE_LAND_APPROX = Math.PI * 214 * 214; // 480x480 continent radius R_CONT=214
 
+  // Locked regions ("Coming Soon...") — remove a key from this Set anytime to unlock it
+  const LOCKED_REGIONS = new Set(['FROST', 'FOUNDRY', 'CYBER']);
+  function isLockedRegion(rk) {
+    return !!(rk && LOCKED_REGIONS.has(rk));
+  }
+
   // Balanced 6-island layout modeled on Emerald Woods (~5.1-5.2 radius)
   const HUB_ISLAND_LAYOUT = {
     CYBER:   { cx: 12, cy: 12, rx: 5.1, ry: 5.0, seed: 11 },
@@ -248,12 +254,14 @@
   const hubSmokes = [];
   let smokeAcc = 0;
 
-  // Per-island smooth hover interpolation (0..1) + ambient particles + explored % cache
+  // Per-island smooth hover interpolation (0..1) + lock rattle + ambient particles + explored % cache
   const hoverAmounts = {};
+  const lockShake = {};
   const islandParticles = {};
   const exploredCache = {};
   let activeHoverKey = null;
   let lastBannerKey = '__INIT__';
+  let lockedPadlockSprite = null;
 
   // Bridge paths + floating magic dust motes
   let bridgeSegments = []; // { x1, y1, x2, y2, rkA, rkB }
@@ -482,6 +490,354 @@
     return props;
   }
 
+
+  function playLockedClank() {
+    try {
+      if (window.GAME_SOUND_ENABLED === false) return;
+      if (window.AUDIO_SFX && window.AUDIO_SFX.state && !window.AUDIO_SFX.state.enabled) return;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!window.__isoSfxCtx) window.__isoSfxCtx = new AC();
+      const ac = window.__isoSfxCtx;
+      if (ac.state === 'suspended') ac.resume();
+      const now = ac.currentTime;
+      const gainVal = (window.AUDIO_SFX && window.AUDIO_SFX.getEffectiveGain)
+        ? Math.min(0.22, window.AUDIO_SFX.getEffectiveGain(0.18))
+        : 0.14;
+      // Short twin metallic lock clank
+      const freqs = [240, 172];
+      freqs.forEach((f, idx) => {
+        const osc = ac.createOscillator();
+        const g = ac.createGain();
+        osc.type = 'triangle';
+        const t0 = now + idx * 0.055;
+        osc.frequency.setValueAtTime(f, t0);
+        osc.frequency.exponentialRampToValueAtTime(f * 0.62, t0 + 0.085);
+        g.gain.setValueAtTime(0.001, t0);
+        g.gain.linearRampToValueAtTime(gainVal, t0 + 0.008);
+        g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.095);
+        osc.connect(g);
+        g.connect(ac.destination);
+        osc.start(t0);
+        osc.stop(t0 + 0.10);
+      });
+    } catch (_) {}
+  }
+
+  function triggerLockedFeedback(rk) {
+    if (!isLockedRegion(rk)) return;
+    lockShake[rk] = 1.0;
+    playLockedClank();
+  }
+
+  /**
+   * Pre-bake a crisp hi-bit iron & brass padlock sprite (24x28) matching the game's Obsidian/Brass UI.
+   */
+  function getLockedPadlockSprite() {
+    if (lockedPadlockSprite) return lockedPadlockSprite;
+    const { c, ctx } = makeOffscreen(24, 28, false);
+    ctx.imageSmoothingEnabled = false;
+
+    // U-shaped forged steel shackle
+    ctx.fillStyle = '#090a10';
+    ctx.fillRect(6, 1, 12, 3);
+    ctx.fillRect(5, 2, 14, 10);
+    ctx.clearRect(9, 5, 6, 7);
+
+    ctx.fillStyle = '#6c7991';
+    ctx.fillRect(7, 2, 10, 2);
+    ctx.fillRect(6, 3, 3, 9);
+    ctx.fillRect(15, 3, 3, 9);
+
+    ctx.fillStyle = '#b9c7e0';
+    ctx.fillRect(7, 2, 6, 1);
+    ctx.fillRect(7, 3, 1, 7);
+
+    // Chamfered iron padlock body (outer dark ink)
+    ctx.fillStyle = '#090a10';
+    ctx.fillRect(3, 10, 18, 16);
+    ctx.fillRect(2, 11, 20, 14);
+
+    // Dark obsidian-iron plate
+    ctx.fillStyle = '#252a38';
+    ctx.fillRect(4, 12, 16, 12);
+    ctx.fillStyle = '#363d52';
+    ctx.fillRect(4, 12, 16, 3);
+    ctx.fillStyle = '#191d28';
+    ctx.fillRect(4, 21, 16, 3);
+
+    // Brass trim border & corner rivets
+    ctx.fillStyle = '#c8964e';
+    ctx.fillRect(4, 11, 16, 1);
+    ctx.fillRect(4, 24, 16, 1);
+    ctx.fillRect(3, 12, 1, 12);
+    ctx.fillRect(20, 12, 1, 12);
+
+    ctx.fillStyle = '#f3ca78';
+    ctx.fillRect(5, 13, 2, 2);
+    ctx.fillRect(17, 13, 2, 2);
+    ctx.fillRect(5, 21, 2, 2);
+    ctx.fillRect(17, 21, 2, 2);
+
+    // Brass keyhole escutcheon + dark keyhole
+    ctx.fillStyle = '#d6a25e';
+    ctx.fillRect(10, 15, 4, 4);
+    ctx.fillRect(11, 19, 2, 3);
+    ctx.fillStyle = '#090a10';
+    ctx.fillRect(11, 16, 2, 2);
+    ctx.fillRect(11, 18, 2, 3);
+
+    lockedPadlockSprite = c;
+    return c;
+  }
+
+  /**
+   * Bake a pixel-perfect dark obsidian silhouette of an entire island (terrain + rock cliff + landmark + props).
+   * Preserves exact alpha contour with ZERO rectangular box; falls back cleanly to source-atop if canvas is tainted.
+   */
+  function bakeLockedIslandSilhouette(terrainCanvas, minX, minY, props) {
+    let sMinX = minX;
+    let sMaxX = minX + terrainCanvas.width;
+    let sMinY = minY;
+    let sMaxY = minY + terrainCanvas.height;
+
+    for (let i = 0; i < props.length; i++) {
+      const p = props[i];
+      const left = Math.floor(p.wx - p.ox);
+      const right = Math.ceil(left + p.sprite.width);
+      const top = Math.floor(p.wy - LAND_ELEV - p.oy);
+      const bot = Math.ceil(top + p.sprite.height);
+      if (left < sMinX) sMinX = left;
+      if (right > sMaxX) sMaxX = right;
+      if (top < sMinY) sMinY = top;
+      if (bot > sMaxY) sMaxY = bot;
+    }
+
+    // 2px padding for clean silhouette rim detection
+    sMinX = Math.floor(sMinX) - 2;
+    sMinY = Math.floor(sMinY) - 2;
+    const sw = Math.max(4, Math.ceil(sMaxX - sMinX) + 2);
+    const sh = Math.max(4, Math.ceil(sMaxY - sMinY) + 2);
+
+    const { c, ctx } = makeOffscreen(sw, sh, false);
+    ctx.imageSmoothingEnabled = false;
+
+    // Draw exact island terrain + sorted props at their true relative offsets
+    ctx.drawImage(terrainCanvas, Math.round(minX - sMinX), Math.round(minY - sMinY));
+    for (let i = 0; i < props.length; i++) {
+      const p = props[i];
+      ctx.drawImage(
+        p.sprite,
+        Math.round(p.wx - p.ox - sMinX),
+        Math.round(p.wy - LAND_ELEV - p.oy - sMinY)
+      );
+    }
+
+    try {
+      const imgData = ctx.getImageData(0, 0, sw, sh);
+      const data = imgData.data;
+      const alphaCopy = new Uint8Array(sw * sh);
+      for (let i = 0, p = 0; p < alphaCopy.length; i += 4, p++) {
+        alphaCopy[p] = data[i + 3];
+      }
+
+      for (let y = 0; y < sh; y++) {
+        const rowOff = y * sw;
+        const vNorm = y / Math.max(1, sh - 1);
+        for (let x = 0; x < sw; x++) {
+          const pIdx = rowOff + x;
+          const a = alphaCopy[pIdx];
+          if (a <= 10) continue;
+
+          const idx = pIdx * 4;
+          const lum = (0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2]) / 255;
+
+          // Detect upper/outer silhouette rim for crisp dark-obsidian readability
+          const upEmpty = (y === 0) || (alphaCopy[pIdx - sw] <= 10);
+          const leftEmpty = (x === 0) || (alphaCopy[pIdx - 1] <= 10);
+          const rightEmpty = (x === sw - 1) || (alphaCopy[pIdx + 1] <= 10);
+          const downEmpty = (y === sh - 1) || (alphaCopy[pIdx + sw] <= 10);
+
+          // Map luminance into sleek dark obsidian-charcoal tones (subtle spire/roof contrast, never flat blob)
+          const tone = Math.pow(lum, 1.15) * (1.0 - vNorm * 0.28);
+          let nr = Math.round(10 + tone * 34);
+          let ng = Math.round(12 + tone * 40);
+          let nb = Math.round(20 + tone * 54);
+
+          if (upEmpty || leftEmpty) {
+            nr = Math.min(255, nr + 28);
+            ng = Math.min(255, ng + 34);
+            nb = Math.min(255, nb + 48);
+          } else if (downEmpty || rightEmpty) {
+            nr = Math.max(6, nr - 6);
+            ng = Math.max(7, ng - 6);
+            nb = Math.max(12, nb - 8);
+          }
+
+          data[idx] = nr;
+          data[idx + 1] = ng;
+          data[idx + 2] = nb;
+        }
+      }
+      ctx.putImageData(imgData, 0, 0);
+    } catch (_) {
+      // Taint-safe fallback (e.g., file:// protocol): exact alpha silhouette via source-atop, ZERO black box
+      ctx.save();
+      ctx.globalCompositeOperation = 'source-atop';
+      const grad = ctx.createLinearGradient(0, 0, 0, sh);
+      grad.addColorStop(0, 'rgba(30, 37, 54, 0.90)');
+      grad.addColorStop(0.55, 'rgba(16, 20, 31, 0.92)');
+      grad.addColorStop(1, 'rgba(9, 11, 18, 0.95)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, sw, sh);
+      ctx.restore();
+    }
+
+    return { canvas: c, minWx: sMinX, minWy: sMinY, w: sw, h: sh };
+  }
+
+  /**
+   * Draw draped pixel-art forged iron chains + central iron/brass padlock + 'COMING SOON...' badge.
+   * Revealed smoothly ONLY when hovering a locked island (moves & lifts in 100% sync with island animation).
+   */
+  function drawLockedHoverOverlay(ctx, rk, ic, totalLift, hAmt, shakeX) {
+    const revealRaw = Math.max(0, Math.min(1, (hAmt - 0.03) / 0.78));
+    if (revealRaw <= 0.01) return;
+
+    // Smooth ease-out-cubic alpha + subtle spring scale pop
+    const alpha = 1 - Math.pow(1 - revealRaw, 3);
+    const c1 = 1.70158;
+    const c3 = c1 + 1;
+    const pop = 1 + c3 * Math.pow(revealRaw - 1, 3) + c1 * Math.pow(revealRaw - 1, 2);
+    const scale = 0.88 + 0.12 * pop;
+
+    const cx = ic.wx + shakeX;
+    const cy = ic.wy - 10 - totalLift;
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.translate(Math.round(cx), Math.round(cy));
+    ctx.scale(scale, scale);
+
+    // Helper: draw forged pixel-art iron chain along quadratic curve
+    const drawChainCurve = (x0, y0, qx, qy, x1, y1, links) => {
+      // Soft dark shadow underneath chain links
+      ctx.strokeStyle = 'rgba(5, 6, 12, 0.55)';
+      ctx.lineWidth = 4.2;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(x0, y0 + 2);
+      ctx.quadraticCurveTo(qx, qy + 2, x1, y1 + 2);
+      ctx.stroke();
+
+      for (let i = 0; i <= links; i++) {
+        const t = i / links;
+        const inv = 1 - t;
+        const px = inv * inv * x0 + 2 * inv * t * qx + t * t * x1;
+        const py = inv * inv * y0 + 2 * inv * t * qy + t * t * y1;
+        const tx = 2 * inv * (qx - x0) + 2 * t * (x1 - qx);
+        const ty = 2 * inv * (qy - y0) + 2 * t * (y1 - qy);
+        const ang = Math.atan2(ty, tx);
+
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(ang);
+        const flat = (i % 2 === 0);
+        const rx = flat ? 4.4 : 3.2;
+        const ry = flat ? 2.4 : 1.7;
+
+        // Outer ink outline
+        ctx.fillStyle = '#090a10';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, rx + 1.1, ry + 1.0, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Forged iron link body
+        ctx.fillStyle = flat ? '#535e78' : '#3a4257';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Hollow inner link hole for flat links
+        if (flat) {
+          ctx.fillStyle = '#11141f';
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 1.9, 0.9, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Crisp steel glint
+        ctx.fillStyle = '#a8b8d6';
+        ctx.fillRect(-2, -ry + 0.3, 3.2, 1);
+        ctx.restore();
+      }
+    };
+
+    // Twin X-draped iron chains sized snugly to island silhouette (no black box!)
+    const spanX = Math.min(72, Math.max(54, Math.round((ic.w || 160) * 0.31)));
+    const topY = -20;
+    const botY = 20;
+    drawChainCurve(-spanX, topY, 0, 4, spanX, botY, 19);
+    drawChainCurve(spanX, topY, 0, 4, -spanX, botY, 19);
+
+    // Central crisp hi-bit iron & brass padlock
+    const padSpr = getLockedPadlockSprite();
+    ctx.imageSmoothingEnabled = false;
+    // Soft ambient halo right behind padlock so it pops crisply off the dark silhouette
+    ctx.fillStyle = 'rgba(214, 162, 94, 0.16)';
+    ctx.beginPath();
+    ctx.ellipse(0, -1, 17, 16, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.drawImage(padSpr, -Math.round(padSpr.width / 2), -Math.round(padSpr.height / 2) - 2);
+
+    // Compact chamfered RPG badge: COMING SOON...
+    const label = 'COMING SOON...';
+    ctx.font = 'bold 8.5px "Segoe UI", Consolas, monospace';
+    const tw = ctx.measureText(label).width;
+    const bw = Math.ceil(tw + 16);
+    const bh = 16;
+    const bx = Math.round(-bw / 2);
+    const by = 14;
+    const ch = 3;
+
+    const traceBadge = (x, y, w, h, cut) => {
+      ctx.beginPath();
+      ctx.moveTo(x + cut, y);
+      ctx.lineTo(x + w - cut, y);
+      ctx.lineTo(x + w, y + cut);
+      ctx.lineTo(x + w, y + h - cut);
+      ctx.lineTo(x + w - cut, y + h);
+      ctx.lineTo(x + cut, y + h);
+      ctx.lineTo(x, y + h - cut);
+      ctx.lineTo(x, y + cut);
+      ctx.closePath();
+    };
+
+    // Ink drop shadow
+    ctx.fillStyle = '#09080f';
+    traceBadge(bx - 1, by - 1, bw + 2, bh + 3, ch);
+    ctx.fill();
+
+    // Obsidian slate panel
+    ctx.fillStyle = '#181523';
+    traceBadge(bx, by, bw, bh, ch);
+    ctx.fill();
+
+    // Warm brass border
+    ctx.strokeStyle = '#d6a25e';
+    ctx.lineWidth = 1.2;
+    traceBadge(bx + 0.5, by + 0.5, bw - 1, bh - 1, ch);
+    ctx.stroke();
+
+    // Crisp gold text
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#ffe39e';
+    ctx.fillText(label, 0, by + bh / 2 + 0.5);
+
+    ctx.restore();
+  }
+
   /**
    * Build delicate floating stone causeways between island pairs (replacing chunky gray tile blocks)
    * and seed drifting magic motes along each bridge span.
@@ -513,21 +869,24 @@
       const x2 = wb.wx - dx * trimB;
       const y2 = wb.wy - dy * trimB - LAND_ELEV + 3;
 
+      const lockedBridge = isLockedRegion(ka) || isLockedRegion(kb);
       const segIdx = bridgeSegments.length;
-      bridgeSegments.push({ x1, y1, x2, y2, rkA: ka, rkB: kb });
+      bridgeSegments.push({ x1, y1, x2, y2, rkA: ka, rkB: kb, locked: lockedBridge });
 
-      // 2-3 subtle magic dust motes drifting along each bridge
-      const moteColA = BIOME_STYLE[ka]?.glow || '#ffe39e';
-      const moteColB = BIOME_STYLE[kb]?.glow || '#8bf4ff';
-      for (let m = 0; m < 3; m++) {
-        bridgeMotes.push({
-          segIdx,
-          t: (m / 3) + Math.random() * 0.22,
-          spd: (0.12 + Math.random() * 0.08) * (m % 2 === 0 ? 1 : -1),
-          size: m === 0 ? 2.5 : 1.8,
-          col: m % 2 === 0 ? moteColA : moteColB,
-          phase: Math.random() * Math.PI * 2
-        });
+      // 2-3 subtle magic dust motes drifting along unlocked bridges only
+      if (!lockedBridge) {
+        const moteColA = BIOME_STYLE[ka]?.glow || '#ffe39e';
+        const moteColB = BIOME_STYLE[kb]?.glow || '#8bf4ff';
+        for (let m = 0; m < 3; m++) {
+          bridgeMotes.push({
+            segIdx,
+            t: (m / 3) + Math.random() * 0.22,
+            spd: (0.12 + Math.random() * 0.08) * (m % 2 === 0 ? 1 : -1),
+            size: m === 0 ? 2.5 : 1.8,
+            col: m % 2 === 0 ? moteColA : moteColB,
+            phase: Math.random() * Math.PI * 2
+          });
+        }
       }
 
       minX = Math.min(minX, x1 - 18, x2 - 18);
@@ -561,14 +920,14 @@
       ctx.lineTo(lx2, ly2 + 7);
       ctx.stroke();
 
-      ctx.strokeStyle = 'rgba(214, 162, 94, 0.34)';
+      ctx.strokeStyle = seg.locked ? 'rgba(95, 108, 134, 0.22)' : 'rgba(214, 162, 94, 0.34)';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.moveTo(lx1, ly1);
       ctx.lineTo(lx2, ly2);
       ctx.stroke();
 
-      // Delicate carved floating flagstones along the span
+      // Delicate carved floating flagstones along the span (dimmed for sealed islands)
       for (let i = 0; i <= steps; i++) {
         const t = i / steps;
         const arch = Math.sin(t * Math.PI) * -3.5; // gentle upward arch
@@ -576,19 +935,27 @@
         const sy = Math.round(ly1 + dy * t + arch);
 
         // Stone underside bevel
-        ctx.fillStyle = '#332d42';
+        ctx.fillStyle = seg.locked ? '#12141e' : '#332d42';
         ctx.beginPath();
         ctx.ellipse(sx, sy + 3, 5.5, 3.2, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        // Warm weathered flagstone top
-        ctx.fillStyle = (i % 2 === 0) ? '#b8ad9c' : '#a49888';
+        // Flagstone top
+        if (seg.locked) {
+          ctx.fillStyle = (i % 2 === 0) ? '#323747' : '#262b38';
+        } else {
+          ctx.fillStyle = (i % 2 === 0) ? '#b8ad9c' : '#a49888';
+        }
         ctx.beginPath();
         ctx.ellipse(sx, sy, 5.4, 2.8, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        // Crisp sunlit brass/ivory highlight speck
-        ctx.fillStyle = (i % 3 === 0) ? '#f0cf85' : '#e0d6c5';
+        // Highlight speck
+        if (seg.locked) {
+          ctx.fillStyle = '#4f5870';
+        } else {
+          ctx.fillStyle = (i % 3 === 0) ? '#f0cf85' : '#e0d6c5';
+        }
         ctx.fillRect(sx - 2, sy - 1, 3, 1);
       }
     }
@@ -717,12 +1084,17 @@
       // Reserve space for expanded RPG nameplate (with subtitle line)
       if (labelY + 22 > gMaxWy) gMaxWy = labelY + 22;
 
+      const lockedSil = isLockedRegion(r.key)
+        ? bakeLockedIslandSilhouette(c, minX, minY, props)
+        : null;
+
       islandCaches[r.key] = {
         canvas: c,
         minWx: minX,
         minWy: minY,
         w: iw,
         h: ih,
+        lockedSil,
         props,
         edgeTiles: tiles.filter(t => t.isEdge),
         cx: r.ow.cx,
@@ -829,11 +1201,14 @@
     curMx += (targetMx - curMx) * pLerp;
     curMy += (targetMy - curMy) * pLerp;
 
-    // Smooth per-island hover lift lerp (6-8px silky elevation)
+    // Smooth per-island hover lift lerp (6-8px silky elevation) + locked click rattle decay
     const hLerp = Math.min(1, step * 10);
     for (const rk of Object.keys(HUB_ISLAND_LAYOUT)) {
       const target = (activeHoverKey === rk) ? 1 : 0;
       hoverAmounts[rk] = (hoverAmounts[rk] || 0) + (target - (hoverAmounts[rk] || 0)) * hLerp;
+      if (lockShake[rk] > 0) {
+        lockShake[rk] = Math.max(0, lockShake[rk] - step * 2.8);
+      }
     }
 
     // Far-horizon clouds (upper sky only)
@@ -898,9 +1273,9 @@
       }
     }
 
-    // Lightweight Foundry chimney smoke puffs
+    // Lightweight Foundry chimney smoke puffs (disabled while Foundry is sealed)
     const foundryCache = islandCaches.FOUNDRY;
-    if (foundryCache) {
+    if (foundryCache && !isLockedRegion('FOUNDRY')) {
       smokeAcc += step;
       if (smokeAcc > 0.42 && hubSmokes.length < 10) {
         smokeAcc = 0;
@@ -1089,16 +1464,17 @@
    * Draw a chamfered Hi-Bit RPG nameplate (#1c1926 fill, #d6a25e brass border)
    * with optional expanded biome tag + explored % on hover.
    */
-  function drawRpgNameplate(ctx, reg, ic, lift, hoverAmt) {
+  function drawRpgNameplate(ctx, reg, ic, lift, hoverAmt, shakeX) {
+    const locked = isLockedRegion(reg.key);
     const style = BIOME_STYLE[reg.key] || BIOME_STYLE.MEADOW;
     const title = reg.name.toUpperCase();
     const expanded = hoverAmt > 0.15;
     const pct = exploredCache[reg.key] || 0;
-    const sub = `${style.shortTag} • ${pct}%`;
+    const sub = locked ? 'COMING SOON...' : `${style.shortTag} • ${pct}%`;
 
     ctx.font = 'bold 8.5px "Segoe UI", Consolas, monospace';
     const titleW = ctx.measureText(title).width;
-    let boxW = Math.ceil(titleW + 22);
+    let boxW = Math.ceil(titleW + 24);
     if (expanded) {
       ctx.font = '700 7px "Segoe UI", Consolas, monospace';
       const subW = ctx.measureText(sub).width;
@@ -1106,7 +1482,7 @@
     }
 
     const boxH = expanded ? 24 : 15;
-    const cx = Math.round(ic.wx);
+    const cx = Math.round(ic.wx + (shakeX || 0));
     const by = Math.round(ic.labelY - lift - (expanded ? 3 : 0));
     const bx = Math.round(cx - boxW / 2);
     const ch = 3; // chamfer cut size
@@ -1124,9 +1500,11 @@
       ctx.closePath();
     };
 
-    // Subtle biome aura behind hovered nameplate
+    // Subtle aura behind hovered nameplate
     if (hoverAmt > 0.05) {
-      ctx.fillStyle = `rgba(${style.glowRgb}, ${(0.22 * hoverAmt).toFixed(2)})`;
+      ctx.fillStyle = locked
+        ? `rgba(214, 162, 94, ${(0.16 * hoverAmt).toFixed(2)})`
+        : `rgba(${style.glowRgb}, ${(0.22 * hoverAmt).toFixed(2)})`;
       traceChamfer(bx - 2, by - 2, boxW + 4, boxH + 4, ch + 1);
       ctx.fill();
     }
@@ -1136,37 +1514,60 @@
     traceChamfer(bx - 1, by - 1, boxW + 2, boxH + 3, ch);
     ctx.fill();
 
-    // Dark RPG slate panel (#1c1926)
-    ctx.fillStyle = hoverAmt > 0.2 ? '#241f31' : '#1c1926';
+    // Dark RPG slate panel
+    if (locked) {
+      ctx.fillStyle = hoverAmt > 0.2 ? '#1e1c29' : '#13131b';
+    } else {
+      ctx.fillStyle = hoverAmt > 0.2 ? '#241f31' : '#1c1926';
+    }
     traceChamfer(bx, by, boxW, boxH, ch);
     ctx.fill();
 
-    // Brass border (#d6a25e, brightening to warm gold on hover)
-    ctx.strokeStyle = hoverAmt > 0.2 ? '#f3ca78' : '#d6a25e';
+    // Border (muted steel -> weathered brass when locked; warm brass -> gold when unlocked)
+    if (locked) {
+      ctx.strokeStyle = hoverAmt > 0.2 ? '#d6a25e' : '#585f75';
+    } else {
+      ctx.strokeStyle = hoverAmt > 0.2 ? '#f3ca78' : '#d6a25e';
+    }
     ctx.lineWidth = hoverAmt > 0.2 ? 1.4 : 1.0;
     traceChamfer(bx + 0.5, by + 0.5, boxW - 1, boxH - 1, ch);
     ctx.stroke();
 
-    // Tiny biome gem indicator on left
+    // Left indicator: tiny pixel padlock for locked islands, biome gem for unlocked islands
     const gemX = bx + 7;
     const gemY = by + 7.5;
-    ctx.fillStyle = style.glow;
-    ctx.fillRect(gemX - 2, gemY - 1, 4, 2);
-    ctx.fillRect(gemX - 1, gemY - 2, 2, 4);
+    if (locked) {
+      const lkCol = hoverAmt > 0.2 ? '#e2b66d' : '#7b849e';
+      ctx.fillStyle = lkCol;
+      ctx.fillRect(gemX - 1.5, gemY - 3, 3, 1);
+      ctx.fillRect(gemX - 2, gemY - 2, 1, 2);
+      ctx.fillRect(gemX + 1, gemY - 2, 1, 2);
+      ctx.fillRect(gemX - 2.5, gemY, 5, 3.5);
+      ctx.fillStyle = '#13131b';
+      ctx.fillRect(gemX - 0.5, gemY + 1, 1, 1.5);
+    } else {
+      ctx.fillStyle = style.glow;
+      ctx.fillRect(gemX - 2, gemY - 1, 4, 2);
+      ctx.fillRect(gemX - 1, gemY - 2, 2, 4);
+    }
 
     // Island Name
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.font = 'bold 8.5px "Segoe UI", Consolas, monospace';
-    ctx.fillStyle = hoverAmt > 0.2 ? '#fff4d4' : '#f3ead8';
-    ctx.fillText(title, cx + 3, by + 7.5);
+    if (locked) {
+      ctx.fillStyle = hoverAmt > 0.2 ? '#ede2cc' : '#969fb5';
+    } else {
+      ctx.fillStyle = hoverAmt > 0.2 ? '#fff4d4' : '#f3ead8';
+    }
+    ctx.fillText(title, cx + 3.5, by + 7.5);
 
-    // Subtitle line (Biome tag + Explored %) smoothly revealed on hover
+    // Subtitle line smoothly revealed on hover
     if (expanded) {
       ctx.save();
       ctx.globalAlpha = Math.min(1, (hoverAmt - 0.15) / 0.6);
       ctx.font = '700 7px "Segoe UI", Consolas, monospace';
-      ctx.fillStyle = style.glow;
+      ctx.fillStyle = locked ? '#e8bc72' : style.glow;
       ctx.fillText(sub, cx, by + 17.5);
       ctx.restore();
     }
@@ -1185,12 +1586,19 @@
 
     if (rk && REGIONS && REGIONS[rk]) {
       const reg = REGIONS[rk];
-      const style = BIOME_STYLE[rk] || BIOME_STYLE.MEADOW;
-      const pct = exploredCache[rk] || 0;
-      bannerEl.classList.add('island-active');
-      bannerEl.style.setProperty('--hub-accent', style.glow);
-      mainEl.innerHTML = `<span class="ow-gem" style="background:${style.glow}"></span><strong>${reg.name}</strong><span class="ow-sep">—</span><span class="ow-desc">${reg.desc}</span><span class="ow-pct">${pct}%</span>`;
-      if (subEl) subEl.textContent = '';
+      if (isLockedRegion(rk)) {
+        bannerEl.classList.add('island-active');
+        bannerEl.style.setProperty('--hub-accent', '#d6a25e');
+        mainEl.innerHTML = `<span class="ow-gem" style="background:#7e879f"></span><strong>${reg.name}</strong><span class="ow-sep">—</span><span class="ow-desc">Vùng đất đang bị phong ấn • Sắp ra mắt trong các bản cập nhật sau</span><span class="ow-pct" style="color:#f3ca78">COMING SOON...</span>`;
+        if (subEl) subEl.textContent = '';
+      } else {
+        const style = BIOME_STYLE[rk] || BIOME_STYLE.MEADOW;
+        const pct = exploredCache[rk] || 0;
+        bannerEl.classList.add('island-active');
+        bannerEl.style.setProperty('--hub-accent', style.glow);
+        mainEl.innerHTML = `<span class="ow-gem" style="background:${style.glow}"></span><strong>${reg.name}</strong><span class="ow-sep">—</span><span class="ow-desc">${reg.desc}</span><span class="ow-pct">${pct}%</span>`;
+        if (subEl) subEl.textContent = '';
+      }
     } else {
       bannerEl.classList.remove('island-active');
       bannerEl.style.removeProperty('--hub-accent');
@@ -1245,69 +1653,91 @@
     for (const rk of islandOrder) {
       const ic = islandCaches[rk];
       if (!ic) continue;
+      const locked = isLockedRegion(rk);
       const style = BIOME_STYLE[rk] || BIOME_STYLE.MEADOW;
       const hAmt = hoverAmounts[rk] || 0;
+      const shakeAmt = lockShake[rk] || 0;
+      const shakeX = shakeAmt > 0 ? Math.sin(now * 0.055) * 3.8 * shakeAmt : 0;
+
+      // Exact same smooth bobbing & hover-lift animation for BOTH unlocked and locked islands!
       const bob = Math.sin(now * style.bobSpeed + style.bobPhase) * 2.5;
       const totalLift = bob + hAmt * 7.5;
-      islandLifts[rk] = { totalLift, hAmt };
+      islandLifts[rk] = { totalLift, hAmt, shakeX };
 
       // Soft translucent floating cloud-shadow beneath island (shifts gently wider as island lifts)
       const shScale = 1 + hAmt * 0.06;
-      ctx.fillStyle = 'rgba(6, 16, 44, 0.24)';
+      ctx.fillStyle = locked ? 'rgba(4, 10, 26, 0.28)' : 'rgba(6, 16, 44, 0.24)';
       ctx.beginPath();
-      ctx.ellipse(ic.wx, ic.footY + 14, ic.shadowRx * shScale, ic.shadowRy * shScale, 0, 0, Math.PI * 2);
+      ctx.ellipse(ic.wx + shakeX * 0.4, ic.footY + 14, ic.shadowRx * shScale, ic.shadowRy * shScale, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = 'rgba(4, 12, 34, 0.20)';
+      ctx.fillStyle = locked ? 'rgba(3, 8, 20, 0.24)' : 'rgba(4, 12, 34, 0.20)';
       ctx.beginPath();
-      ctx.ellipse(ic.wx, ic.footY + 13, ic.shadowRx * 0.72 * shScale, ic.shadowRy * 0.68 * shScale, 0, 0, Math.PI * 2);
+      ctx.ellipse(ic.wx + shakeX * 0.4, ic.footY + 13, ic.shadowRx * 0.72 * shScale, ic.shadowRy * 0.68 * shScale, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Biome-colored soft hover aura behind & around island rim
+      // Soft hover aura behind & around island rim
       if (hAmt > 0.02) {
         const auraR = Math.max(ic.shadowRx, 68) * 1.18;
+        const auraRgb = locked ? '176, 188, 214' : style.glowRgb;
+        const auraPeak = locked ? 0.18 : 0.26;
         const grad = ctx.createRadialGradient(
-          ic.wx, ic.wy - totalLift - 6, auraR * 0.28,
-          ic.wx, ic.wy - totalLift - 6, auraR
+          ic.wx + shakeX, ic.wy - totalLift - 6, auraR * 0.28,
+          ic.wx + shakeX, ic.wy - totalLift - 6, auraR
         );
-        grad.addColorStop(0, `rgba(${style.glowRgb}, ${(0.26 * hAmt).toFixed(3)})`);
-        grad.addColorStop(0.65, `rgba(${style.glowRgb}, ${(0.12 * hAmt).toFixed(3)})`);
-        grad.addColorStop(1, `rgba(${style.glowRgb}, 0)`);
+        grad.addColorStop(0, `rgba(${auraRgb}, ${(auraPeak * hAmt).toFixed(3)})`);
+        grad.addColorStop(0.65, `rgba(${auraRgb}, ${(auraPeak * 0.45 * hAmt).toFixed(3)})`);
+        grad.addColorStop(1, `rgba(${auraRgb}, 0)`);
         ctx.fillStyle = grad;
         ctx.beginPath();
-        ctx.ellipse(ic.wx, ic.wy - totalLift - 4, auraR, auraR * 0.64, 0, 0, Math.PI * 2);
+        ctx.ellipse(ic.wx + shakeX, ic.wy - totalLift - 4, auraR, auraR * 0.64, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        // Crisp biome rim highlight along cliff edge
-        ctx.fillStyle = `rgba(${style.glowRgb}, ${(0.68 * hAmt).toFixed(2)})`;
+        // Crisp rim highlight along cliff edge
+        ctx.fillStyle = locked
+          ? `rgba(214, 162, 94, ${(0.45 * hAmt).toFixed(2)})`
+          : `rgba(${style.glowRgb}, ${(0.68 * hAmt).toFixed(2)})`;
         for (let i = 0; i < ic.edgeTiles.length; i++) {
           const et = ic.edgeTiles[i];
-          ctx.fillRect(Math.round(et.wx - 14), Math.round(et.wy + 11 - totalLift), 28, 2);
+          ctx.fillRect(Math.round(et.wx - 14 + shakeX), Math.round(et.wy + 11 - totalLift), 28, 2);
         }
       }
 
-      // Island terrain + thick floating rock skirt (1 fast cached blit!)
-      ctx.drawImage(ic.canvas, Math.round(ic.minWx), Math.round(ic.minWy - totalLift));
-
-      // Subtle Foundry lava glow accents on ground
-      if (rk === 'FOUNDRY') {
-        ctx.fillStyle = `rgba(255, 118, 32, ${lavaPulse.toFixed(2)})`;
-        ctx.fillRect(Math.round(ic.wx - 34), Math.round(ic.wy + 8 - totalLift), 10, 3);
-        ctx.fillRect(Math.round(ic.wx + 24), Math.round(ic.wy + 14 - totalLift), 9, 3);
-        ctx.fillRect(Math.round(ic.wx + 12), Math.round(ic.wy - 10 - totalLift), 8, 2);
-      }
-
-      // Pre-scaled, pre-sorted props + Landmark (1:1 crisp pixel blits!)
-      for (let i = 0; i < ic.props.length; i++) {
-        const p = ic.props[i];
+      if (locked && ic.lockedSil) {
+        // Exact pixel-art silhouette of the island + landmark + props (ZERO black rectangle!)
         ctx.drawImage(
-          p.sprite,
-          Math.round(p.wx - p.ox),
-          Math.round(p.wy - LAND_ELEV - totalLift - p.oy)
+          ic.lockedSil.canvas,
+          Math.round(ic.lockedSil.minWx + shakeX),
+          Math.round(ic.lockedSil.minWy - totalLift)
         );
-      }
+        // Chains + Padlock + 'COMING SOON...' smoothly appear ONLY when hovering
+        if (hAmt > 0.03) {
+          drawLockedHoverOverlay(ctx, rk, ic, totalLift, hAmt, shakeX);
+        }
+      } else {
+        // Island terrain + thick floating rock skirt (1 fast cached blit!)
+        ctx.drawImage(ic.canvas, Math.round(ic.minWx), Math.round(ic.minWy - totalLift));
 
-      // Ultra-lightweight biome ambient particles hovering above this island
-      drawIslandAmbientParticles(ctx, rk, ic, totalLift, now);
+        // Subtle Foundry lava glow accents on ground
+        if (rk === 'FOUNDRY') {
+          ctx.fillStyle = `rgba(255, 118, 32, ${lavaPulse.toFixed(2)})`;
+          ctx.fillRect(Math.round(ic.wx - 34), Math.round(ic.wy + 8 - totalLift), 10, 3);
+          ctx.fillRect(Math.round(ic.wx + 24), Math.round(ic.wy + 14 - totalLift), 9, 3);
+          ctx.fillRect(Math.round(ic.wx + 12), Math.round(ic.wy - 10 - totalLift), 8, 2);
+        }
+
+        // Pre-scaled, pre-sorted props + Landmark (1:1 crisp pixel blits!)
+        for (let i = 0; i < ic.props.length; i++) {
+          const p = ic.props[i];
+          ctx.drawImage(
+            p.sprite,
+            Math.round(p.wx - p.ox),
+            Math.round(p.wy - LAND_ELEV - totalLift - p.oy)
+          );
+        }
+
+        // Ultra-lightweight biome ambient particles hovering above this island
+        drawIslandAmbientParticles(ctx, rk, ic, totalLift, now);
+      }
     }
 
     // Subtle Foundry chimney smoke puffs
@@ -1328,12 +1758,12 @@
         }
         const ic = islandCaches[r.key];
         const lf = islandLifts[r.key];
-        if (ic && lf) drawRpgNameplate(ctx, r, ic, lf.totalLift, lf.hAmt);
+        if (ic && lf) drawRpgNameplate(ctx, r, ic, lf.totalLift, lf.hAmt, lf.shakeX);
       }
       if (hoveredReg) {
         const ic = islandCaches[hoveredReg.key];
         const lf = islandLifts[hoveredReg.key];
-        if (ic && lf) drawRpgNameplate(ctx, hoveredReg, ic, lf.totalLift, lf.hAmt);
+        if (ic && lf) drawRpgNameplate(ctx, hoveredReg, ic, lf.totalLift, lf.hAmt, lf.shakeX);
       }
     }
 
@@ -1367,7 +1797,9 @@
     const rk = detectIsland(wx, wy);
     activeHoverKey = rk;
     const { canvas, tooltipEl, REGIONS } = opts || {};
-    if (canvas) canvas.style.cursor = rk ? 'pointer' : 'default';
+    if (canvas) {
+      canvas.style.cursor = !rk ? 'default' : (isLockedRegion(rk) ? 'not-allowed' : 'pointer');
+    }
     // Keep floating mouse tooltip hidden — RPG Nameplate + dynamic bottom pill display full info cleanly
     if (tooltipEl) tooltipEl.classList.remove('show');
     updateBottomBanner(rk, REGIONS);
@@ -1376,7 +1808,15 @@
 
   function handleClick(wx, wy, onSelectRegion) {
     const rk = detectIsland(wx, wy);
-    if (rk && typeof onSelectRegion === 'function') {
+    if (!rk) return null;
+    if (isLockedRegion(rk)) {
+      triggerLockedFeedback(rk);
+      if (typeof onSelectRegion === 'function') {
+        onSelectRegion(rk, { lockedFeedbackDone: true });
+      }
+      return rk;
+    }
+    if (typeof onSelectRegion === 'function') {
       onSelectRegion(rk);
     }
     return rk;
@@ -1397,6 +1837,9 @@
   window.WORLD_HUB = {
     OW_GRID,
     HUB_ISLAND_LAYOUT,
+    LOCKED_REGIONS,
+    isLockedRegion,
+    triggerLockedFeedback,
     init,
     onAssetsReady,
     refreshExploredCache,
