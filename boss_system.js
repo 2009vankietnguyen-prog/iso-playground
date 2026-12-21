@@ -99,6 +99,131 @@
     }
   };
 
+
+  // Dedicated Floor 2 (Grand) & Floor 3 (COLOSSAL APEX) Bosses per Biome (each with 2 Forms!)
+  const FLOOR_BOSS_DEFS = {
+    MEADOW_F2: {
+      lv: 22, floor: 2,
+      assetKey: 'boss_meadow_f2', assetKeyP2: 'boss_meadow_f2_p2', fallbackKey: 'boss_meadow',
+      maxHp: 32000, p2MaxHp: 64000, p2DR: 0.22,
+      color: '#5ef2ff', color2: '#ffe066',
+      p2Color: '#00f5d4', p2Color2: '#ffd166',
+      scaleMult: 1.08, p2ScaleMult: 1.20,
+      hover: false, p2Hover: true,
+      gold: 2200, bossExp: 6800, dmgScale: 1.45, lootId: 'boss_crown', lootQty: 1, bonusLootId: 'upgrade_stone', bonusLootQty: 2,
+      vi: 'Bão Cự Thần Zephyros',         titleVi: 'Tầng 2 • Phong Thần Đại Điện (32K HP)',
+      en: 'Gale Archon Zephyros',         titleEn: 'Floor 2 • Sky-Wind Archon (32K HP)',
+      p2Vi: 'Cuồng Phong Thần Vương',     p2TitleVi: '⚡ Tầng 2 Thức Tỉnh • Dạng 2 (64K HP)',
+      p2En: 'Tempest Sovereign Zephyros', p2TitleEn: '⚡ Floor 2 Awakened • Form 2 (64K HP)'
+    },
+    MEADOW_F3: {
+      lv: 40, floor: 3,
+      assetKey: 'boss_meadow_f3', assetKeyP2: 'boss_meadow_f3_p2', fallbackKey: 'boss_meadow',
+      maxHp: 140000, p2MaxHp: 280000, p2DR: 0.28,
+      color: '#ffe066', color2: '#5ef2ff',
+      p2Color: '#ffffff', p2Color2: '#00f5d4',
+      scaleMult: 1.12, p2ScaleMult: 1.24,
+      hover: true, p2Hover: true,
+      gold: 6500, bossExp: 22000, dmgScale: 2.1, lootId: 'boss_crown', lootQty: 2, bonusLootId: 'upgrade_stone', bonusLootQty: 4,
+      vi: 'Thiên Đế Cuồng Phong Aetherion',   titleVi: '👑 Tầng 3 • Đỉnh Thiên Bão Tố (140K HP)',
+      en: 'Sky-Emperor Colossus Aetherion',   titleEn: '👑 Floor 3 • Celestial Tempest God (140K HP)',
+      p2Vi: 'Vĩnh Hằng Thiên Đế Aetherion',   p2TitleVi: '⚡ Tầng 3 TỐI THƯỢNG • Dạng 2 (280K HP)',
+      p2En: 'Eternal Sky-Emperor Aetherion',  p2TitleEn: '⚡ Floor 3 APEX AWAKENED • Form 2 (280K HP)'
+    },
+    WOODS_F2: {
+      lv: 48, floor: 2,
+      assetKey: 'boss_woods_f2', assetKeyP2: 'boss_woods_f2_p2', fallbackKey: 'boss_woods',
+      maxHp: 6500000, p2MaxHp: 13000000, p2DR: 0.24,
+      color: '#4ef59b', color2: '#c77dff',
+      p2Color: '#39ff14', p2Color2: '#ff4fd8',
+      scaleMult: 1.10, p2ScaleMult: 1.22,
+      hover: false, p2Hover: false,
+      gold: 6500, bossExp: 36000, dmgScale: 2.15, lootId: 'ancient_leaf', lootQty: 5, bonusLootId: 'upgrade_stone', bonusLootQty: 3,
+      vi: 'Cổ Thụ Huyết Ma Sylvakor',     titleVi: 'Tầng 2 • Chúa Tể Tâm Mộc (6.5M HP)',
+      en: 'Bramblefang Sovereign Sylvakor', titleEn: 'Floor 2 • Heartwood Overlord (6.5M HP)',
+      p2Vi: 'Huyết Thụ Ma Vương Sylvakor', p2TitleVi: '☠ Tầng 2 Thức Tỉnh • Dạng 2 (13M HP)',
+      p2En: 'Bloodroot Warlord Sylvakor',  p2TitleEn: '☠ Floor 2 Awakened • Form 2 (13M HP)'
+    },
+    WOODS_F3: {
+      lv: 70, floor: 3,
+      assetKey: 'boss_woods_f3', assetKeyP2: 'boss_woods_f3_p2', fallbackKey: 'boss_woods',
+      maxHp: 28000000, p2MaxHp: 56000000, p2DR: 0.30,
+      color: '#52ff9a', color2: '#ffe066',
+      p2Color: '#39ff14', p2Color2: '#c77dff',
+      scaleMult: 1.14, p2ScaleMult: 1.26,
+      hover: false, p2Hover: true,
+      gold: 18000, bossExp: 110000, dmgScale: 2.95, lootId: 'ancient_leaf', lootQty: 10, bonusLootId: 'upgrade_stone', bonusLootQty: 5,
+      vi: 'Thần Rừng Nguyên Thủy Yggdrathor', titleVi: '👑 Tầng 3 • Vương Đình Nguyên Sơ (28M HP)',
+      en: 'Primeval Behemoth Yggdrathor',     titleEn: '👑 Floor 3 • World-Tree Elder God (28M HP)',
+      p2Vi: 'Vạn Cổ Thần Thụ Yggdrathor',     p2TitleVi: '🌌 Tầng 3 TỐI THƯỢNG • Dạng 2 (56M HP)',
+      p2En: 'Eternal World-God Yggdrathor',   p2TitleEn: '🌌 Floor 3 APEX AWAKENED • Form 2 (56M HP)'
+    },
+    PYRAMID_F2: {
+      lv: 78, floor: 2,
+      assetKey: 'boss_desert_f2', assetKeyP2: 'boss_desert_f2_p2', fallbackKey: 'boss_desert',
+      maxHp: 1600000000, p2MaxHp: 3200000000, p2DR: 0.26,
+      color: '#ffd166', color2: '#38f8ff',
+      p2Color: '#ff9e00', p2Color2: '#5ef2ff',
+      scaleMult: 1.10, p2ScaleMult: 1.22,
+      hover: false, p2Hover: true,
+      gold: 18000, bossExp: 150000, dmgScale: 3.1, lootId: 'ancient_relic', lootQty: 5, bonusLootId: 'upgrade_stone', bonusLootQty: 4,
+      vi: 'Chiến Thần Anubis Khafre',     titleVi: 'Tầng 2 • Điện Vàng Nhật Quang (1.6B HP)',
+      en: 'Anubis Warlord Khafre',        titleEn: 'Floor 2 • Obsidian Jackal Lord (1.6B HP)',
+      p2Vi: 'Hắc Thần Minh Giới Khafre',  p2TitleVi: '☀ Tầng 2 Thức Tỉnh • Dạng 2 (3.2B HP)',
+      p2En: 'Underworld Avatar Khafre',   p2TitleEn: '☀ Floor 2 Awakened • Form 2 (3.2B HP)'
+    },
+    PYRAMID_F3: {
+      lv: 105, floor: 3,
+      assetKey: 'boss_desert_f3', assetKeyP2: 'boss_desert_f3_p2', fallbackKey: 'boss_desert',
+      maxHp: 7500000000, p2MaxHp: 15000000000, p2DR: 0.32,
+      color: '#ff9e00', color2: '#ffe680',
+      p2Color: '#ff3d00', p2Color2: '#fff3b0',
+      scaleMult: 1.15, p2ScaleMult: 1.26,
+      hover: true, p2Hover: true,
+      gold: 48000, bossExp: 420000, dmgScale: 4.1, lootId: 'boss_crown', lootQty: 3, bonusLootId: 'upgrade_stone', bonusLootQty: 6,
+      vi: 'Thái Dương Thần Đế Ra-Amon',   titleVi: '👑 Tầng 3 • Thánh Đỉnh Nhật Thực (7.5B HP)',
+      en: 'Eclipse Sun-God Ra-Amon',      titleEn: '👑 Floor 3 • Solar Eclipse Titan (7.5B HP)',
+      p2Vi: 'Nhật Thực Chí Tôn Ra-Amon',  p2TitleVi: '🔥 Tầng 3 TỐI THƯỢNG • Dạng 2 (15B HP)',
+      p2En: 'Supreme Eclipse Ra-Amon',    p2TitleEn: '🔥 Floor 3 APEX AWAKENED • Form 2 (15B HP)'
+    }
+  };
+
+  function defeatKey(rk, floor = 1) {
+    const f = Math.max(1, Math.min(3, Math.floor(Number(floor) || 1)));
+    return f <= 1 ? rk : `${rk}_F${f}`;
+  }
+
+  function isFloorDefeated(rk, floor = 1) {
+    return !!state.defeated[defeatKey(rk, floor)];
+  }
+
+  function getBossDef(rk, floor = 1) {
+    const f = Math.max(1, Math.min(3, Math.floor(Number(floor) || 1)));
+    if (f >= 2) {
+      const custom = FLOOR_BOSS_DEFS[`${rk}_F${f}`];
+      if (custom) return custom;
+      const base = BOSS_DEFS[rk] || BOSS_DEFS.MEADOW;
+      const hpMul = f === 3 ? 16 : 4;
+      return {
+        ...base,
+        floor: f,
+        lv: (base.lv || 20) + (f === 3 ? 35 : 15),
+        assetKey: `${base.assetKey}_f${f}`,
+        assetKeyP2: `${base.assetKey}_f${f}_p2`,
+        fallbackKey: base.assetKey,
+        maxHp: Math.round(base.maxHp * hpMul),
+        p2MaxHp: Math.round(base.p2MaxHp * hpMul),
+        p2DR: Math.min(0.35, (base.p2DR || 0.2) + (f === 3 ? 0.08 : 0.04)),
+        gold: Math.round(base.gold * (f === 3 ? 5 : 2.5)),
+        bossExp: Math.round((base.bossExp || 2000) * (f === 3 ? 6 : 2.8)),
+        dmgScale: (base.dmgScale || 1) * (f === 3 ? 1.8 : 1.35),
+        vi: `${base.vi} [Tầng ${f}]`,
+        en: `${base.en} [Floor ${f}]`
+      };
+    }
+    return { ...(BOSS_DEFS[rk] || BOSS_DEFS.MEADOW), floor: 1 };
+  }
+
   function formatCompact(n) {
     const v = Math.max(0, Math.round(n));
     if (v >= 1e18) return (v / 1e18).toFixed(2).replace(/\.00$/, '') + 'Qi';
@@ -217,29 +342,31 @@
     refreshHud();
   }
 
-  function respawnBoss(zone, hero, rkOverride) {
+  function respawnBoss(zone, hero, rkOverride, floorOverride) {
     if (!zone || !hero) return null;
     const rk = rkOverride || zone.regionKey || zone.key || 'MEADOW';
-    state.defeated[rk] = false;
+    const floor = floorOverride || (zone && zone.castleFloor) || 1;
+    state.defeated[defeatKey(rk, floor)] = false;
     save();
     let gx, gy;
     if (zone.isCastleInterior && zone.bossArena) {
       gx = zone.bossArena.gx;
-      gy = zone.bossArena.gy - 3;
+      gy = zone.bossArena.gy - (floor === 3 ? 6 : 3);
     } else {
       const N = zone.size || 640;
       gx = Math.max(22, Math.min(N - 22, Math.round(hero.gx)));
       gy = Math.max(22, Math.min(N - 22, Math.round(hero.gy - 6)));
     }
-    return spawnBoss(rk, gx, gy);
+    return spawnBoss(rk, gx, gy, floor);
   }
 
-  function spawnBoss(rk, gx, gy) {
-    const def = BOSS_DEFS[rk] || BOSS_DEFS.MEADOW;
+  function spawnBoss(rk, gx, gy, floorNum = 1) {
+    const floor = Math.max(1, Math.min(3, Math.floor(Number(floorNum) || 1)));
+    const def = getBossDef(rk, floor);
     state.telegraphs.length = 0;
     state.projectiles.length = 0;
     state.active = {
-      rk, def,
+      rk, floor, def,
       gx, gy,
       homeGx: gx, homeGy: gy,
       hp: def.maxHp, maxHp: def.maxHp,
@@ -383,7 +510,8 @@
     if (window.AudioSFX) window.AudioSFX.play('chop');
     if (window.SURVIVAL_REBUILD) window.SURVIVAL_REBUILD.consumeChopCost();
 
-    const castleReachBonus = (zone && zone.isCastleInterior) ? 1.6 : 0;
+    const fReach = (zone && zone.castleFloor === 3) ? 4.4 : ((zone && zone.castleFloor === 2) ? 2.6 : 1.6);
+    const castleReachBonus = (zone && zone.isCastleInterior) ? fReach : 0;
     const reach = (isSpin ? 8.2 : 7.0) + castleReachBonus + (wp && wp.reach ? wp.reach : 0);
     let anyHit = false;
     const b = state.active;
@@ -437,8 +565,9 @@
   function damageBossAt(zone, gx, gy, radius, dmg, crit) {
     const b = state.active;
     if (!b) return false;
+    const bPad = (b.floor === 3) ? 4.8 : (b.floor === 2 ? 3.2 : 2.0);
     if (b.transformT > 0) {
-      if (Math.hypot(b.gx - gx, b.gy - gy) <= (radius + 2.0)) {
+      if (Math.hypot(b.gx - gx, b.gy - gy) <= (radius + bPad)) {
         if (Math.random() < 0.35) {
           state.dmgTexts.push({
             gx: b.gx + (Math.random() - 0.5) * 1.4,
@@ -454,7 +583,7 @@
       return false;
     }
     if (b.hp <= 0) return false;
-    if (Math.hypot(b.gx - gx, b.gy - gy) <= (radius + 2.0)) {
+    if (Math.hypot(b.gx - gx, b.gy - gy) <= (radius + bPad)) {
       damageBoss(dmg, crit, zone);
       return true;
     }
@@ -514,8 +643,10 @@
 
   function onBossDefeated(b) {
     const rk = b.rk;
-    const firstTime = !state.defeated[rk];
-    state.defeated[rk] = true;
+    const fl = b.floor || 1;
+    const dKey = defeatKey(rk, fl);
+    const firstTime = !state.defeated[dKey];
+    state.defeated[dKey] = true;
     save();
 
     if (window.COMBAT_VFX && window.COMBAT_VFX.onKill) {
@@ -543,11 +674,12 @@
     if (state.hooks.showToast) {
       const nm = lang() === 'en' ? b.def.p2En : b.def.p2Vi;
       const expStr = formatCompact(expAward);
+      const nextHint = fl < 3
+        ? (lang() === 'en' ? ` • Floor ${fl + 1} Stairway UNLOCKED!` : ` • Đã MỞ CỔNG LÊN TẦNG ${fl + 1}!`)
+        : (lang() === 'en' ? ' • APEX CLEARED & World Portal UNLOCKED!' : ' • CHINH PHỤC ĐỈNH THÁP & Mở Cổng Thế Giới!');
       state.hooks.showToast(
         lang() === 'en' ? `🏆 SLAIN ${nm}!` : `🏆 HẠ GỤC ${nm}!`,
-        lang() === 'en'
-          ? `Conquered both forms! +${b.def.gold}G + ${expStr} EXP + Legendary Loot!`
-          : `Chinh phục cả 2 Dạng Boss! +${b.def.gold}G + ${expStr} EXP + Chiến lợi phẩm huyền thoại!`
+        `+${b.def.gold}G + ${expStr} EXP${nextHint}`
       );
     }
     clearFight();
@@ -728,11 +860,12 @@
     }
 
     const rk = zone.regionKey || zone.key;
-    if (!state.active && zone.isCastleInterior && zone.bossArena && !state.defeated[rk]) {
-      const arR = zone.bossArena.radius || 13;
+    const fl = zone.castleFloor || 1;
+    if (!state.active && zone.isCastleInterior && zone.bossArena && !isFloorDefeated(rk, fl)) {
+      const arR = zone.bossArena.radius || 26;
       const gateGy = zone.bossArena.gateGy || 42;
       if (hero.gy <= gateGy - 4 && Math.hypot(hero.gx - zone.bossArena.gx, hero.gy - zone.bossArena.gy) <= arR - 1) {
-        spawnBoss(rk, zone.bossArena.gx, zone.bossArena.gy - 3);
+        spawnBoss(rk, zone.bossArena.gx, zone.bossArena.gy - (fl === 3 ? 6 : 3), fl);
       }
     }
 
@@ -749,7 +882,7 @@
     const b = state.active;
     if (!b) return;
     const maxLeash = (zone.bossArena && zone.bossArena.radius) ? Math.max(38, zone.bossArena.radius + 18) : 38;
-    if (b.rk !== rk || Math.hypot(hero.gx - b.homeGx, hero.gy - b.homeGy) > maxLeash) {
+    if (b.rk !== rk || (zone.castleFloor && b.floor !== zone.castleFloor) || Math.hypot(hero.gx - b.homeGx, hero.gy - b.homeGy) > maxLeash) {
       clearFight();
       return;
     }
@@ -847,9 +980,10 @@
       return performAttack(zone, hero, hero.facingAngle);
     }
     const rk = zone.regionKey || zone.key;
-    const arR = (zone.bossArena && zone.bossArena.radius) ? zone.bossArena.radius : 10;
+    const fl = zone.castleFloor || 1;
+    const arR = (zone.bossArena && zone.bossArena.radius) ? zone.bossArena.radius : 26;
     if (zone.isCastleInterior && zone.bossArena && Math.hypot(hero.gx - zone.bossArena.gx, hero.gy - zone.bossArena.gy) <= arR) {
-      spawnBoss(rk, zone.bossArena.gx, zone.bossArena.gy - 3);
+      spawnBoss(rk, zone.bossArena.gx, zone.bossArena.gy - (fl === 3 ? 6 : 3), fl);
       return true;
     }
     return false;
@@ -909,7 +1043,8 @@
       }
 
       const scaleMult = showP2Visual ? (b.def.p2ScaleMult || 1.22) : (b.def.scaleMult || 1.05);
-      const baseH = (inGrandCastle ? 222 : 200) * scaleMult;
+      const floorBaseH = b.floor === 3 ? 465 : (b.floor === 2 ? 318 : (inGrandCastle ? 222 : 200));
+      const baseH = floorBaseH * scaleMult;
       const ringRx = Math.round(baseH * 0.40);
       const ringRy = Math.round(ringRx * 0.46);
       const pCol1 = b.enraged ? '#ff1e56' : (showP2Visual ? (b.def.p2Color || '#ff6b35') : (b.def.color || '#38f8ff'));
@@ -968,8 +1103,8 @@
 
       // C) Select Form 1 or Form 2 sprite (fallback to Form 1 with golden/fiery filter if _p2.png missing)
       const bossesMap = window.GAME_ASSETS && window.GAME_ASSETS.bosses;
-      const p1Asset = bossesMap && bossesMap[b.def.assetKey];
-      const p2Asset = bossesMap && bossesMap[b.def.assetKeyP2];
+      const p1Asset = bossesMap && (bossesMap[b.def.assetKey] || (b.def.fallbackKey && bossesMap[b.def.fallbackKey]));
+      const p2Asset = bossesMap && (bossesMap[b.def.assetKeyP2] || p1Asset);
       const useP2Img = showP2Visual && p2Asset && p2Asset.img;
       const asset = useP2Img ? p2Asset : p1Asset;
 
@@ -1104,6 +1239,10 @@
 
   window.BOSS_SYSTEM = {
     BOSS_DEFS,
+    FLOOR_BOSS_DEFS,
+    defeatKey,
+    isFloorDefeated,
+    getBossDef,
     state,
     load,
     save,

@@ -554,14 +554,14 @@
   </div>
 </div>
 
-<script src="asset_loader.js?v=13"></script>
+<script src="asset_loader.js?v=18"></script>
 <script src="world_elevation_caves.js?v=13"></script>
 <script src="world_rings_gen.js?v=13"></script>
 <script src="meadow_town_layout.js?v=13"></script>
 <script src="biome_layouts.js?v=11"></script>
 <script src="world_borders.js?v=16"></script>
 <script src="biome_mechanics.js?v=3"></script>
-<script src="rpg_systems.js?v=13"></script>
+<script src="rpg_systems.js?v=18"></script>
 <script src="audio_sfx.js?v=6"></script>
 <script src="bgm_engine.js?v=11"></script>
 <script src="save_manager.js?v=11"></script>
@@ -569,7 +569,7 @@
 <script src="dialogue_system.js?v=11"></script>
 <script src="level_system.js?v=16"></script>
 <script src="survival_rebuild.js?v=16"></script>
-<script src="boss_system.js?v=16"></script>
+<script src="boss_system.js?v=18"></script>
 <script src="world_life.js?v=5"></script>
 <script src="adventure_world.js?v=16"></script>
 <script src="quest_system.js?v=2"></script>
@@ -580,7 +580,7 @@
 <script src="tree_guard.js?v=16"></script>
 <script src="minimap_radar.js?v=4"></script>
 <script src="fullmap_system.js?v=6"></script>
-<script src="dev_tools.js?v=16"></script>
+<script src="dev_tools.js?v=18"></script>
 <script src="training_dummy.js?v=12"></script>
 <script src="hero_skills_system.js?v=17"></script>
 <script src="title_screen.js"></script>
@@ -596,7 +596,7 @@
 <script src="ui_settings.js?v=11"></script>
 <script src="house_interiors_data.js?v=3"></script>
 <script src="interiors.js?v=13"></script>
-<script src="castle_interiors.js?v=3"></script>
+<script src="castle_interiors.js?v=18"></script>
 <script src="crafting.js?v=16"></script>
 <script src="held_item_action.js?v=16"></script>
 <script src="compass_nav.js?v=10"></script>
@@ -4090,32 +4090,40 @@
   let nearbyDoors = [];
   let debugCollision = location.search.includes('f3=1');
 
-  function enterBuilding(entMeta) {
+  function enterBuilding(entMeta, castleFloor = 1) {
     if (!entMeta || transitioning || !activeZone) return;
     if (entMeta.poiType === 'cave') { enterCave(entMeta); return; }
     // NEVER kick Boss Fortress doors back to World Hub! Only explicit Zone 3 portal opens World Hub.
     if (entMeta.poiType === 'portal' && activeZone.isCastleInterior) { returnToOverworld(); return; }
     if (entMeta.poiType === 'portal') return;
 
+    const floor = Math.max(1, Math.min(3, Math.floor(Number(castleFloor || entMeta.castleFloor) || 1)));
+    const isCastle = entMeta.poiType === 'landmark' && window.CASTLE_INTERIORS && window.CASTLE_INTERIORS.buildCastleInterior;
+    const cacheKey = isCastle ? `${entMeta.id}_f${floor}` : entMeta.id;
+    const surfZone = activeZone.isCave ? activeZone.surfaceZone : activeZone;
+    const rk = (surfZone && (surfZone.regionKey || surfZone.key)) || entMeta.regionKey || 'MEADOW';
+    const floorTitle = isCastle && window.CASTLE_INTERIORS.getFloorTitle ? window.CASTLE_INTERIORS.getFloorTitle(rk, floor) : entMeta.name;
+
     transitioning = true;
     if (window.AudioSFX) window.AudioSFX.play('door');
+    if (window.BOSS_SYSTEM && window.BOSS_SYSTEM.clearFight) window.BOSS_SYSTEM.clearFight();
     closeDialogue(); closeInventory();
-    trTitle.textContent = entMeta.name.toUpperCase();
-    trSub.textContent = `ĐANG VÀO ${entMeta.name.toUpperCase()}...`;
+    trTitle.textContent = (isCastle ? floorTitle : entMeta.name).toUpperCase();
+    trSub.textContent = isCastle ? `TIẾN VÀO TẦNG ${floor}/3 • ĐẤU TRƯỜNG BOSS...` : `ĐANG VÀO ${entMeta.name.toUpperCase()}...`;
     curtainEl.classList.add('active');
 
     setTimeout(() => {
-      if (!caveCache[entMeta.id]) {
-        if (entMeta.poiType === 'landmark' && window.CASTLE_INTERIORS && window.CASTLE_INTERIORS.buildCastleInterior) {
-          caveCache[entMeta.id] = window.CASTLE_INTERIORS.buildCastleInterior(entMeta, activeZone, { T, SPRITES, REGIONS, CHUNK_SIZE, MINIMAP_COLORS });
+      if (!caveCache[cacheKey]) {
+        if (isCastle) {
+          caveCache[cacheKey] = window.CASTLE_INTERIORS.buildCastleInterior(entMeta, surfZone, { T, SPRITES, REGIONS, CHUNK_SIZE, MINIMAP_COLORS }, floor);
         } else {
-          caveCache[entMeta.id] = window.INTERIORS
-            ? window.INTERIORS.buildFunctionalInterior(entMeta, activeZone, { T, SPRITES, REGIONS, CHUNK_SIZE, MINIMAP_COLORS })
-            : window.WORLD_EXT.buildInteriorRoom(entMeta, activeZone, { T, SPRITES, REGIONS, CHUNK_SIZE, MINIMAP_COLORS });
+          caveCache[cacheKey] = window.INTERIORS
+            ? window.INTERIORS.buildFunctionalInterior(entMeta, surfZone, { T, SPRITES, REGIONS, CHUNK_SIZE, MINIMAP_COLORS })
+            : window.WORLD_EXT.buildInteriorRoom(entMeta, surfZone, { T, SPRITES, REGIONS, CHUNK_SIZE, MINIMAP_COLORS });
         }
       }
-      const rz = caveCache[entMeta.id];
-      rz.surfaceZone = activeZone.isCave ? activeZone.surfaceZone : activeZone;
+      const rz = caveCache[cacheKey];
+      rz.surfaceZone = surfZone;
       activeZone = rz;
       hero.gx = rz.spawn.gx; hero.gy = rz.spawn.gy;
       hero.smoothElev = 0;
@@ -4123,19 +4131,37 @@
       const hw = gridToWorld(hero.gx, hero.gy);
       cam.x = cam.targetX = hw.wx;
       cam.y = cam.targetY = getGroundScreenY(hero.gx, hero.gy, LAND_ELEV, 0) - 20;
-      cam.zoom = cam.targetZoom = rz.isCastleInterior
-        ? (window.CASTLE_INTERIORS ? window.CASTLE_INTERIORS.HALL_ZOOM : 0.94)
+      const recZoom = rz.isCastleInterior
+        ? (window.CASTLE_INTERIORS && window.CASTLE_INTERIORS.getRecommendedZoom ? window.CASTLE_INTERIORS.getRecommendedZoom(rz, hero) : 1.28)
         : (rz.isHouseInterior && window.HOUSE_INTERIORS ? window.HOUSE_INTERIORS.HOUSE_ZOOM : 1.65);
+      cam.zoom = cam.targetZoom = recZoom;
       cam.followHero = true;
 
-      modeBadge.textContent = (rz.isCastleInterior ? 'CITADEL • ' : 'INTERIOR • ') + entMeta.name.toUpperCase();
-      hudBiome.textContent = entMeta.name;
-      hudZoneTag.textContent = `NỘI THẤT ${rz.roomLabel || '14×10'}`;
+      modeBadge.textContent = (rz.isCastleInterior ? `CITADEL T${floor}/3 • ` : 'INTERIOR • ') + entMeta.name.toUpperCase();
+      hudBiome.textContent = isCastle ? floorTitle : entMeta.name;
+      hudZoneTag.textContent = rz.roomLabel || 'NỘI THẤT 14×10';
       refreshPoiUI();
       curtainEl.classList.remove('active');
       transitioning = false;
-      showToast('Đã vào ' + entMeta.name, 'Bấm [F] nói chuyện hoặc bước ra thảm cửa phía Nam để ra ngoài.');
+      showToast(
+        isCastle ? `👑 ${floorTitle}` : ('Đã vào ' + entMeta.name),
+        isCastle
+          ? (floor === 3 ? 'Đấu trường Tầng 3 KHỔNG LỒ! Tiến vào trung tâm đối đầu Boss Tối Thượng!' : `Tiến vào trung tâm đấu Boss Tầng ${floor} để mở đường lên Tầng ${floor + 1}!`)
+          : 'Bấm [F] nói chuyện hoặc bước ra thảm cửa phía Nam để ra ngoài.'
+      );
     }, 280);
+  }
+
+  function enterCastleFloor(rk, floor = 1) {
+    if (!window.CASTLE_INTERIORS) return;
+    const z = buildZone(rk);
+    const lmEnt = (z.enterables && z.enterables.find((e) => e.poiType === 'landmark')) || {
+      id: `${rk}_landmark`, name: (REGIONS[rk] && REGIONS[rk].name) || rk, poiType: 'landmark', regionKey: rk, gx: z.spawn.gx, gy: z.spawn.gy
+    };
+    if (!activeZone || (activeZone.regionKey || activeZone.key) !== rk) {
+      activeZone = z;
+    }
+    enterBuilding(lmEnt, floor);
   }
 
   function enterCave(caveMeta) {
@@ -5226,11 +5252,14 @@
         cam.lookY = (cam.lookY || 0) + (wantLookY - (cam.lookY || 0)) * lookLerp;
 
         if (activeZone.isCastleInterior && window.CASTLE_INTERIORS) {
-          // Respect player's manual zoom — never override cam.targetZoom when moving!
           const tgt = window.CASTLE_INTERIORS.getCameraTarget
             ? window.CASTLE_INTERIORS.getCameraTarget(activeZone, hero, gridToWorld, getGroundScreenY, LAND_ELEV)
             : { x: hw.wx, y: hGroundY };
           const inCombat = !!(window.BOSS_SYSTEM && window.BOSS_SYSTEM.isActive && window.BOSS_SYSTEM.isActive());
+          if (inCombat && autoZoomOn && window.CASTLE_INTERIORS.getRecommendedZoom) {
+            const arZ = window.CASTLE_INTERIORS.getRecommendedZoom(activeZone, hero);
+            if (cam.targetZoom > arZ) cam.targetZoom = arZ;
+          }
           cam.targetX = tgt.x + (inCombat ? 0 : cam.lookX);
           cam.targetY = tgt.y + (inCombat ? 0 : cam.lookY);
         } else if (activeZone.isHouseInterior && window.HOUSE_INTERIORS) {
@@ -7057,6 +7086,7 @@
         if (window.CRAFTING && window.CRAFTING.open) window.CRAFTING.closeModal();
       },
       onOpenWorldHub: () => returnToOverworld(),
+      onEnterCastleFloor: (rk, floor) => enterCastleFloor(rk, floor),
       showToast
     });
   }
@@ -7104,14 +7134,8 @@
       showToast,
       addItem: (id, qty) => addItemToInventory(id, qty),
       enterBiome: (rk) => enterZone(rk, { force: true }),
-      enterBossHall: (rk) => {
-        if (window.CASTLE_INTERIORS && activeZone) {
-          const z = buildZone(rk);
-          const lmEnt = (z.enterables && z.enterables.find((e) => e.poiType === 'landmark')) || {
-            id: `${rk}_landmark`, name: rk, poiType: 'landmark', gx: z.spawn.gx, gy: z.spawn.gy
-          };
-          enterBuilding(lmEnt);
-        }
+      enterBossHall: (rk, floor = 1) => {
+        enterCastleFloor(rk, floor);
       }
     });
   }

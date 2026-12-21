@@ -705,23 +705,28 @@
               })
               .catch((err) => console.warn(`[GAME_ASSETS] Boss '${key}' skipped:`, err.message))
           );
-          // Auto-preload Phase 2 sprite (assets/bosses/boss_*_p2.png) even if not listed in manifest.json!
-          if (!key.endsWith('_p2') && !manifest.bosses[key + '_p2']) {
-            const p2File = meta.file.replace(/\.png(\?.*)?$/i, '_p2.png');
-            const p2Src = p2File + '?v=8';
-            tasks.push(
-              loadImage(p2Src)
-                .then((img) => {
-                  const cleaned = processBossSprite(img);
-                  state.bosses[key + '_p2'] = {
-                    img: cleaned.img,
-                    w: cleaned.w,
-                    h: cleaned.h,
-                    file: p2File
-                  };
-                })
-                .catch(() => {}) // Graceful fallback to Form 1 with P2 aura if user hasn't copied _p2.png yet
-            );
+          // Auto-preload Phase 2 (_p2) AND 3-Floor Citadel Bosses (_f2, _f2_p2, _f3, _f3_p2)!
+          if (!key.endsWith('_p2') && !key.endsWith('_f2') && !key.endsWith('_f3')) {
+            const extraSuffixes = ['_p2', '_f2', '_f2_p2', '_f3', '_f3_p2'];
+            for (const suf of extraSuffixes) {
+              const exKey = key + suf;
+              if (manifest.bosses[exKey]) continue;
+              const exFile = meta.file.replace(/\.png(\?.*)?$/i, `${suf}.png`);
+              const exSrc = exFile + '?v=18';
+              tasks.push(
+                loadImage(exSrc)
+                  .then((img) => {
+                    const cleaned = processBossSprite(img);
+                    state.bosses[exKey] = {
+                      img: cleaned.img,
+                      w: cleaned.w,
+                      h: cleaned.h,
+                      file: exFile
+                    };
+                  })
+                  .catch(() => {}) // Graceful fallback if user hasn't added this floor/phase PNG yet
+              );
+            }
           }
         }
       }
@@ -775,7 +780,7 @@
         }
       }
 
-      // 15) Preload 6 Castle Interior Backgrounds (assets/interiors/castle_interior_*.png)
+      // 15) Preload 6 Castle Interior Backgrounds + Floor 2 & Floor 3 Halls (castle_interior_*_f2/f3.png)
       state.castleInteriors = state.castleInteriors || {};
       if (manifest.castle_interiors) {
         for (const [key, meta] of Object.entries(manifest.castle_interiors)) {
@@ -786,6 +791,20 @@
               })
               .catch((err) => console.warn(`[GAME_ASSETS] Castle interior '${key}' skipped:`, err.message))
           );
+          if (!key.endsWith('_f2') && !key.endsWith('_f3')) {
+            for (const suf of ['_f2', '_f3']) {
+              const fKey = key + suf;
+              if (manifest.castle_interiors[fKey]) continue;
+              const fFile = meta.file.replace(/\.png(\?.*)?$/i, `${suf}.png`);
+              tasks.push(
+                loadImage(fFile + '?v=18')
+                  .then((img) => {
+                    state.castleInteriors[fKey] = { img, w: img.naturalWidth, h: img.naturalHeight, file: fFile };
+                  })
+                  .catch(() => {}) // Falls back smoothly to Floor 1 hall until PNG is placed
+              );
+            }
+          }
         }
       }
 

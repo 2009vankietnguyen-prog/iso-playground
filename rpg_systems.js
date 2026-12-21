@@ -829,7 +829,17 @@
       if (window.CASTLE_INTERIORS) {
         return window.CASTLE_INTERIORS.handlePortalAction(zone, {
           showToast: state.hooks.showToast,
-          onOpenWorldHub: state.hooks.onOpenWorldHub
+          onOpenWorldHub: state.hooks.onOpenWorldHub,
+          onEnterCastleFloor: state.hooks.onEnterCastleFloor
+        });
+      }
+      return true;
+    }
+    if (act === 'castle_floor_switch') {
+      if (window.CASTLE_INTERIORS && window.CASTLE_INTERIORS.handleFloorSwitchAction) {
+        return window.CASTLE_INTERIORS.handleFloorSwitchAction(zone, {
+          showToast: state.hooks.showToast,
+          onEnterCastleFloor: state.hooks.onEnterCastleFloor
         });
       }
       return true;

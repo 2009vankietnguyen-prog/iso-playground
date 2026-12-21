@@ -576,7 +576,12 @@
         </div>
 
         <div class="dt-card">
-          <div class="dt-sec"><span>👑 Boss 2 Dạng & Bù Nhìn</span></div>
+          <div class="dt-sec"><span>👑 Tháp Boss 3 Tầng & Bù Nhìn</span></div>
+          <div class="dt-grid3" style="margin-bottom:6px;">
+            <button class="dt-btn boss center" id="dt-hall-f1">🏰 Tầng 1</button>
+            <button class="dt-btn boss center" id="dt-hall-f2">🏰 Tầng 2</button>
+            <button class="dt-btn gold center" id="dt-hall-f3">👑 Tầng 3</button>
+          </div>
           <div class="dt-grid">
             <button class="dt-btn boss" id="dt-dev-respawn-boss">🔄 ${tr('Respawn Boss Dạng 1', 'Respawn Boss F1')}</button>
             <button class="dt-btn boss" id="dt-dev-boss-p2">🔥 ${tr('Ép Phase 2 Ngay', 'Force Phase 2')}</button>
@@ -854,6 +859,9 @@
       }
       renderPanel();
     });
+    bind('#dt-hall-f1', () => { if (state.hooks.enterBossHall) { state.hooks.enterBossHall(rk, 1); setOpen(false); } });
+    bind('#dt-hall-f2', () => { if (state.hooks.enterBossHall) { state.hooks.enterBossHall(rk, 2); setOpen(false); } });
+    bind('#dt-hall-f3', () => { if (state.hooks.enterBossHall) { state.hooks.enterBossHall(rk, 3); setOpen(false); } });
     bind('#dt-dev-respawn-boss', () => {
       if (!zone || !hero || !window.BOSS_SYSTEM || !window.BOSS_SYSTEM.respawnBoss) return;
       const b = window.BOSS_SYSTEM.respawnBoss(zone, hero);
