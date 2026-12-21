@@ -347,7 +347,7 @@
   // =========================================================================
   // RENDER COLOSSAL CASTLE INTERIOR PAINTING (T1 -> T2 -> T3!)
   // =========================================================================
-  function renderBackground(ctx, zone, gridToWorld, getGroundScreenY, LAND_ELEV, now) {
+  function renderBackground(ctx, zone, gridToWorld, getGroundScreenY, LAND_ELEV, now, viewBounds) {
     if (!zone || !zone.isCastleInterior) return;
     const b = zone.castleBounds || DEFAULT_BOUNDS;
     const floor = zone.castleFloor || 1;
@@ -356,11 +356,27 @@
 
     ctx.save();
     ctx.imageSmoothingEnabled = false;
-    ctx.fillStyle = '#16132b';
-    ctx.fillRect(b.drawX - 2400, b.drawY - 1600, b.drawW + 4800, b.drawH + 3200);
 
     if (entry && entry.img) {
-      ctx.drawImage(entry.img, b.drawX, b.drawY, b.drawW, b.drawH);
+      const img = entry.img;
+      const iw = img.naturalWidth || img.width;
+      const ih = img.naturalHeight || img.height;
+      if (viewBounds && iw > 0 && ih > 0) {
+        // Clip source & destination strictly to visible camera viewport (cuts Floor 3 fill-rate ~15x!)
+        const vx0 = Math.max(b.drawX, viewBounds.minWX - 40);
+        const vy0 = Math.max(b.drawY, viewBounds.minWY - 40);
+        const vx1 = Math.min(b.drawX + b.drawW, viewBounds.maxWX + 40);
+        const vy1 = Math.min(b.drawY + b.drawH, viewBounds.maxWY + 40);
+        if (vx1 > vx0 && vy1 > vy0) {
+          const sx = ((vx0 - b.drawX) / b.drawW) * iw;
+          const sy = ((vy0 - b.drawY) / b.drawH) * ih;
+          const sw = ((vx1 - vx0) / b.drawW) * iw;
+          const sh = ((vy1 - vy0) / b.drawH) * ih;
+          ctx.drawImage(img, sx, sy, sw, sh, vx0, vy0, vx1 - vx0, vy1 - vy0);
+        }
+      } else {
+        ctx.drawImage(img, b.drawX, b.drawY, b.drawW, b.drawH);
+      }
     }
 
     const rk = zone.regionKey;

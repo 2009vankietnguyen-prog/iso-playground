@@ -59,6 +59,15 @@
 
       const { c, ctx } = makeCanvas(W, H);
       ctx.drawImage(img, 0, 0);
+      // Fast-path: check 4 corners first — pre-trimmed transparent RGBA bosses skip heavy BFS completely
+      // and stay as native GPU-accelerated HTMLImageElements!
+      const cTL = ctx.getImageData(0, 0, 1, 1).data[3];
+      const cTR = ctx.getImageData(W - 1, 0, 1, 1).data[3];
+      const cBL = ctx.getImageData(0, H - 1, 1, 1).data[3];
+      const cBR = ctx.getImageData(W - 1, H - 1, 1, 1).data[3];
+      if (cTL < 16 && cTR < 16 && cBL < 16 && cBR < 16) {
+        return { img, w: W, h: H };
+      }
       const idata = ctx.getImageData(0, 0, W, H);
       const d = idata.data;
       const N = W * H;
@@ -691,7 +700,7 @@
       state.bosses = state.bosses || {};
       if (manifest.bosses) {
         for (const [key, meta] of Object.entries(manifest.bosses)) {
-          const bossSrc = meta.file + (meta.file.includes('?') ? '&v=8' : '?v=8');
+          const bossSrc = meta.file + (meta.file.includes('?') ? '&v=19' : '?v=19');
           tasks.push(
             loadImage(bossSrc)
               .then((img) => {
@@ -705,14 +714,15 @@
               })
               .catch((err) => console.warn(`[GAME_ASSETS] Boss '${key}' skipped:`, err.message))
           );
-          // Auto-preload Phase 2 (_p2) AND 3-Floor Citadel Bosses (_f2, _f2_p2, _f3, _f3_p2)!
+          // Auto-preload Phase 2 (_p2) + Floor 2/3 sprites for the 3 active biomes (avoids useless 404s!)
           if (!key.endsWith('_p2') && !key.endsWith('_f2') && !key.endsWith('_f3')) {
-            const extraSuffixes = ['_p2', '_f2', '_f2_p2', '_f3', '_f3_p2'];
+            const isActive3 = (key === 'boss_meadow' || key === 'boss_woods' || key === 'boss_desert');
+            const extraSuffixes = isActive3 ? ['_p2', '_f2', '_f3'] : ['_p2'];
             for (const suf of extraSuffixes) {
               const exKey = key + suf;
               if (manifest.bosses[exKey]) continue;
               const exFile = meta.file.replace(/\.png(\?.*)?$/i, `${suf}.png`);
-              const exSrc = exFile + '?v=18';
+              const exSrc = exFile + '?v=19';
               tasks.push(
                 loadImage(exSrc)
                   .then((img) => {
@@ -791,7 +801,7 @@
               })
               .catch((err) => console.warn(`[GAME_ASSETS] Castle interior '${key}' skipped:`, err.message))
           );
-          if (!key.endsWith('_f2') && !key.endsWith('_f3')) {
+          if (key === 'meadow' || key === 'woods' || key === 'desert') {
             for (const suf of ['_f2', '_f3']) {
               const fKey = key + suf;
               if (manifest.castle_interiors[fKey]) continue;
