@@ -208,7 +208,10 @@
     const lv = (window.LEVEL_SYSTEM && window.LEVEL_SYSTEM.state) ? Math.max(1, window.LEVEL_SYSTEM.state.level || 1) : 1;
     const forgeAtkMul = (window.RPG_SYSTEMS && window.RPG_SYSTEMS.getForgeWeaponMul) ? window.RPG_SYSTEMS.getForgeWeaponMul() : 1.0;
     const ttAtkMul = (window.TALENT_TREE && window.TALENT_TREE.getStats) ? (window.TALENT_TREE.getStats().atkMul || 1.0) : 1.0;
-    return Math.round(base * (1 + (lv - 1) * 0.06) * forgeAtkMul * ttAtkMul);
+    const v24Roll = (window.V24_SYSTEMS && window.V24_SYSTEMS.getActiveWeaponRollStats) ? window.V24_SYSTEMS.getActiveWeaponRollStats() : null;
+    const v24Mul = (v24Roll && v24Roll.atkMul) ? v24Roll.atkMul : 1.0;
+    const bestiaryMul = (window.V24_SYSTEMS && window.V24_SYSTEMS.state && window.V24_SYSTEMS.state.bestiaryBuffs) ? (1 + (window.V24_SYSTEMS.state.bestiaryBuffs.atkPct || 0) / 100) : 1.0;
+    return Math.round(base * (1 + (lv - 1) * 0.06) * forgeAtkMul * ttAtkMul * v24Mul * bestiaryMul);
   }
 
   function getFarmSpeedBonus() {

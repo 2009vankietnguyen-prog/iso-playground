@@ -311,6 +311,7 @@
     // -----------------------------------------------------------------------
     // 1) NIGHT / DAWN / SUNSET LIGHTING LAYER (0.5x offscreen canvas -> 60 FPS)
     // -----------------------------------------------------------------------
+    if (window.V24_SYSTEMS && window.V24_SYSTEMS.renderSkyOverlay) window.V24_SYSTEMS.renderSkyOverlay(ctx, canvas);
     if (sky.a > 0.015) {
       const lw = Math.max(1, Math.round(W * 0.5));
       const lh = Math.max(1, Math.round(H * 0.5));

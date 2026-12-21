@@ -49,7 +49,7 @@
 
   const TABS = [
     { id: 'biomes',   label: '🌍 Thế Giới (6)' },
-    { id: 'mobs',     label: '👹 Quái Vật (24)' },
+    { id: 'mobs',     label: '👹 Quái Vật (42)' },
     { id: 'bosses',   label: '👑 Boss 2 Dạng (6)' },
     { id: 'gear',     label: '⚔ Vũ Khí & Giáp' },
     { id: 'skills',   label: '⚡ 15 Kỹ Năng' },

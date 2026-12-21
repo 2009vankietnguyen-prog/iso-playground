@@ -9,7 +9,7 @@
    * - Provides a compact 5-slot Held-Item Hotbar ([1] Weapon, [2] Axe, [3] Pickaxe, [4] Food/Potion, [5] Bare Hand).
    */
 
-  const WEAPON_PRIORITY = ['singularity_edge', 'neon_katana', 'supernova_cleaver', 'magma_hammer', 'frost_battleaxe', 'crystal_sword', 'eclipse_scimitar', 'solar_blade', 'verdant_reaper', 'emerald_glaive', 'iron_sword', 'stone_sword', 'wooden_sword', 'wood_sword'];
+  const WEAPON_PRIORITY = ['aeternus_eclipse', 'celestial_claymore', 'blackhole_lance', 'nebula_scythe', 'starlight_greatsword', 'singularity_edge', 'ra_amon_scythe', 'desert_chakram', 'anubis_spear', 'yggdrathor_scepter', 'spore_staff', 'elder_vinebow', 'aetherion_blades', 'moss_greatmaul', 'wind_twinblades', 'neon_katana', 'supernova_cleaver', 'magma_hammer', 'frost_battleaxe', 'crystal_sword', 'eclipse_scimitar', 'solar_blade', 'verdant_reaper', 'emerald_glaive', 'iron_sword', 'stone_sword', 'wooden_sword', 'wood_sword'];
   const AXE_PRIORITY    = ['iron_axe', 'stone_axe', 'wood_axe', 'wooden_axe'];
   const PICK_PRIORITY   = ['iron_pickaxe', 'pickaxe'];
   const FOOD_PRIORITY   = ['hp_potion', 'mana_potion', 'stamina_potion', 'herb_soup', 'roasted_fish', 'apple_pie', 'bread', 'forest_berry', 'berries'];

@@ -293,6 +293,13 @@
       }
       if (window.ADVENTURE_WORLD && window.ADVENTURE_WORLD.getZoneData) {
         const adv = window.ADVENTURE_WORLD.getZoneData(zone);
+        if (adv && adv.monsters) {
+          for (const m of adv.monsters) {
+            if (m.mutantType && m.hp > 0) {
+              list.push({ id: 'mut_' + m.gx, name: m.mutantType === 'golden' ? '👑 Quái Hoàng Kim' : '🌑 Quái Bóng Tối', poiType: 'landmark', gx: m.gx, gy: m.gy });
+            }
+          }
+        }
         if (adv && adv.waystones) {
           const isEn = window.I18N && window.I18N.getLang && window.I18N.getLang() === 'en';
           for (const ws of adv.waystones) {

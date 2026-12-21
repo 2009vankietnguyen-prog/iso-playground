@@ -1022,6 +1022,43 @@
           .catch(() => {})
       );
 
+
+      // 23) Preload v24 Expansion: 18 New Monsters (assets/monsters/*.png) & 14 New Weapons (assets/weapons/*.png)
+      const v24Monsters = [
+        'mob_meadow_hornet', 'mob_meadow_flytrap', 'mob_meadow_scarecrow',
+        'mob_meadow_rustknight', 'mob_meadow_ram', 'mob_meadow_windmage',
+        'mob_woods_spider', 'mob_woods_toad', 'mob_woods_wisp',
+        'mob_woods_assassin', 'mob_woods_mossbear', 'mob_woods_shroomwitch',
+        'mob_desert_scarab', 'mob_desert_cobra', 'mob_desert_skeleton',
+        'mob_desert_sphinx', 'mob_desert_sunpriest', 'mob_desert_sandfiend'
+      ];
+      for (const mk of v24Monsters) {
+        const mf = `assets/monsters/${mk}.png?v=24`;
+        tasks.push(
+          loadImage(mf)
+            .then((img) => {
+              state.monsters[mk] = { img, w: img.naturalWidth, h: img.naturalHeight, file: mf };
+            })
+            .catch(() => {})
+        );
+      }
+      const v24Weapons = [
+        'wind_twinblades', 'moss_greatmaul', 'elder_vinebow',
+        'spore_staff', 'anubis_spear', 'desert_chakram',
+        'aetherion_blades', 'yggdrathor_scepter', 'ra_amon_scythe', 'starlight_greatsword',
+        'nebula_scythe', 'blackhole_lance', 'celestial_claymore', 'aeternus_eclipse'
+      ];
+      for (const wk of v24Weapons) {
+        const wf = `assets/weapons/${wk}.png?v=24`;
+        tasks.push(
+          loadImage(wf)
+            .then((img) => {
+              state.items[wk] = { img, w: img.naturalWidth, h: img.naturalHeight, file: wf };
+            })
+            .catch(() => {})
+        );
+      }
+
       await Promise.all(tasks);
       state.ready = true;
     } catch (err) {

@@ -17,7 +17,21 @@
 
   const WEAPON_ATK = {
     // 6-Biome Balanced Weapon Ladder (Meadow -> Woods -> Pyramid -> Frost -> Foundry -> Neon)
-    singularity_edge:  260000000000000, // T6 Neon Peak (260T)
+    aeternus_eclipse:     950e21, // 950Sx
+    celestial_claymore:   190e21, // 190Sx
+    blackhole_lance:      28e21,  // 28Sx
+    nebula_scythe:        600e18, // 600Qi
+    starlight_greatsword: 15e15,  // 15Qa
+    singularity_edge:     260e12, // T6 Neon Peak (260T)
+    ra_amon_scythe:       12e6,
+    desert_chakram:       5.2e6,
+    anubis_spear:         2.6e6,
+    yggdrathor_scepter:   48000,
+    spore_staff:          18000,
+    elder_vinebow:        9500,
+    aetherion_blades:     880,
+    moss_greatmaul:       340,
+    wind_twinblades:      210,
     neon_katana:       85000000000000,  // T6 Neon (85T)
     supernova_cleaver: 480000000000,    // T5 Foundry Peak (480B)
     magma_hammer:      160000000000,    // T5 Foundry (160B)
@@ -40,7 +54,9 @@
   };
 
   const WEAPON_IDS = [
-    'singularity_edge', 'neon_katana',
+    'aeternus_eclipse', 'celestial_claymore', 'blackhole_lance', 'nebula_scythe', 'starlight_greatsword',
+    'singularity_edge', 'neon_katana', 'ra_amon_scythe', 'desert_chakram', 'anubis_spear',
+    'yggdrathor_scepter', 'spore_staff', 'elder_vinebow', 'aetherion_blades', 'moss_greatmaul', 'wind_twinblades',
     'supernova_cleaver', 'magma_hammer',
     'frost_battleaxe', 'crystal_sword',
     'eclipse_scimitar', 'solar_blade',
@@ -50,6 +66,8 @@
 
   function fmtCompactAtk(n) {
     const v = Math.max(0, Math.round(n || 0));
+    if (v >= 1e21) return (v / 1e21).toFixed(2).replace(/\.00$/, '') + 'Sx';
+    if (v >= 1e18) return (v / 1e18).toFixed(2).replace(/\.00$/, '') + 'Qi';
     if (v >= 1e15) return (v / 1e15).toFixed(2).replace(/\.00$/, '') + 'Qa';
     if (v >= 1e12) return (v / 1e12).toFixed(1).replace(/\.0$/, '') + 'T';
     if (v >= 1e9)  return (v / 1e9).toFixed(2).replace(/\.00$/, '') + 'B';

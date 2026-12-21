@@ -25,21 +25,39 @@
       { id: 'grass_slime',  lv: 3,   lvMin: 1,   lvMax: 12,  sizeMin: 21, sizeMax: 60, exp: 48,     spriteKey: 'mob_meadow_slime',     size: 38, hover: false, vi: 'Slime Cỏ',              en: 'Grass Slime',       kind: 'melee',  hp: 420,                 dmg: 14,  spd: 4.0, gold: 24,    drop: 'forest_berry', c1: '#52d669', c2: '#2c8a43' },
       { id: 'forest_imp',   lv: 6,   lvMin: 3,   lvMax: 15,  sizeMin: 29, sizeMax: 58, exp: 68,     spriteKey: 'mob_meadow_goblin',    size: 42, hover: false, vi: 'Yêu Tinh Rừng',         en: 'Forest Imp',        kind: 'ranged', hp: 580,                 dmg: 17,  spd: 3.8, gold: 32,    drop: 'stick',        c1: '#86e35b', c2: '#3f6b2c' },
       { id: 'meadow_boar',  lv: 10,  lvMin: 6,   lvMax: 19,  sizeMin: 38, sizeMax: 68, exp: 115,    spriteKey: 'mob_meadow_boar', model: 'boar',  size: 54, hover: false, vi: 'Heo Rừng Giáp Gai',     en: 'Armored Wild Boar', kind: 'charge', hp: 980,                 dmg: 22,  spd: 4.8, gold: 56,    drop: 'oak_wood',     c1: '#8c5a3c', c2: '#52301e', accent: '#f5d08a' },
-      { id: 'sun_golem',    lv: 16,  lvMin: 12,  lvMax: 24,  sizeMin: 56, sizeMax: 84, exp: 260,    spriteKey: 'mob_meadow_golem', model: 'golem', isElite: true,     size: 66, hover: false, vi: 'Vệ Binh Đá Thảo Nguyên',en: 'Sunstone Sentinel', kind: 'slam',   hp: 3200,                dmg: 28,  spd: 3.5, gold: 135,   drop: 'stone',        c1: '#b8c4d4', c2: '#637185', accent: '#ffe066' }
+      { id: 'sun_golem',    lv: 16,  lvMin: 12,  lvMax: 24,  sizeMin: 56, sizeMax: 84, exp: 260,    spriteKey: 'mob_meadow_golem', model: 'golem', isElite: true,     size: 66, hover: false, vi: 'Vệ Binh Đá Thảo Nguyên',en: 'Sunstone Sentinel', kind: 'slam',   hp: 3200,                dmg: 28,  spd: 3.5, gold: 135,   drop: 'stone',        c1: '#b8c4d4', c2: '#637185', accent: '#ffe066' },
+      { id: 'meadow_hornet',     lv: 5,  lvMin: 2,  lvMax: 14, sizeMin: 30, sizeMax: 56, exp: 62,  spriteKey: 'mob_meadow_hornet',     size: 44, hover: true,  vi: 'Ong Bắp Cày Khổng Lồ', en: 'Giant Hornet',     kind: 'charge', hp: 520,  dmg: 16, spd: 5.1, gold: 30, drop: 'forest_berry', c1: '#ffd166', c2: '#9c5a14' },
+      { id: 'meadow_flytrap',    lv: 8,  lvMin: 4,  lvMax: 16, sizeMin: 36, sizeMax: 64, exp: 88,  spriteKey: 'mob_meadow_flytrap',    size: 50, hover: false, vi: 'Hoa Ăn Thịt',          en: 'Venom Flytrap',    kind: 'ranged', hp: 780,  dmg: 20, spd: 2.6, gold: 44, drop: 'fiber',        c1: '#ef476f', c2: '#2c8a43' },
+      { id: 'meadow_scarecrow',  lv: 11, lvMin: 7,  lvMax: 19, sizeMin: 38, sizeMax: 66, exp: 120, spriteKey: 'mob_meadow_scarecrow',  size: 52, hover: false, vi: 'Bù Nhìn Ma',           en: 'Cursed Scarecrow', kind: 'melee',  hp: 1150, dmg: 23, spd: 4.1, gold: 60, drop: 'stick',        c1: '#d6a25e', c2: '#5c3c24' },
+      { id: 'meadow_rustknight', lv: 14, lvMin: 10, lvMax: 22, sizeMin: 44, sizeMax: 74, exp: 180, spriteKey: 'mob_meadow_rustknight', size: 58, hover: false, vi: 'Hiệp Sĩ Rỉ Sét',       en: 'Rusted Knight',    kind: 'slam',   hp: 2100, dmg: 26, spd: 3.4, gold: 95, drop: 'iron_ore',     c1: '#9aa5b1', c2: '#4b5563' },
+      { id: 'meadow_ram',        lv: 12, lvMin: 8,  lvMax: 20, sizeMin: 40, sizeMax: 68, exp: 145, spriteKey: 'mob_meadow_ram',        size: 54, hover: false, vi: 'Dê Núi Sừng Đá',       en: 'Stonehorn Ram',    kind: 'charge', hp: 1450, dmg: 24, spd: 5.0, gold: 72, drop: 'stone',        c1: '#c8b89a', c2: '#6e5f4b' },
+      { id: 'meadow_windmage',   lv: 15, lvMin: 11, lvMax: 23, sizeMin: 42, sizeMax: 70, exp: 210, spriteKey: 'mob_meadow_windmage',   size: 56, hover: true,  vi: 'Pháp Sư Cối Xay',      en: 'Windmill Mage',    kind: 'burst',  hp: 1900, dmg: 27, spd: 4.0, gold: 110,drop: 'starlight_dust',c1: '#5ef2ff', c2: '#1f7a8c' }
     ],
     // TIER 2 — Emerald Woods (Rim Lv.18-28 -> Mid Lv.25-38 -> Deep Lv.34-52)
     WOODS: [
       { id: 'moss_wolf',    lv: 22,  lvMin: 18,  lvMax: 34,  sizeMin: 27, sizeMax: 60, exp: 310,    spriteKey: 'mob_woods_wolf',       size: 44, hover: false, vi: 'Sói Rêu',               en: 'Moss Wolf',         kind: 'melee',  hp: 52000,               dmg: 26,  spd: 5.2, gold: 130,   drop: 'oak_wood',     c1: '#3fa362', c2: '#1f5436' },
       { id: 'spore_shroom', lv: 26,  lvMin: 22,  lvMax: 38,  sizeMin: 24, sizeMax: 58, exp: 380,    spriteKey: 'mob_woods_mushroom',   size: 42, hover: false, vi: 'Nấm Bào Tử',            en: 'Spore Shroom',      kind: 'ranged', hp: 74000,               dmg: 30,  spd: 3.4, gold: 155,   drop: 'glow_shroom',  c1: '#a864ff', c2: '#5a2e99' },
       { id: 'shadow_owl',   lv: 34,  lvMin: 28,  lvMax: 44,  sizeMin: 38, sizeMax: 68, exp: 520,    spriteKey: 'mob_woods_owl', model: 'owl',     size: 54, hover: true,  vi: 'Cú Bóng Đêm',           en: 'Phantom Night-Owl', kind: 'burst',  hp: 115000,              dmg: 36,  spd: 4.7, gold: 230,   drop: 'resin',        c1: '#4c3a75', c2: '#261b42', accent: '#7cf7ff' },
-      { id: 'treant_brute', lv: 42,  lvMin: 36,  lvMax: 52,  sizeMin: 58, sizeMax: 88, exp: 960,    spriteKey: 'mob_woods_treant', model: 'treant', isElite: true,    size: 70, hover: false, vi: 'Mộc Tinh Khổng Lồ',     en: 'Ancient Treant',    kind: 'slam',   hp: 420000,              dmg: 46,  spd: 3.4, gold: 480,   drop: 'ancient_leaf', c1: '#5c3c24', c2: '#2b6b38', accent: '#9eff66' }
+      { id: 'treant_brute', lv: 42,  lvMin: 36,  lvMax: 52,  sizeMin: 58, sizeMax: 88, exp: 960,    spriteKey: 'mob_woods_treant', model: 'treant', isElite: true,    size: 70, hover: false, vi: 'Mộc Tinh Khổng Lồ',     en: 'Ancient Treant',    kind: 'slam',   hp: 420000,              dmg: 46,  spd: 3.4, gold: 480,   drop: 'ancient_leaf', c1: '#5c3c24', c2: '#2b6b38', accent: '#9eff66' },
+      { id: 'woods_spider',      lv: 24, lvMin: 19, lvMax: 36, sizeMin: 34, sizeMax: 62, exp: 340, spriteKey: 'mob_woods_spider',      size: 48, hover: false, vi: 'Nhện Tinh Rừng Sâu',   en: 'Deepwood Spider',  kind: 'melee',  hp: 62000,  dmg: 28, spd: 5.3, gold: 145, drop: 'fiber',        c1: '#38b000', c2: '#1b4332' },
+      { id: 'woods_toad',        lv: 28, lvMin: 23, lvMax: 40, sizeMin: 36, sizeMax: 64, exp: 410, spriteKey: 'mob_woods_toad',        size: 50, hover: false, vi: 'Ếch Độc Ngọc Lục',     en: 'Emerald Venomtoad',kind: 'ranged', hp: 86000,  dmg: 32, spd: 3.6, gold: 170, drop: 'glow_shroom',  c1: '#52b788', c2: '#7209b7' },
+      { id: 'woods_wisp',        lv: 31, lvMin: 26, lvMax: 42, sizeMin: 34, sizeMax: 60, exp: 470, spriteKey: 'mob_woods_wisp',        size: 48, hover: true,  vi: 'Ma Trơi Lập Lòe',      en: 'Lantern Wisp',     kind: 'burst',  hp: 98000,  dmg: 35, spd: 4.8, gold: 200, drop: 'starlight_dust',c1: '#48bfe3', c2: '#184e77' },
+      { id: 'woods_assassin',    lv: 36, lvMin: 30, lvMax: 46, sizeMin: 38, sizeMax: 66, exp: 610, spriteKey: 'mob_woods_assassin',    size: 52, hover: false, vi: 'Sát Thủ Dây Leo',      en: 'Vine Assassin',    kind: 'charge', hp: 145000, dmg: 40, spd: 5.8, gold: 280, drop: 'resin',        c1: '#40916c', c2: '#081c15' },
+      { id: 'woods_mossbear',    lv: 40, lvMin: 34, lvMax: 50, sizeMin: 52, sizeMax: 82, exp: 840, spriteKey: 'mob_woods_mossbear',    size: 66, hover: false, vi: 'Gấu Rêu Cổ Đại',       en: 'Ancient Mossbear', kind: 'slam',   hp: 310000, dmg: 44, spd: 3.8, gold: 390, drop: 'oak_wood',     c1: '#6c584c', c2: '#386641' },
+      { id: 'woods_shroomwitch', lv: 38, lvMin: 32, lvMax: 48, sizeMin: 40, sizeMax: 68, exp: 720, spriteKey: 'mob_woods_shroomwitch', size: 54, hover: false, vi: 'Phù Thủy Nấm',         en: 'Shroom Witch',     kind: 'burst',  hp: 210000, dmg: 41, spd: 3.9, gold: 330, drop: 'glow_shroom',  c1: '#9d4edd', c2: '#3c096c' }
     ],
     // TIER 3 — Sunken Pyramid (Rim Lv.45-60 -> Mid Lv.56-74 -> Deep Lv.68-90)
     PYRAMID: [
       { id: 'sand_scorp',   lv: 52,  lvMin: 45,  lvMax: 64,  sizeMin: 24, sizeMax: 58, exp: 1350,   spriteKey: 'mob_desert_scorpion',  size: 42, hover: false, vi: 'Bọ Cạp Cát',            en: 'Sand Scorpion',     kind: 'melee',  hp: 12000000,            dmg: 42,  spd: 5.1, gold: 370,   drop: 'desert_amber', c1: '#e89d3c', c2: '#8a4f1b' },
       { id: 'tomb_mummy',   lv: 58,  lvMin: 52,  lvMax: 72,  sizeMin: 34, sizeMax: 62, exp: 1650,   spriteKey: 'mob_desert_mummy',     size: 46, hover: false, vi: 'Xác Ướp Canh Mộ',       en: 'Tomb Mummy',        kind: 'ranged', hp: 18000000,            dmg: 48,  spd: 3.7, gold: 430,   drop: 'stone',        c1: '#e0d3b8', c2: '#8f7d60' },
       { id: 'sand_djinn',   lv: 68,  lvMin: 60,  lvMax: 80,  sizeMin: 42, sizeMax: 72, exp: 2350,   spriteKey: 'mob_desert_djinn', model: 'djinn', size: 58, hover: true, vi: 'Tinh Linh Bão Cát',     en: 'Dune Tempest Djinn',kind: 'burst',  hp: 28000000,            dmg: 58,  spd: 4.8, gold: 650,   drop: 'desert_amber', c1: '#d99a42', c2: '#8f4f1c', accent: '#5ef2ff' },
-      { id: 'anubis_guard', lv: 78,  lvMin: 70,  lvMax: 92,  sizeMin: 60, sizeMax: 90, exp: 3900,   spriteKey: 'mob_desert_anubis', model: 'anubis', isElite: true,    size: 72, hover: false, vi: 'Chiến Binh Anubis',     en: 'Anubis Halberdier', kind: 'slam',   hp: 95000000,            dmg: 72,  spd: 4.2, gold: 1250,  drop: 'ancient_relic',c1: '#2b2738', c2: '#d9a438', accent: '#5ef2ff' }
+      { id: 'anubis_guard', lv: 78,  lvMin: 70,  lvMax: 92,  sizeMin: 60, sizeMax: 90, exp: 3900,   spriteKey: 'mob_desert_anubis', model: 'anubis', isElite: true,    size: 72, hover: false, vi: 'Chiến Binh Anubis',     en: 'Anubis Halberdier', kind: 'slam',   hp: 95000000,            dmg: 72,  spd: 4.2, gold: 1250,  drop: 'ancient_relic',c1: '#2b2738', c2: '#d9a438', accent: '#5ef2ff' },
+      { id: 'desert_scarab',    lv: 54, lvMin: 46, lvMax: 66, sizeMin: 32, sizeMax: 58, exp: 1450, spriteKey: 'mob_desert_scarab',    size: 46, hover: false, vi: 'Bọ Hung Vàng Nổ',      en: 'Blast Scarab',     kind: 'charge', hp: 14000000, dmg: 46, spd: 5.4, gold: 400, drop: 'desert_amber', c1: '#ffb703', c2: '#d62828' },
+      { id: 'desert_cobra',     lv: 60, lvMin: 52, lvMax: 72, sizeMin: 36, sizeMax: 64, exp: 1800, spriteKey: 'mob_desert_cobra',     size: 50, hover: false, vi: 'Rắn Hổ Mang Sa Mạc',   en: 'Dune King Cobra',  kind: 'ranged', hp: 20000000, dmg: 52, spd: 4.6, gold: 480, drop: 'desert_amber', c1: '#e9c46a', c2: '#2a9d8f' },
+      { id: 'desert_skeleton',  lv: 64, lvMin: 56, lvMax: 76, sizeMin: 38, sizeMax: 66, exp: 2100, spriteKey: 'mob_desert_skeleton',  size: 52, hover: false, vi: 'Kỵ Sĩ Xương Khô',      en: 'Tomb Skeleton',    kind: 'melee',  hp: 25000000, dmg: 56, spd: 5.0, gold: 560, drop: 'stone',        c1: '#e0d3b8', c2: '#6c757d' },
+      { id: 'desert_sphinx',    lv: 74, lvMin: 66, lvMax: 86, sizeMin: 54, sizeMax: 84, exp: 3400, spriteKey: 'mob_desert_sphinx',    size: 68, hover: false, vi: 'Tượng Nhân Sư Đá',     en: 'Stone Sphinx',     kind: 'slam',   hp: 68000000, dmg: 68, spd: 3.6, gold: 980, drop: 'ancient_relic',c1: '#d4a373', c2: '#38f8ff' },
+      { id: 'desert_sunpriest', lv: 70, lvMin: 62, lvMax: 82, sizeMin: 40, sizeMax: 68, exp: 2800, spriteKey: 'mob_desert_sunpriest', size: 54, hover: true,  vi: 'Tế Tự Mặt Trời',       en: 'Solar Priest',     kind: 'burst',  hp: 36000000, dmg: 62, spd: 4.3, gold: 780, drop: 'starlight_dust',c1: '#ffd166', c2: '#f77f00' },
+      { id: 'desert_sandfiend', lv: 76, lvMin: 68, lvMax: 88, sizeMin: 48, sizeMax: 78, exp: 3600, spriteKey: 'mob_desert_sandfiend', size: 62, hover: true,  vi: 'Quái Vật Cát Lún',     en: 'Quicksand Fiend',  kind: 'slam',   hp: 76000000, dmg: 70, spd: 4.5, gold: 1100,drop: 'desert_amber', c1: '#e9c46a', c2: '#9c6644' }
     ],
     // TIER 4 — Frost Citadel (Sealed Coming Soon — scales ready)
     FROST: [
@@ -386,7 +404,8 @@
       if (roll < 0.70) return defs[1];
       return defs[2];
     }
-    // Deep Forest: heavy bruisers, ranged elites & Crowned Elites!
+    // Deep Forest & Expanded v24 Roster:
+    if (defs.length > 4) return defs[Math.floor(Math.random() * defs.length)];
     if (roll < 0.16) return defs[0];
     if (roll < 0.46) return defs[1];
     if (roll < 0.80) return defs[2];
@@ -427,7 +446,7 @@
     const exp = Math.max(10, Math.round((def.exp || 40) * rewMul));
     const gold = Math.max(6, Math.round((def.gold || 20) * rewMul));
 
-    return {
+    const obj = {
       def, gx, gy, homeX: gx, homeY: gy,
       lv, size: dynSize,
       hp: maxHp, maxHp, dmg, exp, gold,
@@ -439,6 +458,8 @@
       alertT: 0, aggroLock: 0, enraged: false,
       ...extra
     };
+    if (window.V24_SYSTEMS && window.V24_SYSTEMS.maybeMutateMonster) window.V24_SYSTEMS.maybeMutateMonster(obj, extra.depthRatio || 0);
+    return obj;
   }
 
   // =========================================================================
@@ -618,6 +639,7 @@
       window.LEVEL_SYSTEM.addExp(xpGain, { gx: m.gx, gy: m.gy });
     }
     if (window.QUEST_SYSTEM) window.QUEST_SYSTEM.onMonsterKilled();
+    if (window.V24_SYSTEMS && window.V24_SYSTEMS.onMutantKilled) window.V24_SYSTEMS.onMutantKilled(m, state.hooks);
 
     if (m.trialId && state.activeTrial && state.activeTrial.id === m.trialId) {
       state.activeTrial.remaining--;
@@ -940,6 +962,7 @@
       }
     }
 
+    if (window.V24_SYSTEMS && window.V24_SYSTEMS.handleInteract && window.V24_SYSTEMS.handleInteract(zone, hero)) return true;
     if (data.merchant && Math.hypot(hero.gx - data.merchant.gx, hero.gy - data.merchant.gy) <= 3.6) {
       openWanderingMerchant(data.rk);
       return true;
@@ -954,6 +977,7 @@
 
   function update(dt, zone, hero) {
     if (!zone || zone.isInterior || !hero) return;
+    if (window.V24_SYSTEMS && window.V24_SYSTEMS.update) window.V24_SYSTEMS.update(dt, zone, hero);
     const data = ensureZoneAdventure(zone);
     if (!data) return;
     if (_lastHeroGx != null && dt > 0.001) {
@@ -1250,6 +1274,12 @@
     const phase = now * (isHover ? 0.0055 : 0.012) + m.homeX;
     const bob = isHover ? (-5 + Math.sin(phase) * 3.5) : (-Math.abs(Math.sin(phase)) * 2.6);
 
+    if (m.mutantType) {
+      const mp = 0.6 + 0.4 * Math.sin(now * 0.01 + m.homeX);
+      ctx.strokeStyle = m.mutantType === 'golden' ? `rgba(255, 215, 64, ${mp.toFixed(2)})` : `rgba(180, 70, 255, ${mp.toFixed(2)})`;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.ellipse(Math.round(w.wx), Math.round(sy + 1), Math.round(sz * 0.46), Math.round(sz * 0.21), 0, 0, Math.PI * 2); ctx.stroke();
+    }
     if (m.def.isElite) {
       const ep = 0.55 + 0.45 * Math.sin(now * 0.008 + m.homeY);
       ctx.strokeStyle = m.enraged
@@ -1469,6 +1499,8 @@
         drawSingleMonster(ctx, m, zone, hero, gridToWorld, getGroundScreenY, LAND_ELEV, now);
       }
     }
+
+    if (window.V24_SYSTEMS && window.V24_SYSTEMS.renderWorldOverlay) window.V24_SYSTEMS.renderWorldOverlay(ctx, zone, hero, gridToWorld, getGroundScreenY, LAND_ELEV, now);
 
     // 7) Projectiles & Damage Numbers
     for (const pr of data.projectiles) {

@@ -601,7 +601,21 @@
       magma_hammer:      { col: '#ff6b2b', reach: 0.7,  critAdd: 0.06, aoeSpin: 1.25, status: 'burn' },
       supernova_cleaver: { col: '#ff8533', reach: 1.1,  critAdd: 0.10, aoeSpin: 1.35, status: 'burn' },
       neon_katana:       { col: '#38f8ff', reach: 0.7,  critAdd: 0.15, status: 'shock' },
-      singularity_edge:  { col: '#c77dff', reach: 1.4,  critAdd: 0.16, pullSpin: true, lifesteal: 0.04 }
+      singularity_edge:     { col: '#c77dff', reach: 1.4,  critAdd: 0.16, pullSpin: true, lifesteal: 0.04 },
+      wind_twinblades:      { col: '#7ce8ff', reach: 0.6,  critAdd: 0.12 },
+      moss_greatmaul:       { col: '#80ed99', reach: 0.9,  aoeSpin: 1.35 },
+      elder_vinebow:        { col: '#52d669', reach: 3.2,  critAdd: 0.08 },
+      spore_staff:          { col: '#c77dff', reach: 2.6,  status: 'burn', lifesteal: 0.03 },
+      anubis_spear:         { col: '#ffd166', reach: 2.4,  critAdd: 0.10, burnBonus: 1.2 },
+      desert_chakram:       { col: '#ff8533', reach: 2.8,  status: 'burn', aoeSpin: 1.4 },
+      aetherion_blades:     { col: '#5ef2ff', reach: 1.2,  critAdd: 0.14, status: 'shock' },
+      yggdrathor_scepter:   { col: '#6eff5e', reach: 2.5,  lifesteal: 0.07 },
+      ra_amon_scythe:       { col: '#ffae38', reach: 1.6,  critAdd: 0.12, status: 'burn', burnBonus: 1.3 },
+      starlight_greatsword: { col: '#8ecae6', reach: 2.0,  critAdd: 0.16, aoeSpin: 1.45 },
+      nebula_scythe:        { col: '#c77dff', reach: 2.2,  critAdd: 0.18, lifesteal: 0.06 },
+      blackhole_lance:      { col: '#9d4edd', reach: 2.8,  critAdd: 0.20, pullSpin: true },
+      celestial_claymore:   { col: '#ffd166', reach: 2.4,  critAdd: 0.22, aoeSpin: 1.6, status: 'burn' },
+      aeternus_eclipse:     { col: '#ff5d8f', reach: 3.0,  critAdd: 0.28, pullSpin: true, lifesteal: 0.08, aoeSpin: 1.8 }
     };
     const wp = (heldId && WEAPON_PASSIVES[heldId]) ? WEAPON_PASSIVES[heldId] : null;
 

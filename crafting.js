@@ -178,6 +178,21 @@
         { id: 'boss_crown', label: 'Vương Miện Boss', qty: 1 }
       ]
     },
+    // --- v24 EXPANSION: 6 BIOME WEAPONS + 3 BOSS F3 + 5 COSMIC WEAPONS (UP TO 950Sx!) ---
+    { id: 'wind_twinblades', cat: 'weapon', tier: 'T1 Meadow+', tierCls: 't-rare', stat: '⚔ +210 ATK', name: 'Song Đao Gió', tag: 'VŨ KHÍ MỞ RỘNG • MEADOW', desc: 'Song đao nhẹ như gió, đánh cực nhanh +12% Crit.', ingredients: [{ id: 'iron_ore', label: 'Quặng sắt', qty: 3 }, { id: 'oak_wood', label: 'Gỗ bất kỳ', qty: 3, anyWood: true }] },
+    { id: 'moss_greatmaul', cat: 'weapon', tier: 'T1 Meadow+', tierCls: 't-rare', stat: '⚔ +340 ATK', name: 'Đại Chùy Đá Rêu', tag: 'VŨ KHÍ MỞ RỘNG • MEADOW', desc: 'Chùy đá khắc rune cổ, đập choáng diện rộng.', ingredients: [{ id: 'stone', label: 'Đá cuội', qty: 6 }, { id: 'iron_ore', label: 'Quặng sắt', qty: 3 }] },
+    { id: 'elder_vinebow', cat: 'weapon', tier: 'T2 Woods+', tierCls: 't-epic', stat: '⚔ +9.5K ATK', name: 'Cung Dây Leo Cổ Thụ', tag: 'VŨ KHÍ MỞ RỘNG • WOODS', desc: 'Bắn tên năng lượng xanh xuyên mục tiêu tầm xa.', ingredients: [{ id: 'oak_wood', label: 'Gỗ bất kỳ', qty: 5, anyWood: true }, { id: 'resin', label: 'Nhựa vàng', qty: 4 }] },
+    { id: 'spore_staff', cat: 'weapon', tier: 'T2 Woods+', tierCls: 't-epic', stat: '⚔ +18K ATK', name: 'Trượng Nấm Bào Tử', tag: 'VŨ KHÍ MỞ RỘNG • WOODS', desc: 'Cầu độc bào tử nổ lan đồng thời hồi MP mỗi đòn trúng.', ingredients: [{ id: 'glow_shroom', label: 'Nấm phát quang', qty: 6 }, { id: 'ancient_leaf', label: 'Lá Cổ Thụ', qty: 1 }] },
+    { id: 'anubis_spear', cat: 'weapon', tier: 'T3 Pyramid+', tierCls: 't-leg', stat: '⚔ +2.6M ATK', name: 'Thương Hoàng Kim Anubis', tag: 'VŨ KHÍ MỞ RỘNG • PYRAMID', desc: 'Chọc tầm siêu xa xuyên giáp quái sa mạc.', ingredients: [{ id: 'desert_amber', label: 'Hổ phách sa mạc', qty: 6 }, { id: 'ancient_relic', label: 'Di vật cổ đại', qty: 2 }] },
+    { id: 'desert_chakram', cat: 'weapon', tier: 'T3 Pyramid+', tierCls: 't-leg', stat: '⚔ +5.2M ATK', name: 'Song Luân Sa Mạc', tag: 'VŨ KHÍ MỞ RỘNG • PYRAMID', desc: 'Đĩa lửa mặt trời xoay boomerang thiêu đốt mọi quái chạm phải.', ingredients: [{ id: 'desert_amber', label: 'Hổ phách sa mạc', qty: 8 }, { id: 'starlight_dust', label: 'Mảnh Ánh Sao', qty: 2 }] },
+    { id: 'aetherion_blades', cat: 'weapon', tier: 'BOSS F3', tierCls: 't-leg', stat: '⚔ +880 ATK', name: 'Song Kiếm Aetherion', tag: 'VŨ KHÍ BOSS TẦNG 3 • MEADOW', desc: 'Kiếm sấm sét hoàng kim rèn từ lõi Boss Tầng 3 Meadow.', ingredients: [{ id: 'wind_twinblades', label: 'Song Đao Gió', qty: 1 }, { id: 'starlight_dust', label: 'Mảnh Ánh Sao', qty: 3 }] },
+    { id: 'yggdrathor_scepter', cat: 'weapon', tier: 'BOSS F3', tierCls: 't-leg', stat: '⚔ +48K ATK', name: 'Quyền Trượng Yggdrathor', tag: 'VŨ KHÍ BOSS TẦNG 3 • WOODS', desc: 'Quyền trượng Đại Thụ hồi máu & MP liên tục.', ingredients: [{ id: 'spore_staff', label: 'Trượng Nấm Bào Tử', qty: 1 }, { id: 'ancient_leaf', label: 'Lá Cổ Thụ', qty: 3 }] },
+    { id: 'ra_amon_scythe', cat: 'weapon', tier: 'BOSS F3', tierCls: 't-leg', stat: '⚔ +12M ATK', name: 'Tử Đao Ra-Amon', tag: 'VŨ KHÍ BOSS TẦNG 3 • PYRAMID', desc: 'Lưỡi hái hỏa diễm mặt trời chém nổ nhật thực.', ingredients: [{ id: 'desert_chakram', label: 'Song Luân Sa Mạc', qty: 1 }, { id: 'ancient_relic', label: 'Di vật cổ đại', qty: 4 }] },
+    { id: 'starlight_greatsword', cat: 'weapon', tier: 'COSMIC I', tierCls: 't-leg', stat: '⚔ +15Qa ATK', name: 'Đại Đao Tinh Quang', tag: 'THẦN BINH VŨ TRỤ • 15Qa', desc: 'Lưỡi đao chứa dải ngân hà, chém sóng tinh quang.', ingredients: [{ id: 'singularity_edge', label: 'Thần Kiếm Hố Đen', qty: 1 }, { id: 'starlight_dust', label: 'Mảnh Ánh Sao', qty: 10 }] },
+    { id: 'nebula_scythe', cat: 'weapon', tier: 'COSMIC II', tierCls: 't-leg', stat: '⚔ +600Qi ATK', name: 'Lưỡi Hái Tinh Vân', tag: 'THẦN BINH VŨ TRỤ • 600Qi', desc: 'Gặt linh hồn tinh vân, hút máu & chí mạng cực đại.', ingredients: [{ id: 'starlight_greatsword', label: 'Đại Đao Tinh Quang', qty: 1 }, { id: 'starlight_dust', label: 'Mảnh Ánh Sao', qty: 15 }] },
+    { id: 'blackhole_lance', cat: 'weapon', tier: 'COSMIC III', tierCls: 't-leg', stat: '⚔ +28Sx ATK', name: 'Thương Hố Đen', tag: 'THẦN BINH VŨ TRỤ • 28Sx', desc: 'Đâm xuyên không gian tạo hố đen mini hút toàn bộ quái.', ingredients: [{ id: 'nebula_scythe', label: 'Lưỡi Hái Tinh Vân', qty: 1 }, { id: 'neon_core', label: 'Lõi Neon', qty: 15 }] },
+    { id: 'celestial_claymore', cat: 'weapon', tier: 'COSMIC IV', tierCls: 't-leg', stat: '⚔ +190Sx ATK', name: 'Cự Kiếm Thiên Thể', tag: 'THẦN BINH VŨ TRỤ • 190Sx', desc: 'Mảnh thiên thạch hắc diện thạch kết nối bởi năng lượng sao.', ingredients: [{ id: 'blackhole_lance', label: 'Thương Hố Đen', qty: 1 }, { id: 'boss_crown', label: 'Vương Miện Boss', qty: 2 }] },
+    { id: 'aeternus_eclipse', cat: 'weapon', tier: 'APEX 950Sx', tierCls: 't-leg', stat: '⚔ +950Sx ATK', name: 'Thần Khí AETERNUS ECLIPSE', tag: 'THẦN KHÍ TỐI THƯỢNG • 950Sx', desc: 'Vũ khí tối thượng mạnh nhất vũ trụ ISO PLAYGROUND (950Sx ATK)!', ingredients: [{ id: 'celestial_claymore', label: 'Cự Kiếm Thiên Thể', qty: 1 }, { id: 'boss_crown', label: 'Vương Miện Boss', qty: 3 }, { id: 'starlight_dust', label: 'Mảnh Ánh Sao', qty: 25 }] },
 
     // --- ARMOR & OFFHAND ---
     {
@@ -575,6 +590,20 @@
       supernova_cleaver:   'supernova_cleaver',
       neon_katana:         'neon_katana',
       singularity_edge:    'singularity_edge',
+      wind_twinblades:     'wind_twinblades',
+      moss_greatmaul:      'moss_greatmaul',
+      elder_vinebow:       'elder_vinebow',
+      spore_staff:         'spore_staff',
+      anubis_spear:        'anubis_spear',
+      desert_chakram:      'desert_chakram',
+      aetherion_blades:    'aetherion_blades',
+      yggdrathor_scepter:  'yggdrathor_scepter',
+      ra_amon_scythe:      'ra_amon_scythe',
+      starlight_greatsword:'starlight_greatsword',
+      nebula_scythe:       'nebula_scythe',
+      blackhole_lance:     'blackhole_lance',
+      celestial_claymore:  'celestial_claymore',
+      aeternus_eclipse:    'aeternus_eclipse',
       leather_armor:       'leather_armor',
       iron_armor:          'iron_armor',
       crystal_shield:      'crystal_shield',

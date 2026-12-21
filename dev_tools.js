@@ -365,7 +365,7 @@
   // 5. [F4] DEV CONSOLE v16 — CLEAN 4-TAB OBSIDIAN/BRASS UI
   // =========================================================================
   const ALL_WEAPON_IDS = [
-    'wooden_sword', 'stone_sword', 'iron_sword',
+    'wooden_sword', 'stone_sword', 'iron_sword', 'wind_twinblades', 'moss_greatmaul', 'aetherion_blades', 'elder_vinebow', 'spore_staff', 'yggdrathor_scepter', 'anubis_spear', 'desert_chakram', 'ra_amon_scythe', 'starlight_greatsword', 'nebula_scythe', 'blackhole_lance', 'celestial_claymore', 'aeternus_eclipse',
     'emerald_glaive', 'verdant_reaper',
     'solar_blade', 'eclipse_scimitar',
     'crystal_sword', 'frost_battleaxe',

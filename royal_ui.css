@@ -1,0 +1,198 @@
+/* ============================================================================
+ * ROYAL OBSIDIAN & BRUSHED GOLD UI OVERHAUL (royal_ui.css — v24)
+ * Unifies HUD, Boss Bar, Hotbar, Skill Bar, Inventory, Crafting, Talent Tree & Codex
+ * with obsidian surfaces, engraved gold trim, and delayed damage trail bars.
+ * ============================================================================ */
+
+:root {
+  --royal-bg: rgba(14, 12, 22, 0.94);
+  --royal-bg-deep: #0b0914;
+  --royal-panel: linear-gradient(180deg, rgba(26, 22, 38, 0.96) 0%, rgba(13, 11, 22, 0.98) 100%);
+  --royal-gold: #e6b86a;
+  --royal-gold-bright: #ffe29a;
+  --royal-gold-dim: rgba(230, 184, 106, 0.34);
+  --royal-border: 1.5px solid rgba(230, 184, 106, 0.48);
+  --royal-shadow: 0 10px 30px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 232, 168, 0.16);
+}
+
+/* 1. Top Bar & HUD Panels */
+.top-bar,
+.hud-panel .card,
+#survival-hud,
+#rpg-action-dock,
+.rpg-dock,
+#hero-skills-bar,
+.hs-bar,
+#boss-hud,
+.boss-hud-wrap {
+  border-color: rgba(230, 184, 106, 0.45) !important;
+  box-shadow: var(--royal-shadow) !important;
+}
+
+#survival-hud {
+  background: var(--royal-panel) !important;
+  border: var(--royal-border) !important;
+  border-radius: 10px !important;
+  padding: 8px 10px !important;
+}
+
+/* Delayed Damage Trail Bar (HUD HP & Boss Bar) */
+.surv-bar {
+  position: relative !important;
+  overflow: hidden !important;
+  background: #0a0812 !important;
+  border: 1px solid rgba(230, 184, 106, 0.32) !important;
+}
+
+.surv-fill.hp {
+  position: relative;
+  z-index: 2;
+  background: linear-gradient(90deg, #b81d38 0%, #ef476f 65%, #ff758f 100%) !important;
+  transition: width 0.12s ease-out !important;
+}
+
+.surv-fill.hp-trail {
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  z-index: 1;
+  background: linear-gradient(90deg, #ffb703, #ffe082);
+  transition: width 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.surv-fill.mp {
+  background: linear-gradient(90deg, #1a65c7 0%, #38b6ff 70%, #7ce8ff 100%) !important;
+}
+
+.surv-fill.sta {
+  background: linear-gradient(90deg, #2a9d63 0%, #52d681 70%, #a8f5b8 100%) !important;
+}
+
+.surv-fill.en {
+  background: linear-gradient(90deg, #c97a16 0%, #f4a236 70%, #ffd166 100%) !important;
+}
+
+/* Royal Boss Bar */
+#boss-hud, .boss-hud-card, .boss-bar-panel {
+  background: var(--royal-panel) !important;
+  border: 2px solid rgba(230, 184, 106, 0.65) !important;
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.75), 0 0 22px rgba(230, 184, 106, 0.18) !important;
+}
+
+.boss-hp-trail {
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  background: linear-gradient(90deg, #ffd166, #fff0b3);
+  transition: width 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* 2. Unified Modals: Inventory, Crafting, Talent Tree, Codex, RPG Shop */
+.ir-modal-card,
+.craft-modal-card,
+.codex-card,
+.tt-card,
+.rpg-modal-card {
+  background: var(--royal-panel) !important;
+  border: 2px solid rgba(230, 184, 106, 0.56) !important;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.82), inset 0 1px 0 rgba(255, 232, 168, 0.22) !important;
+  border-radius: 12px !important;
+}
+
+.ir-header, .craft-head, .codex-head, .tt-head, .rpg-m-head {
+  background: linear-gradient(90deg, rgba(230, 184, 106, 0.16) 0%, rgba(16, 13, 28, 0.92) 55%, rgba(230, 184, 106, 0.12) 100%) !important;
+  border-bottom: 1.5px solid rgba(230, 184, 106, 0.38) !important;
+  color: var(--royal-gold-bright) !important;
+}
+
+/* 3. Hotbar & Skill Bar Gold Trim */
+#rpg-action-dock, .hb-bar {
+  background: linear-gradient(180deg, rgba(22, 18, 34, 0.95), rgba(10, 8, 18, 0.98)) !important;
+  border: 1.5px solid rgba(230, 184, 106, 0.5) !important;
+  border-radius: 12px !important;
+}
+
+.hb-slot.active, .hs-slot.ready:hover {
+  border-color: var(--royal-gold-bright) !important;
+  box-shadow: 0 0 14px rgba(255, 214, 102, 0.42), inset 0 0 8px rgba(255, 214, 102, 0.2) !important;
+}
+
+/* 4. v24 Rarity Badges & Reforge Panel */
+.v24-rarity-common    { color: #d8dce6 !important; border-color: rgba(180, 190, 210, 0.45) !important; }
+.v24-rarity-rare      { color: #5ecbff !important; border-color: rgba(94, 203, 255, 0.72) !important; box-shadow: 0 0 10px rgba(94, 203, 255, 0.22); }
+.v24-rarity-epic      { color: #c77dff !important; border-color: rgba(199, 125, 255, 0.78) !important; box-shadow: 0 0 12px rgba(199, 125, 255, 0.28); }
+.v24-rarity-legendary { color: #ffd166 !important; border-color: rgba(255, 209, 102, 0.85) !important; box-shadow: 0 0 14px rgba(255, 209, 102, 0.34); }
+.v24-rarity-mythic    { color: #ff5d8f !important; border-color: rgba(255, 93, 143, 0.92) !important; box-shadow: 0 0 18px rgba(255, 93, 143, 0.44); }
+
+.v24-reforge-box {
+  margin-top: 10px;
+  padding: 10px 12px;
+  background: rgba(10, 8, 18, 0.86);
+  border: 1.5px solid rgba(230, 184, 106, 0.45);
+  border-radius: 9px;
+}
+
+.v24-reforge-btn {
+  margin-top: 8px;
+  width: 100%;
+  padding: 8px 12px;
+  border-radius: 7px;
+  border: 1.5px solid #ffd166;
+  background: linear-gradient(180deg, #5a3c12, #321f08);
+  color: #ffe8a3;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.12s ease, filter 0.15s ease;
+}
+.v24-reforge-btn:hover { filter: brightness(1.18); transform: translateY(-1px); }
+
+/* 5. v24 Event & Wave Arena Floating Banner */
+#v24-event-banner {
+  position: fixed;
+  top: 56px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 95;
+  display: none;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 16px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(40, 8, 18, 0.92), rgba(20, 12, 32, 0.95));
+  border: 1.5px solid rgba(255, 196, 92, 0.72);
+  color: #ffe8a3;
+  font: 800 12px/1.2 Consolas, monospace;
+  letter-spacing: 0.5px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+  pointer-events: none;
+}
+#v24-event-banner.visible { display: flex; }
+
+#v24-arena-hud {
+  position: fixed;
+  top: 96px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 94;
+  display: none;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 16px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgba(24, 16, 36, 0.94), rgba(12, 8, 20, 0.96));
+  border: 1.5px solid #e6b86a;
+  color: #ffe8a3;
+  font: 800 12px/1.2 Consolas, monospace;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.72);
+}
+#v24-arena-hud.visible { display: flex; }
+#v24-arena-hud button {
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid #ff6b6b;
+  background: rgba(140, 24, 42, 0.85);
+  color: #fff;
+  font-weight: 800;
+  cursor: pointer;
+}
