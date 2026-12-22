@@ -22,7 +22,8 @@
     popups: [],       // { gx, gy, ox, oy, vx, vy, text, col, outline, size, crit, rainbow, life, maxLife }
     orbs: [],         // { gx, gy, z, vx, vy, vz, col, kind, life }
     bursts: [],       // { gx, gy, ox, oy, vx, vy, col, sz, life, maxLife }
-    rings: [],        // { gx, gy, maxR, col, t, dur }
+    rings: [],
+    impacts: [],        // { gx, gy, maxR, col, t, dur }
     slashes: [],      // { gx, gy, ang, isSpin, col, col2, life, maxLife, reach }
     streak: 0,
     streakT: 0,
@@ -111,8 +112,18 @@
       maxLife: crit ? 1.05 : 0.85
     });
 
-    // Crisp hit impact sparks
+    // Crisp pixel-art hit impact burst (Row 3 of vfx_basic_slash!)
     if (!isHeal && !isStatus) {
+      if (state.impacts.length < 18) {
+        state.impacts.push({
+          gx, gy,
+          yOff: opts.yOff != null ? opts.yOff + 8 : -18,
+          size: crit ? 76 : 52,
+          rot: (Math.random() - 0.5) * 0.9,
+          t: 0,
+          dur: crit ? 0.28 : 0.21
+        });
+      }
       const spCnt = crit ? 6 : 3;
       const spCol = crit ? '#ffe066' : (opts.color || '#ffffff');
       for (let i = 0; i < spCnt; i++) {
@@ -162,14 +173,13 @@
       saveKills();
     }
 
-    // Expanding shockwave ring
-    if (state.rings.length < 18) {
-      state.rings.push({
-        gx, gy,
-        maxR: isElite ? 58 : 34,
-        col: isElite ? '#ffe066' : col1,
-        t: 0,
-        dur: isElite ? 0.45 : 0.32
+    // Pixel-art kill impact burst (zero HTML ellipse ring!)
+    if (state.impacts.length < 18) {
+      state.impacts.push({
+        gx, gy, yOff: -18,
+        size: isElite ? 118 : 78,
+        rot: Math.random() * Math.PI,
+        t: 0, dur: isElite ? 0.36 : 0.26
       });
     }
 
@@ -271,6 +281,10 @@
     }
 
     // Shockwave rings
+    for (let i = state.impacts.length - 1; i >= 0; i--) {
+      state.impacts[i].t += dt;
+      if (state.impacts[i].t >= state.impacts[i].dur) state.impacts.splice(i, 1);
+    }
     for (let i = state.rings.length - 1; i >= 0; i--) {
       const r = state.rings[i];
       r.t += dt;
@@ -313,64 +327,55 @@
     if (!zone) return;
     ctx.save();
 
-    // 1) Expanding Kill Shockwave Rings
-    for (let i = 0; i < state.rings.length; i++) {
-      const r = state.rings[i];
-      const p = gridToWorld(r.gx, r.gy);
-      const sy = getGroundScreenY(r.gx, r.gy, LAND_ELEV, 0);
-      const k = r.t / r.dur;
-      const rad = Math.max(4, r.maxR * (0.2 + k * 0.8));
-      ctx.globalAlpha = Math.max(0, (1 - k) * 0.85);
-      ctx.strokeStyle = r.col;
-      ctx.lineWidth = Math.max(1.2, (1 - k) * 4.5);
-      ctx.beginPath();
-      ctx.ellipse(p.wx, sy, rad, rad * 0.48, 0, 0, Math.PI * 2);
-      ctx.stroke();
-    }
+    // 1 & 2) 100% Pixel-Art 16-Frame Normal Sword Slash Combo (vfx_basic_slash.png — ZERO HTML arcs!)
+    const slSheet = window.GAME_ASSETS && window.GAME_ASSETS.vfxExtra && window.GAME_ASSETS.vfxExtra.basic_slash;
+    if (slSheet && slSheet.img) {
+      ctx.imageSmoothingEnabled = false;
+      for (let i = 0; i < state.slashes.length; i++) {
+        const sl = state.slashes[i];
+        const p = gridToWorld(sl.gx, sl.gy);
+        const sy = getGroundScreenY(sl.gx, sl.gy, LAND_ELEV, 0) - 18;
+        const prog = Math.max(0, Math.min(0.999, 1 - (sl.life / sl.maxLife)));
+        const colIdx = Math.min(3, Math.floor(prog * 4));
+        const sx = Math.cos(sl.ang) - Math.sin(sl.ang);
+        const sdy = (Math.cos(sl.ang) + Math.sin(sl.ang)) * 0.5;
+        const scrAng = Math.atan2(sdy, sx);
 
-    // 2) Multi-Layer Tapered Crescent Slashes
-    for (let i = 0; i < state.slashes.length; i++) {
-      const sl = state.slashes[i];
-      const p = gridToWorld(sl.gx, sl.gy);
-      const sy = getGroundScreenY(sl.gx, sl.gy, LAND_ELEV, 0) - 18;
-      const prog = 1 - (sl.life / sl.maxLife);
-      const alpha = Math.max(0, 1 - prog * prog);
-      const sx = Math.cos(sl.ang) - Math.sin(sl.ang);
-      const sdy = (Math.cos(sl.ang) + Math.sin(sl.ang)) * 0.5;
-      const scrAng = Math.atan2(sdy, sx);
-
-      ctx.save();
-      ctx.translate(p.wx, sy);
-      ctx.globalAlpha = alpha;
-      if (sl.isSpin) {
-        const rr = sl.reach * (0.72 + prog * 0.35);
-        ctx.scale(1, 0.58);
-        ctx.rotate(prog * Math.PI * 2.4);
-        ctx.strokeStyle = sl.col;
-        ctx.lineWidth = 10 * (1 - prog * 0.45);
-        ctx.beginPath(); ctx.arc(0, 0, rr, 0, Math.PI * 1.65); ctx.stroke();
-        ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 3.5 * (1 - prog * 0.4);
-        ctx.beginPath(); ctx.arc(0, 0, rr - 3, 0.15, Math.PI * 1.45); ctx.stroke();
-      } else {
-        const swingDir = (sl.step % 2 === 0) ? 1 : -1;
-        const sweepStart = scrAng - 1.25 * swingDir + prog * 0.45 * swingDir;
-        const sweepEnd = scrAng + 1.15 * swingDir;
-        const a0 = Math.min(sweepStart, sweepEnd), a1 = Math.max(sweepStart, sweepEnd);
-        const rr = sl.reach * (0.85 + prog * 0.22);
-
-        // Outer elemental crescent glow
-        ctx.strokeStyle = sl.col;
-        ctx.lineCap = 'round';
-        ctx.lineWidth = 11 * (1 - prog * 0.5);
-        ctx.beginPath(); ctx.arc(0, 0, rr, a0, a1); ctx.stroke();
-
-        // Crisp bright razor blade edge
-        ctx.strokeStyle = sl.col2;
-        ctx.lineWidth = 3.8 * (1 - prog * 0.45);
-        ctx.beginPath(); ctx.arc(0, 0, rr + 2, a0 + 0.12, a1 - 0.12); ctx.stroke();
+        ctx.save();
+        ctx.translate(Math.round(p.wx), Math.round(sy));
+        ctx.globalAlpha = prog > 0.78 ? Math.max(0, (1 - prog) / 0.22) : 1;
+        if (sl.isSpin) {
+          // Row 2 (frames 8..11): 360-degree Cyan-Gold Whirlwind Finisher!
+          const sz = Math.round(sl.reach * 2.55);
+          ctx.drawImage(slSheet.img, colIdx * slSheet.fw, 2 * slSheet.fh, slSheet.fw, slSheet.fh, -sz / 2, -sz * 0.52, sz, sz);
+        } else {
+          // Row 0 (Cyan Slash 1) & Row 1 (Gold Reverse Slash 2) aimed along cursor direction!
+          const rowIdx = (sl.step % 2 === 0) ? 0 : 1;
+          const sz = Math.round(sl.reach * 2.35);
+          const fwd = sl.reach * 0.42;
+          ctx.translate(Math.round(Math.cos(scrAng) * fwd), Math.round(Math.sin(scrAng) * fwd));
+          ctx.rotate(scrAng);
+          if (rowIdx === 0) ctx.scale(-1, 1); // Orient cyan crescent tip cleanly forward
+          ctx.drawImage(slSheet.img, colIdx * slSheet.fw, rowIdx * slSheet.fh, slSheet.fw, slSheet.fh, -sz / 2, -sz / 2, sz, sz);
+        }
+        ctx.restore();
       }
-      ctx.restore();
+
+      // Row 3 (frames 12..15): Crisp Pixel-Art Hit & Kill Impact Spark Bursts!
+      for (let i = 0; i < state.impacts.length; i++) {
+        const im = state.impacts[i];
+        const p = gridToWorld(im.gx, im.gy);
+        const sy = getGroundScreenY(im.gx, im.gy, LAND_ELEV, 0) + im.yOff;
+        const prog = Math.max(0, Math.min(0.999, im.t / Math.max(0.01, im.dur)));
+        const colIdx = Math.min(3, Math.floor(prog * 4));
+        const sz = Math.round(im.size * (0.85 + prog * 0.35));
+        ctx.save();
+        ctx.translate(Math.round(p.wx), Math.round(sy));
+        ctx.rotate(im.rot || 0);
+        ctx.globalAlpha = prog > 0.72 ? Math.max(0, (1 - prog) / 0.28) : 1;
+        ctx.drawImage(slSheet.img, colIdx * slSheet.fw, 3 * slSheet.fh, slSheet.fw, slSheet.fh, -sz / 2, -sz / 2, sz, sz);
+        ctx.restore();
+      }
     }
 
     // 3) Burst Sparks & Debris

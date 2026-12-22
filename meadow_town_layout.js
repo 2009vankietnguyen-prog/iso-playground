@@ -322,7 +322,6 @@
     // v25 ROYAL TOWN SQUARE CENTERPIECES (Surrounding Center Meadow Hall!)
     placeBuilding('Quảng Trường Hoàng Gia', 'meadow_royal_fountain', C + 22, C - 22, 4, SPRITES.fountain, { frontTile: T.STONE_PLAZA, roadPad: 2, bldgPad: 3 });
     placeBuilding('Đấu Trường Vô Tận', 'prop_arena_statue', C + 22, C + 24, 3, SPRITES.fountain, { frontTile: T.STONE_PLAZA, roadPad: 2, bldgPad: 3 });
-    placeBuilding('Nhà Tinh Linh', 'prop_pet_house', C - 22, C + 22, 3, SPRITES.cabin, { frontTile: T.STONE_PLAZA, roadPad: 2, bldgPad: 3 });
     placeBuilding('Đe Rèn Tẩy Dòng', 'prop_open_forge', C - 22, C - 22, 4, SPRITES.steamTower, { frontTile: T.STONE_PLAZA, roadPad: 2, bldgPad: 3 });
     placeBuilding('Bảng Truy Nã', 'prop_bounty_board', C - 12, C + 54, 2, SPRITES.cabin, { frontTile: T.STONE_PLAZA, roadPad: 2, bldgPad: 3 });
     placeBuilding('Đài Dịch Chuyển', 'prop_teleport_gazebo', C + 16, C - 58, 3, SPRITES.fountain, { frontTile: T.STONE_PLAZA, roadPad: 2, bldgPad: 3 });

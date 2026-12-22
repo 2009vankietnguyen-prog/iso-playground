@@ -336,7 +336,6 @@
     h.placeBuilding('woods_spirit_archway', C + 58, C - 16, SPRITES.cabin, 42, 70, 4, { frontTile: T.DIRT_PATH });
     h.placeBuilding('woods_waterwheel_mill', C - 58, C - 16, SPRITES.cabin, 42, 70, 5, { enterable: true, poiType: 'forge', label: 'Xưởng Cưa Guồng Nước', desc: 'Xưởng chế biến gỗ quý & rèn trang bị rừng sâu.' });
     h.placeBuilding('prop_bounty_board', C - 16, C + 36, SPRITES.cabin, 42, 70, 2, { roadPad: 2, bldgPad: 3 });
-    h.placeBuilding('prop_pet_house', C + 18, C - 22, SPRITES.cabin, 42, 70, 3, { roadPad: 2, bldgPad: 3 });
     h.placeBuilding('prop_merchant_wagon', C + 18, C + 36, SPRITES.marketStall, 42, 70, 3, { roadPad: 2, bldgPad: 3 });
     h.spawnNpcAt(C - 26, C + 36, 2, 3);
     h.spawnNpcAt(C + 26, C + 36, 3, 3);

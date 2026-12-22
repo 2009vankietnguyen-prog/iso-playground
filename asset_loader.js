@@ -847,27 +847,30 @@
       ];
       for (const sid of SKILL_VFX_IDS) {
         const vFile = `assets/vfx/vfx_${sid}.png`;
+        const ver = (sid === 'black_hole') ? '?v=26' : '?v=23';
         tasks.push(
-          loadImage(vFile + '?v=23')
+          loadImage(vFile + ver)
             .then((img) => {
               const iw = img.naturalWidth || img.width;
               const ih = img.naturalHeight || img.height;
-              // Auto-detect 7x7 (49-frame 1008x1008) vs legacy 3x3 (9-frame 576x576)
-              const is49 = (iw >= 900 && ih >= 900);
-              const cols = is49 ? 7 : 3;
-              const rows = is49 ? 7 : 3;
+              let cols = 3, rows = 3, subSteps = 1;
+              if (sid === 'black_hole' && iw === 768 && ih === 768) {
+                cols = 4; rows = 4; subSteps = 2; // v26 crisp 16-frame 4x4 Black Hole!
+              } else if (iw >= 900 && ih >= 900) {
+                cols = 7; rows = 7; subSteps = 6; // 49-frame 7x7 Optical-Flow atlas
+              }
               state.skillVfx[sid] = {
                 img,
                 cols,
                 rows,
                 frames: cols * rows,
-                subSteps: is49 ? 6 : 1,
+                subSteps,
                 fw: Math.floor(iw / cols),
                 fh: Math.floor(ih / rows),
                 file: vFile
               };
             })
-            .catch(() => {}) // Smooth fallback to procedural VFX if PNG is missing
+            .catch(() => {})
         );
       }
 
@@ -1059,11 +1062,11 @@
         );
       }
 
-      // 24) Preload v25 Grand Overhaul: 24 New Biome Buildings/Props & 6 Floating Pet Companions!
+      // 24) Preload v25/v26 Biome Buildings & Interactive Centerpieces (pets removed!)
       const v25Houses = [
         'meadow_clocktower', 'meadow_cozy_inn', 'meadow_grand_greenhouse',
         'meadow_guild_lodge', 'meadow_royal_fountain', 'meadow_wishing_well',
-        'prop_bounty_board', 'prop_teleport_gazebo', 'prop_pet_house',
+        'prop_bounty_board', 'prop_teleport_gazebo',
         'prop_open_forge', 'prop_arena_statue', 'prop_merchant_wagon',
         'woods_ancient_treehouse', 'woods_glow_shroom_house', 'woods_moonwell_shrine',
         'woods_ranger_watchtower', 'woods_spirit_archway', 'woods_waterwheel_mill',
@@ -1080,17 +1083,28 @@
             .catch(() => {})
         );
       }
-      state.pets = state.pets || {};
-      const v25Pets = [
-        'pet_wind_golem', 'pet_emerald_dragon', 'pet_golden_scarab',
-        'pet_adventure_pup', 'pet_frost_owl', 'pet_aeternus_orb'
-      ];
-      for (const pk of v25Pets) {
-        const pf = `assets/pets/${pk}.png?v=25`;
+
+      // 25) Preload v26 Pure Pixel-Art Normal Slash, Railgun Beam & 6 Spell Projectiles!
+      state.vfxExtra = state.vfxExtra || {};
+      tasks.push(
+        loadImage('assets/vfx/vfx_basic_slash.png?v=26')
+          .then((img) => {
+            state.vfxExtra.basic_slash = { img, cols: 4, rows: 4, frames: 16, fw: Math.floor(img.naturalWidth / 4), fh: Math.floor(img.naturalHeight / 4) };
+          })
+          .catch(() => {})
+      );
+      tasks.push(
+        loadImage('assets/vfx/vfx_railgun_beam.png?v=26')
+          .then((img) => {
+            state.vfxExtra.railgun_beam = { img, cols: 2, rows: 4, frames: 8, fw: Math.floor(img.naturalWidth / 2), fh: Math.floor(img.naturalHeight / 4) };
+          })
+          .catch(() => {})
+      );
+      for (const pk of ['proj_frost_shard', 'proj_vine_arrow', 'proj_fire_comet', 'proj_holy_sword', 'proj_fire_dragon', 'proj_lightning_bolt']) {
         tasks.push(
-          loadImage(pf)
+          loadImage(`assets/vfx/${pk}.png?v=26`)
             .then((img) => {
-              state.pets[pk] = { img, w: img.naturalWidth, h: img.naturalHeight, file: pf };
+              state.vfxExtra[pk] = { img, w: img.naturalWidth, h: img.naturalHeight };
             })
             .catch(() => {})
         );

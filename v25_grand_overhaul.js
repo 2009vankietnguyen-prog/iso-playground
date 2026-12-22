@@ -2,49 +2,16 @@
   'use strict';
 
   /**
-   * ISO PLAYGROUND v25 — GRAND SURPRISE OVERHAUL ENGINE (v25_grand_overhaul.js)
-   * 1. 6 Floating Pet Companions ([P] or Pet House): smooth spring orbit, elemental aura & real stat buffs!
-   * 2. Dedicated Reforge / Tẩy Dòng Modal ([G] or Open Forge): 5-tier rarity roll + 1-3 substats + Đá Cường Hóa premium roll!
-   * 3. Dynamic Hunting Bounty Board ([N] or Bounty Board): 3 rotating contracts with instant rewards!
-   * 4. Interactive Shrine / Fountain / Wishing Well / Moon-Well / Solar Obelisk Blessings ([F]): 180s buff!
-   * 5. Action-RPG Style Rank & Combo DPS Meter (D -> SSS) + Delayed Boss HP Trail!
-   * 6. Cinematic Zone/District Entry Title Banner + Royal Quick-Access Side Dock!
+   * ISO PLAYGROUND v26 — ROYAL OVERHAUL ENGINE (v25_grand_overhaul.js)
+   * - Dedicated Reforge / Tẩy Dòng Modal ([G] or Open Forge)
+   * - Dynamic Hunting Bounty Board ([N] or Bounty Board)
+   * - Interactive Shrine / Fountain / Wishing Well / Moon-Well / Solar Obelisk Blessings ([F])
+   * - Action-RPG Style Rank & Combo DPS Meter (D -> SSS) + Delayed Boss HP Trail
+   * - Cinematic Zone Entry Title Banner + Clean Quick-Access Dock ([G] / [N])
+   * (All floating pets permanently removed in v26!)
    */
 
   const STORAGE_KEY = 'iso_v25_overhaul_v1';
-
-  const PETS = [
-    {
-      id: 'pet_adventure_pup', name: 'Cún Con Thám Hiểm', price: 0,
-      col: '#ffd166', buffText: '+18% EXP • +10% Vàng • Tự nhặt Mảnh Sao',
-      stats: { atkMul: 1.05, speedMul: 1.06, goldMul: 1.10, expMul: 1.18, crit: 0.02, hpRegen: 1.5, bossMul: 1.0 }
-    },
-    {
-      id: 'pet_wind_golem', name: 'Tiểu Golem Cối Xay', price: 600,
-      col: '#5ef2ff', buffText: '+15% Tốc Độ • +8% ATK • Gió lướt cực mượt',
-      stats: { atkMul: 1.08, speedMul: 1.15, goldMul: 1.0, expMul: 1.05, crit: 0.04, hpRegen: 1.0, bossMul: 1.0 }
-    },
-    {
-      id: 'pet_emerald_dragon', name: 'Rồng Tiên Rừng Ngọc', price: 1500,
-      col: '#52ff9a', buffText: '+18% ATK • Hồi +4 HP/giây • +5% Chí Mạng',
-      stats: { atkMul: 1.18, speedMul: 1.06, goldMul: 1.0, expMul: 1.08, crit: 0.05, hpRegen: 4.0, bossMul: 1.08 }
-    },
-    {
-      id: 'pet_golden_scarab', name: 'Bọ Hung Hoàng Kim', price: 2400,
-      col: '#ffbe0b', buffText: '+40% Vàng • +20% May Mắn • +12% ATK',
-      stats: { atkMul: 1.12, speedMul: 1.05, goldMul: 1.40, expMul: 1.12, crit: 0.04, hpRegen: 1.5, bossMul: 1.05 }
-    },
-    {
-      id: 'pet_frost_owl', name: 'Cú Tuyết Pha Lê', price: 3200,
-      col: '#8cf2ff', buffText: '+14% Chí Mạng • Hồi +3 MP/giây • +16% ATK',
-      stats: { atkMul: 1.16, speedMul: 1.08, goldMul: 1.05, expMul: 1.10, crit: 0.14, hpRegen: 2.0, mpRegen: 3.0, bossMul: 1.10 }
-    },
-    {
-      id: 'pet_aeternus_orb', name: 'Tinh Cầu Aeternus', price: 6500,
-      col: '#c77dff', buffText: '+28% Toàn Bộ ATK • +22% Diệt Boss • +10% Crit',
-      stats: { atkMul: 1.28, speedMul: 1.12, goldMul: 1.25, expMul: 1.25, crit: 0.10, hpRegen: 3.5, mpRegen: 2.5, bossMul: 1.22 }
-    }
-  ];
 
   const DEFAULT_BOUNTIES = [
     { id: 'b_slay8',   title: 'Quét Sạch Rừng Sâu',     desc: 'Tiêu diệt 8 quái vật bất kỳ',         kind: 'kill',   goal: 8,  prog: 0, gold: 450,  item: 'upgrade_stone', qty: 2, claimed: false },
@@ -59,7 +26,6 @@
 
   const INTERACTIVE_PROPS = {
     prop_bounty_board:    { action: 'bounty',   label: '[F] 📜 Mở Bảng Truy Nã [N]',       col: '#ffe082' },
-    prop_pet_house:       { action: 'pets',     label: '[F] 🐾 Nhà Tinh Linh Đồng Hành [P]',col: '#7ce8ff' },
     prop_open_forge:      { action: 'reforge',  label: '[F] ⚒ Lò Rèn Tẩy Dòng Vũ Khí [G]', col: '#ffae42' },
     prop_teleport_gazebo: { action: 'teleport', label: '[F] 🌀 Đài Dịch Chuyển [Tab]',      col: '#5ef2ff' },
     prop_arena_statue:    { action: 'arena',    label: '[F] 🏟️ Tượng Đấu Trường Vô Tận',    col: '#ffd166' },
@@ -67,16 +33,11 @@
   };
 
   const state = {
-    ownedPets: { pet_adventure_pup: true },
-    activePet: 'pet_adventure_pup',
-    petPos: { gx: 320, gy: 320, init: false },
     bounties: DEFAULT_BOUNTIES.map((b) => ({ ...b })),
     blessing: { name: '', timer: 0, atkMul: 1.0, speedMul: 1.0 },
     combo: { hits: 0, dmg: 0, timer: 0, maxT: 4.5 },
     lastBiome: '',
-    lastDistrict: '',
     zoneBannerT: 0,
-    ambientMotes: [],
     modalMode: null,
     hooks: {}
   };
@@ -86,19 +47,13 @@
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return;
       const d = JSON.parse(raw);
-      if (d.ownedPets) state.ownedPets = Object.assign({ pet_adventure_pup: true }, d.ownedPets);
-      if (d.activePet && state.ownedPets[d.activePet]) state.activePet = d.activePet;
       if (Array.isArray(d.bounties) && d.bounties.length === 3) state.bounties = d.bounties;
     } catch (_) {}
   }
 
   function save() {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({
-        ownedPets: state.ownedPets,
-        activePet: state.activePet,
-        bounties: state.bounties
-      }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ bounties: state.bounties }));
     } catch (_) {}
   }
 
@@ -107,24 +62,10 @@
     return String(Math.round(n || 0));
   }
 
-  function getActivePetDef() {
-    return PETS.find((p) => p.id === state.activePet) || PETS[0];
-  }
-
-  function getPetStats() {
-    const p = getActivePetDef();
+  function getBlessingStats() {
     const bAtk = state.blessing.timer > 0 ? state.blessing.atkMul : 1.0;
     const bSpd = state.blessing.timer > 0 ? state.blessing.speedMul : 1.0;
-    return {
-      atkMul: (p.stats.atkMul || 1.0) * bAtk,
-      speedMul: (p.stats.speedMul || 1.0) * bSpd,
-      goldMul: p.stats.goldMul || 1.0,
-      expMul: p.stats.expMul || 1.0,
-      crit: p.stats.crit || 0,
-      hpRegen: p.stats.hpRegen || 0,
-      mpRegen: p.stats.mpRegen || 0,
-      bossMul: p.stats.bossMul || 1.0
-    };
+    return { atkMul: bAtk, speedMul: bSpd, goldMul: 1.0, expMul: 1.0, crit: 0, hpRegen: 0, mpRegen: 0, bossMul: 1.0 };
   }
 
   // =========================================================================
@@ -152,12 +93,10 @@
       const qd = document.createElement('div');
       qd.id = 'v25-quick-dock';
       qd.innerHTML = `
-        <button class="v25-qbtn" id="v25-qb-pet"><span class="qk">P</span>🐾 Tinh Linh</button>
         <button class="v25-qbtn" id="v25-qb-reforge"><span class="qk">G</span>⚒ Tẩy Dòng</button>
         <button class="v25-qbtn" id="v25-qb-bounty"><span class="qk">N</span>📜 Truy Nã</button>
       `;
       document.body.appendChild(qd);
-      qd.querySelector('#v25-qb-pet').onclick = () => openModal('pets');
       qd.querySelector('#v25-qb-reforge').onclick = () => openModal('reforge');
       qd.querySelector('#v25-qb-bounty').onclick = () => openModal('bounty');
     }
@@ -234,7 +173,7 @@
   }
 
   // =========================================================================
-  // 2. ROYAL MODALS (PETS [P], REFORGE [G], BOUNTY BOARD [N])
+  // 2. ROYAL MODALS (REFORGE [G], BOUNTY BOARD [N])
   // =========================================================================
   function ensureModalEl() {
     let el = document.getElementById('v25-modal-overlay');
@@ -254,6 +193,7 @@
   }
 
   function openModal(mode) {
+    if (mode !== 'reforge' && mode !== 'bounty') return;
     state.modalMode = mode;
     renderModal();
     ensureModalEl().classList.add('open');
@@ -265,44 +205,7 @@
     const el = ensureModalEl();
     const gold = (window.RPG_SYSTEMS && window.RPG_SYSTEMS.state) ? window.RPG_SYSTEMS.state.gold : 0;
 
-    if (state.modalMode === 'pets') {
-      const cards = PETS.map((p) => {
-        const owned = !!state.ownedPets[p.id];
-        const eq = state.activePet === p.id;
-        const canBuy = !owned && gold >= p.price;
-        return `<div class="v25-pet-card ${eq ? 'equipped' : ''}">
-          <img src="assets/pets/${p.id}.png?v=25" alt="${p.name}" />
-          <div class="v25-pet-name">${p.name}</div>
-          <div class="v25-pet-buff">${p.buffText}</div>
-          <button class="v25-act-btn ${eq ? 'equipped' : (!owned && !canBuy ? 'dim' : '')}" data-pet="${p.id}">
-            ${eq ? '✓ Đang Đồng Hành' : (owned ? 'Triệu Hồi' : `🪙 Mở Khóa (${p.price} G)`)}
-          </button>
-        </div>`;
-      }).join('');
-      el.innerHTML = `<div class="v25-modal-card">
-        <div class="v25-m-head"><span>🐾 NHÀ TINH LINH ĐỒNG HÀNH [P] • 🪙 ${fmtNum(gold)} G</span><button class="v25-m-close" id="v25-mc">✕</button></div>
-        <div class="v25-m-body"><div class="v25-pet-grid">${cards}</div></div>
-      </div>`;
-      el.querySelector('#v25-mc').onclick = closeModal;
-      el.querySelectorAll('[data-pet]').forEach((btn) => {
-        btn.onclick = () => {
-          const pid = btn.dataset.pet;
-          const def = PETS.find((x) => x.id === pid);
-          if (!def) return;
-          if (!state.ownedPets[pid]) {
-            if (!window.RPG_SYSTEMS || window.RPG_SYSTEMS.state.gold < def.price) return;
-            window.RPG_SYSTEMS.state.gold -= def.price;
-            window.RPG_SYSTEMS.save();
-            state.ownedPets[pid] = true;
-            if (window.AudioSFX) window.AudioSFX.play('buy');
-          }
-          state.activePet = pid;
-          save();
-          if (state.hooks.showToast) state.hooks.showToast(`🐾 Triệu Hồi: ${def.name}`, def.buffText);
-          renderModal();
-        };
-      });
-    } else if (state.modalMode === 'reforge') {
+    if (state.modalMode === 'reforge') {
       const held = (window.HOTBAR_SYSTEM && window.HOTBAR_SYSTEM.getActiveItem) ? window.HOTBAR_SYSTEM.getActiveItem() : null;
       const isWeap = held && held.id && held.kind === 'weapon';
       let bodyHtml = '';
@@ -361,7 +264,6 @@
         };
       }
     } else if (state.modalMode === 'bounty') {
-      // Sync Arena Wave bounty progress live
       const bw = (window.V24_SYSTEMS && window.V24_SYSTEMS.state) ? window.V24_SYSTEMS.state.bestWave : 0;
       for (const b of state.bounties) {
         if (b.kind === 'wave' && !b.claimed) b.prog = Math.min(b.goal, Math.max(b.prog, bw));
@@ -384,7 +286,7 @@
         <div class="v25-m-head"><span>📜 BẢNG TRUY NÃ &amp; HỢP ĐỒNG SĂN [N]</span><button class="v25-m-close" id="v25-mc">✕</button></div>
         <div class="v25-m-body">
           ${rows}
-          <button class="v25-act-btn" id="v25-bounty-reset" style="margin-top:6px;">🔄 Làm Mới Hợp Đồng Mới (Miễn phí khi hoàn thành hết)</button>
+          <button class="v25-act-btn" id="v25-bounty-reset" style="margin-top:6px;">🔄 Làm Mới Hợp Đồng Mới</button>
         </div>
       </div>`;
       el.querySelector('#v25-mc').onclick = closeModal;
@@ -413,7 +315,7 @@
   }
 
   // =========================================================================
-  // 3. FIND NEARBY INTERACTIVE v25 STRUCTURES & SHRINES
+  // 3. INTERACTIVE TOWN CENTERPIECES & SHRINES
   // =========================================================================
   function findNearbyV25Prop(zone, hero) {
     if (!zone || !hero || !zone.propChunks || zone.isInterior || zone.isCave) return null;
@@ -450,7 +352,7 @@
         woods_moonwell_shrine: 'Giếng Ánh Trăng Rừng Ngọc',
         desert_oasis_bathhouse: 'Hồ Tắm Ốc Đảo Hoàng Gia',
         desert_solar_obelisk: 'Đài Dương Thạch Mặt Trời',
-        woods_spirit_archway: 'Cổng Tinh Linh Cổ Thụ'
+        woods_spirit_archway: 'Cổng Cổ Thụ Thần'
       };
       grantBlessing(names[k] || 'Thánh Đài');
       return true;
@@ -458,7 +360,6 @@
     const cfg = INTERACTIVE_PROPS[k];
     if (!cfg) return false;
     if (cfg.action === 'bounty') { openModal('bounty'); return true; }
-    if (cfg.action === 'pets') { openModal('pets'); return true; }
     if (cfg.action === 'reforge') { openModal('reforge'); return true; }
     if (cfg.action === 'teleport') {
       if (window.FULLMAP_SYSTEM && window.FULLMAP_SYSTEM.openModal) window.FULLMAP_SYSTEM.openModal();
@@ -477,7 +378,7 @@
   }
 
   // =========================================================================
-  // 4. UPDATE & WORLD-SPACE RENDERING (PET COMPANION, PROMPTS, BOSS TRAIL)
+  // 4. UPDATE & WORLD-SPACE PROMPTS (NO FLOATING PETS!)
   // =========================================================================
   function update(dt, zone, hero, inZone) {
     ensureHudElements();
@@ -511,7 +412,6 @@
       }
     }
 
-    // Sync Boss HP Delayed Trail Bar
     const bhFill = document.getElementById('bh-fill');
     if (bhFill && bhFill.parentElement) {
       let bhTrail = document.getElementById('bh-trail');
@@ -526,7 +426,6 @@
 
     if (!inZone || !zone || !hero) return;
 
-    // Trigger Cinematic Biome Banner when entering a new Biome!
     const rk = zone.regionKey || zone.key || 'MEADOW';
     if (!zone.isInterior && !zone.isCave && rk !== state.lastBiome) {
       state.lastBiome = rk;
@@ -535,68 +434,13 @@
         WOODS:   ['EMERALD WOODS',  'ĐẠI NGÀN RỪNG NGỌC • THÁNH ĐỊA CỔ THỤ'],
         PYRAMID: ['SUNKEN PYRAMID', 'ĐẾ CHẾ SA MẠC • ỐC ĐẢO HOÀNG KIM']
       };
-      const pair = bNames[rk] || [rk, 'ISO PLAYGROUND v25'];
+      const pair = bNames[rk] || [rk, 'ISO PLAYGROUND v26'];
       showZoneBanner(pair[0], pair[1]);
-    }
-
-    // Smooth Spring-Follow Pet Companion Physics
-    const targetGx = hero.gx - (hero.facingLeft ? -1.45 : 1.45);
-    const targetGy = hero.gy - 0.85;
-    if (!state.petPos.init || Math.hypot(state.petPos.gx - hero.gx, state.petPos.gy - hero.gy) > 18) {
-      state.petPos.gx = targetGx;
-      state.petPos.gy = targetGy;
-      state.petPos.init = true;
-    } else {
-      const sp = 1 - Math.exp(-5.5 * dt);
-      state.petPos.gx += (targetGx - state.petPos.gx) * sp;
-      state.petPos.gy += (targetGy - state.petPos.gy) * sp;
-    }
-
-    // Pet Passive HP / MP Regeneration
-    const ps = getPetStats();
-    if (ps.hpRegen > 0 && window.SURVIVAL_REBUILD && window.SURVIVAL_REBUILD.state) {
-      const mx = window.SURVIVAL_REBUILD.getMaxHp();
-      if (window.SURVIVAL_REBUILD.state.hp < mx) {
-        window.SURVIVAL_REBUILD.state.hp = Math.min(mx, window.SURVIVAL_REBUILD.state.hp + ps.hpRegen * dt);
-      }
-    }
-    if (ps.mpRegen > 0 && window.HERO_SKILLS && window.HERO_SKILLS.state) {
-      const mx = window.HERO_SKILLS.getMaxMana ? window.HERO_SKILLS.getMaxMana() : 100;
-      window.HERO_SKILLS.state.mana = Math.min(mx, (window.HERO_SKILLS.state.mana || 0) + ps.mpRegen * dt);
     }
   }
 
   function renderWorld(ctx, zone, hero, gridToWorld, getGroundScreenY, LAND_ELEV, now) {
     if (!zone || !hero) return;
-
-    // 1) Draw Floating Pet Companion with glowing aura & smooth bob!
-    const petDef = getActivePetDef();
-    const petAsset = window.GAME_ASSETS && window.GAME_ASSETS.pets && window.GAME_ASSETS.pets[petDef.id];
-    const pw = gridToWorld(state.petPos.gx, state.petPos.gy);
-    const py = getGroundScreenY(state.petPos.gx, state.petPos.gy, LAND_ELEV, hero.smoothElev || 0);
-    const bob = -18 + Math.sin(now * 0.0058) * 5.2;
-
-    ctx.save();
-    // Soft ground shadow beneath floating pet
-    ctx.fillStyle = 'rgba(10, 8, 22, 0.34)';
-    ctx.beginPath(); ctx.ellipse(Math.round(pw.wx), Math.round(py + 1), 10, 4.5, 0, 0, Math.PI * 2); ctx.fill();
-    // Elemental halo ring
-    const pulse = 0.45 + 0.35 * Math.sin(now * 0.007);
-    ctx.strokeStyle = petDef.col;
-    ctx.globalAlpha = pulse * 0.55;
-    ctx.lineWidth = 1.4;
-    ctx.beginPath(); ctx.ellipse(Math.round(pw.wx), Math.round(py + bob - 14), 17, 17, 0, 0, Math.PI * 2); ctx.stroke();
-    ctx.globalAlpha = 1;
-    if (petAsset && petAsset.img) {
-      const sz = 38;
-      ctx.imageSmoothingEnabled = false;
-      ctx.translate(Math.round(pw.wx), Math.round(py + bob));
-      if (hero.facingLeft) ctx.scale(-1, 1);
-      ctx.drawImage(petAsset.img, -sz / 2, -sz + 4, sz, sz);
-    }
-    ctx.restore();
-
-    // 2) Draw Interactive Prompt above nearby v25 Town Centerpiece / Shrine!
     const hit = findNearbyV25Prop(zone, hero);
     if (hit) {
       const p = hit.prop;
@@ -621,13 +465,7 @@
     }
   }
 
-  function unlockAllPets() {
-    for (const p of PETS) state.ownedPets[p.id] = true;
-    save();
-    if (state.modalMode === 'pets') renderModal();
-  }
-
-  // Hotkeys: [P] Pet Sanctuary, [G] Reforge Anvil, [N] Bounty Board
+  // Hotkeys: [G] Reforge Anvil, [N] Bounty Board
   window.addEventListener('keydown', (e) => {
     const inInput = !!(e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA'));
     if (inInput) return;
@@ -637,17 +475,16 @@
     }
     const k = e.key.toLowerCase();
     if (!document.body.classList.contains('in-zone')) return;
-    if (k === 'p') { e.preventDefault(); state.modalMode === 'pets' ? closeModal() : openModal('pets'); }
-    else if (k === 'g') { e.preventDefault(); state.modalMode === 'reforge' ? closeModal() : openModal('reforge'); }
+    if (k === 'g') { e.preventDefault(); state.modalMode === 'reforge' ? closeModal() : openModal('reforge'); }
     else if (k === 'n') { e.preventDefault(); state.modalMode === 'bounty' ? closeModal() : openModal('bounty'); }
   });
 
   load();
 
   window.V25_OVERHAUL = {
-    PETS,
     state,
-    getPetStats,
+    getBlessingStats,
+    getPetStats: getBlessingStats,
     showZoneBanner,
     onDealDamage,
     onMonsterKilled,
@@ -656,7 +493,6 @@
     closeModal,
     isOpen: () => !!state.modalMode,
     handleInteract,
-    unlockAllPets,
     update,
     renderWorld,
     registerHooks(h) { state.hooks = Object.assign(state.hooks, h || {}); }

@@ -628,7 +628,7 @@
       + ((window.HERO_EQUIP && window.HERO_EQUIP.getStats) ? (window.HERO_EQUIP.getStats().critBonus || 0) : 0)
       + (tt ? (tt.critChance || 0) : 0)
       + (wp && wp.critAdd ? wp.critAdd : 0)
-      + ((window.V25_OVERHAUL && window.V25_OVERHAUL.getPetStats) ? (window.V25_OVERHAUL.getPetStats().crit || 0) : 0);
+
     const crit = Math.random() < Math.min(0.88, 0.20 + critBonus);
     const burnMul = (wp && wp.burnBonus) ? wp.burnBonus : 1.0;
     const spinMul = isSpin ? (wp && wp.aoeSpin ? wp.aoeSpin : 1.25) : 1.0;
@@ -1945,8 +1945,8 @@
     }
     ctx.globalAlpha = 1;
 
-    // 9) Hero Slash Arcs
-    for (const sl of state.slashes) {
+    // 9) Hero Slash Arcs (disabled in v26 — rendered via 16-frame pixel sprite sheet in COMBAT_VFX!)
+    if (false) for (const sl of state.slashes) {
       const sp = gridToWorld(sl.gx, sl.gy);
       const sy = getGroundScreenY(sl.gx, sl.gy, LAND_ELEV, 0) - 18;
       const alpha = Math.max(0, sl.life / sl.maxLife);
