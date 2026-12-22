@@ -1,198 +1,308 @@
 /* ============================================================================
- * ROYAL OBSIDIAN & BRUSHED GOLD UI OVERHAUL (royal_ui.css — v24)
- * Unifies HUD, Boss Bar, Hotbar, Skill Bar, Inventory, Crafting, Talent Tree & Codex
- * with obsidian surfaces, engraved gold trim, and delayed damage trail bars.
+ * ROYAL OBSIDIAN & GILDED FANTASY UI OVERHAUL (royal_ui.css — v25)
+ * Complete aesthetic unification across HUD, Boss Bar, Hotbar, Skill Bar,
+ * Modals, Cinematic Zone Banner, Action-RPG Style Rank, Pet/Reforge/Bounty UI.
  * ============================================================================ */
 
 :root {
-  --royal-bg: rgba(14, 12, 22, 0.94);
-  --royal-bg-deep: #0b0914;
-  --royal-panel: linear-gradient(180deg, rgba(26, 22, 38, 0.96) 0%, rgba(13, 11, 22, 0.98) 100%);
+  --royal-bg: rgba(13, 11, 22, 0.94);
+  --royal-bg-deep: #090712;
+  --royal-panel: linear-gradient(180deg, rgba(28, 23, 42, 0.96) 0%, rgba(12, 10, 22, 0.98) 100%);
   --royal-gold: #e6b86a;
-  --royal-gold-bright: #ffe29a;
+  --royal-gold-bright: #ffe49c;
   --royal-gold-dim: rgba(230, 184, 106, 0.34);
-  --royal-border: 1.5px solid rgba(230, 184, 106, 0.48);
-  --royal-shadow: 0 10px 30px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 232, 168, 0.16);
+  --royal-border: 1.5px solid rgba(230, 184, 106, 0.52);
+  --royal-shadow: 0 12px 34px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 234, 174, 0.18);
 }
 
-/* 1. Top Bar & HUD Panels */
+/* 1. HUD Panels & Top Bar */
 .top-bar,
 .hud-panel .card,
+.biome-card,
 #survival-hud,
 #rpg-action-dock,
 .rpg-dock,
 #hero-skills-bar,
 .hs-bar,
+#boss-hp-hud,
 #boss-hud,
-.boss-hud-wrap {
-  border-color: rgba(230, 184, 106, 0.45) !important;
+.minimap-wrap {
+  border-color: rgba(230, 184, 106, 0.52) !important;
   box-shadow: var(--royal-shadow) !important;
 }
 
+.biome-card,
+.minimap-wrap,
 #survival-hud {
   background: var(--royal-panel) !important;
   border: var(--royal-border) !important;
-  border-radius: 10px !important;
-  padding: 8px 10px !important;
+  border-radius: 11px !important;
+}
+
+#survival-hud {
+  padding: 9px 11px !important;
+}
+
+.biome-name {
+  color: var(--royal-gold-bright) !important;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
 }
 
 /* Delayed Damage Trail Bar (HUD HP & Boss Bar) */
-.surv-bar {
+.surv-bar,
+.bh-bar {
   position: relative !important;
   overflow: hidden !important;
-  background: #0a0812 !important;
-  border: 1px solid rgba(230, 184, 106, 0.32) !important;
+  background: #090712 !important;
+  border: 1px solid rgba(230, 184, 106, 0.36) !important;
 }
 
-.surv-fill.hp {
+.surv-fill.hp,
+.bh-fill {
   position: relative;
   z-index: 2;
-  background: linear-gradient(90deg, #b81d38 0%, #ef476f 65%, #ff758f 100%) !important;
   transition: width 0.12s ease-out !important;
 }
 
-.surv-fill.hp-trail {
+.surv-fill.hp {
+  background: linear-gradient(90deg, #a81834 0%, #ef476f 65%, #ff85a1 100%) !important;
+}
+
+.surv-fill.hp-trail,
+.bh-trail {
   position: absolute;
   left: 0; top: 0; bottom: 0;
   z-index: 1;
-  background: linear-gradient(90deg, #ffb703, #ffe082);
-  transition: width 0.72s cubic-bezier(0.22, 1, 0.36, 1);
-  pointer-events: none;
-}
-
-.surv-fill.mp {
-  background: linear-gradient(90deg, #1a65c7 0%, #38b6ff 70%, #7ce8ff 100%) !important;
-}
-
-.surv-fill.sta {
-  background: linear-gradient(90deg, #2a9d63 0%, #52d681 70%, #a8f5b8 100%) !important;
-}
-
-.surv-fill.en {
-  background: linear-gradient(90deg, #c97a16 0%, #f4a236 70%, #ffd166 100%) !important;
-}
-
-/* Royal Boss Bar */
-#boss-hud, .boss-hud-card, .boss-bar-panel {
-  background: var(--royal-panel) !important;
-  border: 2px solid rgba(230, 184, 106, 0.65) !important;
-  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.75), 0 0 22px rgba(230, 184, 106, 0.18) !important;
-}
-
-.boss-hp-trail {
-  position: absolute;
-  left: 0; top: 0; bottom: 0;
-  background: linear-gradient(90deg, #ffd166, #fff0b3);
+  background: linear-gradient(90deg, #ff9f1c, #ffe49c);
   transition: width 0.75s cubic-bezier(0.22, 1, 0.36, 1);
-  z-index: 1;
   pointer-events: none;
 }
 
-/* 2. Unified Modals: Inventory, Crafting, Talent Tree, Codex, RPG Shop */
-.ir-modal-card,
-.craft-modal-card,
-.codex-card,
-.tt-card,
-.rpg-modal-card {
+.surv-fill.mp { background: linear-gradient(90deg, #1a5cc7 0%, #38b6ff 70%, #8cf2ff 100%) !important; }
+.surv-fill.sta { background: linear-gradient(90deg, #218f58 0%, #52d681 70%, #b4f8c8 100%) !important; }
+.surv-fill.en { background: linear-gradient(90deg, #c27312 0%, #f4a236 70%, #ffd166 100%) !important; }
+
+/* Royal Boss HP HUD */
+#boss-hp-hud {
   background: var(--royal-panel) !important;
-  border: 2px solid rgba(230, 184, 106, 0.56) !important;
-  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.82), inset 0 1px 0 rgba(255, 232, 168, 0.22) !important;
+  border: 2px solid rgba(230, 184, 106, 0.72) !important;
+  box-shadow: 0 14px 38px rgba(0, 0, 0, 0.82), 0 0 26px rgba(230, 184, 106, 0.22) !important;
   border-radius: 12px !important;
 }
 
-.ir-header, .craft-head, .codex-head, .tt-head, .rpg-m-head {
-  background: linear-gradient(90deg, rgba(230, 184, 106, 0.16) 0%, rgba(16, 13, 28, 0.92) 55%, rgba(230, 184, 106, 0.12) 100%) !important;
-  border-bottom: 1.5px solid rgba(230, 184, 106, 0.38) !important;
+/* 2. Unified Royal Modals */
+.ir-modal-card,
+.craft-window,
+.craft-modal-card,
+.cdx-window,
+.codex-card,
+.tt-card,
+.rpg-modal-card,
+.v25-modal-card {
+  background: var(--royal-panel) !important;
+  border: 2px solid rgba(230, 184, 106, 0.62) !important;
+  box-shadow: 0 20px 56px rgba(0, 0, 0, 0.86), inset 0 1px 0 rgba(255, 236, 178, 0.22) !important;
+  border-radius: 13px !important;
+}
+
+.ir-header, .craft-header, .cdx-header, .tt-head, .rpg-m-head, .v25-m-head {
+  background: linear-gradient(90deg, rgba(230, 184, 106, 0.18) 0%, rgba(16, 13, 28, 0.94) 55%, rgba(230, 184, 106, 0.14) 100%) !important;
+  border-bottom: 1.5px solid rgba(230, 184, 106, 0.42) !important;
   color: var(--royal-gold-bright) !important;
 }
 
 /* 3. Hotbar & Skill Bar Gold Trim */
 #rpg-action-dock, .hb-bar {
-  background: linear-gradient(180deg, rgba(22, 18, 34, 0.95), rgba(10, 8, 18, 0.98)) !important;
-  border: 1.5px solid rgba(230, 184, 106, 0.5) !important;
+  background: linear-gradient(180deg, rgba(24, 19, 38, 0.96), rgba(10, 8, 18, 0.98)) !important;
+  border: 1.5px solid rgba(230, 184, 106, 0.56) !important;
   border-radius: 12px !important;
 }
 
 .hb-slot.active, .hs-slot.ready:hover {
   border-color: var(--royal-gold-bright) !important;
-  box-shadow: 0 0 14px rgba(255, 214, 102, 0.42), inset 0 0 8px rgba(255, 214, 102, 0.2) !important;
+  box-shadow: 0 0 15px rgba(255, 216, 108, 0.48), inset 0 0 8px rgba(255, 216, 108, 0.22) !important;
 }
 
-/* 4. v24 Rarity Badges & Reforge Panel */
-.v24-rarity-common    { color: #d8dce6 !important; border-color: rgba(180, 190, 210, 0.45) !important; }
-.v24-rarity-rare      { color: #5ecbff !important; border-color: rgba(94, 203, 255, 0.72) !important; box-shadow: 0 0 10px rgba(94, 203, 255, 0.22); }
-.v24-rarity-epic      { color: #c77dff !important; border-color: rgba(199, 125, 255, 0.78) !important; box-shadow: 0 0 12px rgba(199, 125, 255, 0.28); }
-.v24-rarity-legendary { color: #ffd166 !important; border-color: rgba(255, 209, 102, 0.85) !important; box-shadow: 0 0 14px rgba(255, 209, 102, 0.34); }
-.v24-rarity-mythic    { color: #ff5d8f !important; border-color: rgba(255, 93, 143, 0.92) !important; box-shadow: 0 0 18px rgba(255, 93, 143, 0.44); }
+/* 4. Rarity Colors */
+.v24-rarity-common    { color: #d8dce6 !important; border-color: rgba(180, 190, 210, 0.48) !important; }
+.v24-rarity-rare      { color: #5ecbff !important; border-color: rgba(94, 203, 255, 0.78) !important; box-shadow: 0 0 10px rgba(94, 203, 255, 0.24); }
+.v24-rarity-epic      { color: #c77dff !important; border-color: rgba(199, 125, 255, 0.82) !important; box-shadow: 0 0 12px rgba(199, 125, 255, 0.30); }
+.v24-rarity-legendary { color: #ffd166 !important; border-color: rgba(255, 209, 102, 0.88) !important; box-shadow: 0 0 16px rgba(255, 209, 102, 0.36); }
+.v24-rarity-mythic    { color: #ff5d8f !important; border-color: rgba(255, 93, 143, 0.95) !important; box-shadow: 0 0 20px rgba(255, 93, 143, 0.48); }
 
-.v24-reforge-box {
-  margin-top: 10px;
-  padding: 10px 12px;
-  background: rgba(10, 8, 18, 0.86);
-  border: 1.5px solid rgba(230, 184, 106, 0.45);
-  border-radius: 9px;
-}
-
-.v24-reforge-btn {
-  margin-top: 8px;
-  width: 100%;
-  padding: 8px 12px;
-  border-radius: 7px;
-  border: 1.5px solid #ffd166;
-  background: linear-gradient(180deg, #5a3c12, #321f08);
-  color: #ffe8a3;
-  font-weight: 800;
-  cursor: pointer;
-  transition: transform 0.12s ease, filter 0.15s ease;
-}
-.v24-reforge-btn:hover { filter: brightness(1.18); transform: translateY(-1px); }
-
-/* 5. v24 Event & Wave Arena Floating Banner */
+/* 5. v24 Event & Arena Banners */
 #v24-event-banner {
-  position: fixed;
-  top: 56px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 95;
-  display: none;
-  align-items: center;
-  gap: 10px;
-  padding: 7px 16px;
-  border-radius: 999px;
-  background: linear-gradient(90deg, rgba(40, 8, 18, 0.92), rgba(20, 12, 32, 0.95));
-  border: 1.5px solid rgba(255, 196, 92, 0.72);
-  color: #ffe8a3;
-  font: 800 12px/1.2 Consolas, monospace;
-  letter-spacing: 0.5px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
-  pointer-events: none;
+  position: fixed; top: 52px; left: 50%; transform: translateX(-50%); z-index: 95;
+  display: none; align-items: center; gap: 10px; padding: 7px 18px; border-radius: 999px;
+  background: linear-gradient(90deg, rgba(46, 10, 22, 0.94), rgba(20, 12, 34, 0.96));
+  border: 1.5px solid rgba(255, 196, 92, 0.78); color: #ffe8a3;
+  font: 800 12px/1.2 Consolas, monospace; letter-spacing: 0.5px;
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.7); pointer-events: none;
 }
 #v24-event-banner.visible { display: flex; }
 
 #v24-arena-hud {
-  position: fixed;
-  top: 96px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 94;
-  display: none;
-  align-items: center;
-  gap: 12px;
-  padding: 7px 16px;
-  border-radius: 10px;
-  background: linear-gradient(180deg, rgba(24, 16, 36, 0.94), rgba(12, 8, 20, 0.96));
-  border: 1.5px solid #e6b86a;
-  color: #ffe8a3;
-  font: 800 12px/1.2 Consolas, monospace;
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.72);
+  position: fixed; top: 92px; left: 50%; transform: translateX(-50%); z-index: 94;
+  display: none; align-items: center; gap: 12px; padding: 7px 16px; border-radius: 10px;
+  background: linear-gradient(180deg, rgba(26, 17, 40, 0.95), rgba(12, 8, 22, 0.97));
+  border: 1.5px solid #e6b86a; color: #ffe8a3; font: 800 12px/1.2 Consolas, monospace;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.75);
 }
 #v24-arena-hud.visible { display: flex; }
 #v24-arena-hud button {
-  padding: 4px 10px;
-  border-radius: 6px;
-  border: 1px solid #ff6b6b;
-  background: rgba(140, 24, 42, 0.85);
-  color: #fff;
-  font-weight: 800;
-  cursor: pointer;
+  padding: 4px 10px; border-radius: 6px; border: 1px solid #ff6b6b;
+  background: rgba(150, 24, 44, 0.88); color: #fff; font-weight: 800; cursor: pointer;
 }
+
+/* 6. v25 CINEMATIC ZONE / DISTRICT TITLE BANNER */
+#v25-zone-banner {
+  position: fixed; top: 18%; left: 50%; transform: translate(-50%, -14px);
+  z-index: 120; pointer-events: none; text-align: center;
+  opacity: 0; transition: opacity 0.45s ease, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+#v25-zone-banner.show { opacity: 1; transform: translate(-50%, 0); }
+.v25-zb-line {
+  width: 280px; height: 2px; margin: 0 auto;
+  background: linear-gradient(90deg, transparent, #ffe49c 30%, #e6b86a 50%, #ffe49c 70%, transparent);
+}
+.v25-zb-title {
+  margin: 8px 0 3px; font: 900 22px/1.15 'Segoe UI', Georgia, serif;
+  letter-spacing: 3px; text-transform: uppercase; color: #fff3cc;
+  text-shadow: 0 3px 14px rgba(0, 0, 0, 0.95), 0 0 20px rgba(230, 184, 106, 0.45);
+}
+.v25-zb-sub {
+  margin-bottom: 8px; font: 700 11px/1.2 Consolas, monospace;
+  letter-spacing: 1.6px; color: #8cf2ff;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);
+}
+
+/* 7. v25 ACTION-RPG COMBO & STYLE RANK METER */
+#v25-combo-hud {
+  position: fixed; right: 20px; top: 262px; z-index: 88;
+  pointer-events: none; text-align: right;
+  opacity: 0; transform: translateX(18px) scale(0.95);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+#v25-combo-hud.show { opacity: 1; transform: translateX(0) scale(1); }
+.v25-combo-rank {
+  font: 900 40px/0.95 Impact, 'Arial Black', sans-serif;
+  letter-spacing: 1px;
+  text-shadow: 0 4px 0 #120b1e, 0 0 20px currentColor;
+}
+.v25-combo-hits {
+  font: 900 13px/1.2 Consolas, monospace; color: #fff4d2;
+  text-shadow: 0 2px 6px #000;
+}
+.v25-combo-dmg {
+  font: 800 11px/1.2 Consolas, monospace; color: #8cf2ff;
+  text-shadow: 0 2px 5px #000;
+}
+.v25-combo-bar {
+  width: 118px; height: 4px; margin: 4px 0 0 auto;
+  background: rgba(12, 10, 22, 0.85); border: 1px solid rgba(230, 184, 106, 0.45);
+  border-radius: 99px; overflow: hidden;
+}
+.v25-combo-fill { height: 100%; background: linear-gradient(90deg, #ff9f1c, #ffe49c); transition: width 0.08s linear; }
+
+/* 8. v25 ROYAL QUICK-ACCESS SIDE DOCK & BLESSING PILL */
+#v25-quick-dock {
+  position: fixed; left: 16px; bottom: 78px; z-index: 86;
+  display: none; flex-direction: column; gap: 6px;
+}
+#v25-quick-dock.visible { display: flex; }
+.v25-qbtn {
+  display: flex; align-items: center; gap: 7px;
+  padding: 6px 11px; border-radius: 9px; cursor: pointer;
+  background: linear-gradient(180deg, rgba(30, 24, 46, 0.94), rgba(14, 11, 24, 0.96));
+  border: 1.5px solid rgba(230, 184, 106, 0.56);
+  color: #ffe8ad; font: 800 11px/1.1 Consolas, monospace;
+  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.62);
+  transition: transform 0.12s ease, border-color 0.14s ease, filter 0.14s ease;
+}
+.v25-qbtn:hover { transform: translateX(3px); border-color: #ffe49c; filter: brightness(1.18); }
+.v25-qbtn .qk {
+  background: rgba(230, 184, 106, 0.2); border: 1px solid rgba(230, 184, 106, 0.55);
+  border-radius: 4px; padding: 1px 5px; font-size: 10px; color: #fff2cc;
+}
+
+#v25-blessing-pill {
+  position: fixed; top: 132px; left: 50%; transform: translateX(-50%);
+  z-index: 92; display: none; align-items: center; gap: 8px;
+  padding: 5px 14px; border-radius: 999px;
+  background: linear-gradient(90deg, rgba(20, 48, 56, 0.92), rgba(34, 24, 58, 0.94));
+  border: 1.5px solid #66f2ff; color: #c7fbff;
+  font: 800 11px/1.2 Consolas, monospace; pointer-events: none;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
+}
+#v25-blessing-pill.visible { display: flex; }
+
+/* 9. v25 MODALS (PET SANCTUARY, REFORGE ANVIL, BOUNTY BOARD) */
+#v25-modal-overlay {
+  position: fixed; inset: 0; z-index: 9600;
+  display: none; align-items: center; justify-content: center;
+  background: rgba(6, 5, 14, 0.72); backdrop-filter: blur(5px);
+}
+#v25-modal-overlay.open { display: flex; }
+.v25-modal-card {
+  width: min(640px, 94vw); max-height: 84vh;
+  display: flex; flex-direction: column; overflow: hidden; color: #f6eedb;
+  font-family: 'Segoe UI', system-ui, Consolas, monospace;
+}
+.v25-m-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 16px; font-weight: 900; font-size: 14px; letter-spacing: 0.6px;
+}
+.v25-m-close {
+  background: #2b2038; border: 1px solid rgba(255, 115, 135, 0.55); color: #ffc2cb;
+  border-radius: 7px; padding: 4px 10px; font-weight: 800; cursor: pointer;
+}
+.v25-m-close:hover { background: #522030; color: #fff; }
+.v25-m-body { padding: 14px 16px; overflow-y: auto; }
+
+.v25-pet-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 10px; }
+.v25-pet-card {
+  background: rgba(18, 15, 30, 0.88); border: 1.5px solid rgba(230, 184, 106, 0.34);
+  border-radius: 10px; padding: 10px; text-align: center;
+  display: flex; flex-direction: column; align-items: center; gap: 5px;
+  transition: transform 0.12s, border-color 0.14s;
+}
+.v25-pet-card.equipped { border-color: #ffe49c; box-shadow: 0 0 18px rgba(255, 224, 128, 0.32); }
+.v25-pet-card img { width: 68px; height: 68px; image-rendering: pixelated; object-fit: contain; }
+.v25-pet-name { font-weight: 900; font-size: 12.5px; color: #ffe8ad; }
+.v25-pet-buff { font-size: 10.5px; color: #8cf2ff; line-height: 1.35; min-height: 28px; }
+.v25-act-btn {
+  width: 100%; padding: 7px 10px; border-radius: 7px; font-weight: 800; font-size: 11.5px;
+  border: 1.5px solid #e6b86a; background: linear-gradient(180deg, #5c3f14, #332109);
+  color: #fff2cc; cursor: pointer;
+}
+.v25-act-btn:hover { filter: brightness(1.18); }
+.v25-act-btn.equipped { border-color: #52e89c; background: linear-gradient(180deg, #1d4a35, #122d21); color: #ccffe6; }
+.v25-act-btn.dim { opacity: 0.55; cursor: not-allowed; }
+
+.v25-reforge-stage {
+  display: flex; gap: 16px; align-items: center;
+  background: rgba(10, 8, 18, 0.86); border: 1.5px solid rgba(230, 184, 106, 0.42);
+  border-radius: 11px; padding: 14px;
+}
+.v25-rf-icon {
+  width: 82px; height: 82px; border-radius: 10px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(circle, rgba(230, 184, 106, 0.16), rgba(10, 8, 18, 0.95));
+  border: 2px solid #e6b86a;
+}
+.v25-rf-icon img { width: 64px; height: 64px; image-rendering: pixelated; }
+.v25-rf-sub {
+  padding: 4px 8px; margin-top: 4px; border-radius: 6px;
+  background: rgba(255, 255, 255, 0.05); font-size: 12px; color: #dbeafe;
+}
+
+.v25-bounty-row {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  padding: 11px 13px; margin-bottom: 8px; border-radius: 10px;
+  background: rgba(16, 13, 28, 0.9); border: 1.5px solid rgba(230, 184, 106, 0.36);
+}
+.v25-bounty-bar {
+  width: 190px; height: 7px; border-radius: 99px; margin-top: 5px;
+  background: #0a0812; border: 1px solid rgba(230, 184, 106, 0.32); overflow: hidden;
+}
+.v25-bounty-fill { height: 100%; background: linear-gradient(90deg, #38b6ff, #6ef28a); }

@@ -1059,6 +1059,43 @@
         );
       }
 
+      // 24) Preload v25 Grand Overhaul: 24 New Biome Buildings/Props & 6 Floating Pet Companions!
+      const v25Houses = [
+        'meadow_clocktower', 'meadow_cozy_inn', 'meadow_grand_greenhouse',
+        'meadow_guild_lodge', 'meadow_royal_fountain', 'meadow_wishing_well',
+        'prop_bounty_board', 'prop_teleport_gazebo', 'prop_pet_house',
+        'prop_open_forge', 'prop_arena_statue', 'prop_merchant_wagon',
+        'woods_ancient_treehouse', 'woods_glow_shroom_house', 'woods_moonwell_shrine',
+        'woods_ranger_watchtower', 'woods_spirit_archway', 'woods_waterwheel_mill',
+        'desert_astrolabe_dome', 'desert_oasis_bathhouse', 'desert_scarab_vault',
+        'desert_spice_bazaar', 'desert_windcatcher_villa', 'desert_solar_obelisk'
+      ];
+      for (const hk of v25Houses) {
+        const hf = `assets/houses_extra/${hk}.png?v=25`;
+        tasks.push(
+          loadImage(hf)
+            .then((img) => {
+              state.housesExtra[hk] = { img, w: img.naturalWidth, h: img.naturalHeight, file: hf };
+            })
+            .catch(() => {})
+        );
+      }
+      state.pets = state.pets || {};
+      const v25Pets = [
+        'pet_wind_golem', 'pet_emerald_dragon', 'pet_golden_scarab',
+        'pet_adventure_pup', 'pet_frost_owl', 'pet_aeternus_orb'
+      ];
+      for (const pk of v25Pets) {
+        const pf = `assets/pets/${pk}.png?v=25`;
+        tasks.push(
+          loadImage(pf)
+            .then((img) => {
+              state.pets[pk] = { img, w: img.naturalWidth, h: img.naturalHeight, file: pf };
+            })
+            .catch(() => {})
+        );
+      }
+
       await Promise.all(tasks);
       state.ready = true;
     } catch (err) {

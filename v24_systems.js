@@ -38,8 +38,8 @@
       wave: 0,
       remaining: 0,
       spawnCooldown: 0,
-      statueGx: 336,
-      statueGy: 308
+      statueGx: 342,
+      statueGy: 344
     },
     event: {
       type: null,      // null | 'blood_moon' | 'meteor_shower'
@@ -402,8 +402,8 @@
     if (!zone || zone.isInterior || !hero) return;
     const rk = zone.regionKey || zone.key || 'MEADOW';
 
-    // 1) Endless Wave Arena Statue in Central Meadow Square
-    if (rk === 'MEADOW' && !zone.isCave) {
+    // 1) Endless Wave Arena Statue in Central Meadow Square (rendered by v25 prop_arena_statue!)
+    if (false && rk === 'MEADOW' && !zone.isCave) {
       const sx = state.arena.statueGx, sy = state.arena.statueGy;
       if (Math.hypot(hero.gx - sx, hero.gy - sy) < 42) {
         const w = gridToWorld(sx, sy);

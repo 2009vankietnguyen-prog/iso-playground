@@ -319,27 +319,39 @@
       enterable: true, poiType: 'shop', label: 'Hiệu Thuốc Thảo Mộc', desc: 'Nhà thảo dược tươi mát nằm ngay đại lộ cổng làng.'
     });
 
-    // Central Fountain accent on East-South plaza apron
-    placeBuilding('Quảng Trường Đài Phun Nước', 'fountain', C + 18, C + 18, 3, SPRITES.fountain, { frontTile: T.STONE_PLAZA });
+    // v25 ROYAL TOWN SQUARE CENTERPIECES (Surrounding Center Meadow Hall!)
+    placeBuilding('Quảng Trường Hoàng Gia', 'meadow_royal_fountain', C + 22, C - 22, 4, SPRITES.fountain, { frontTile: T.STONE_PLAZA, roadPad: 2, bldgPad: 3 });
+    placeBuilding('Đấu Trường Vô Tận', 'prop_arena_statue', C + 22, C + 24, 3, SPRITES.fountain, { frontTile: T.STONE_PLAZA, roadPad: 2, bldgPad: 3 });
+    placeBuilding('Nhà Tinh Linh', 'prop_pet_house', C - 22, C + 22, 3, SPRITES.cabin, { frontTile: T.STONE_PLAZA, roadPad: 2, bldgPad: 3 });
+    placeBuilding('Đe Rèn Tẩy Dòng', 'prop_open_forge', C - 22, C - 22, 4, SPRITES.steamTower, { frontTile: T.STONE_PLAZA, roadPad: 2, bldgPad: 3 });
+    placeBuilding('Bảng Truy Nã', 'prop_bounty_board', C - 12, C + 54, 2, SPRITES.cabin, { frontTile: T.STONE_PLAZA, roadPad: 2, bldgPad: 3 });
+    placeBuilding('Đài Dịch Chuyển', 'prop_teleport_gazebo', C + 16, C - 58, 3, SPRITES.fountain, { frontTile: T.STONE_PLAZA, roadPad: 2, bldgPad: 3 });
+    placeBuilding('Xe Thương Nhân', 'prop_merchant_wagon', C + 16, C + 56, 3, SPRITES.marketStall, { frontTile: T.STONE_PLAZA, roadPad: 2, bldgPad: 3 });
+    placeBuilding('Giếng Ước Thảo Nguyên', 'meadow_wishing_well', C - 16, C - 58, 2, SPRITES.fountain, { frontTile: T.FLOWER_GRASS, roadPad: 2, bldgPad: 3 });
 
-    // East Quarter: Chapel, Guildhall & Gazebo
-    safeFillRect(C + 18, C - 66, 50, 50, T.STONE_PLAZA, true, 2);
-    placeBuilding('Khu Nhà Thờ & Hội Quán (Đông)', 'stone_chapel', C + 32, C - 50, 6, SPRITES.stoneCastle, {
+    // East Quarter: Royal Clocktower, Adventurers Guild Lodge & Stone Chapel (v25)
+    safeFillRect(C + 24, C - 68, 48, 48, T.STONE_PLAZA, true, 2);
+    placeBuilding('Khu Tháp Đồng Hồ & Hội Quán (Đông)', 'meadow_clocktower', C + 36, C - 54, 3, SPRITES.stoneCastle, {
+      enterable: true, poiType: 'civic', label: 'Tháp Đồng Hồ Hoàng Gia', desc: 'Biểu tượng thời gian uy nghi của Central Meadow.'
+    });
+    placeBuilding('Khu Tháp Đồng Hồ & Hội Quán (Đông)', 'meadow_guild_lodge', C + 60, C - 32, 5, SPRITES.stoneCastle, {
+      enterable: true, poiType: 'lodge', label: 'Hội Quán Mạo Hiểm Giả', desc: 'Nơi tụ họp thợ săn & nhận hợp đồng truy nã.'
+    });
+    placeBuilding('Khu Tháp Đồng Hồ & Hội Quán (Đông)', 'stone_chapel', C + 58, C - 58, 5, SPRITES.stoneCastle, {
       enterable: true, poiType: 'shrine', label: 'Nhà Nguyện Đá'
     });
-    placeBuilding('Khu Nhà Thờ & Hội Quán (Đông)', 'guildhall', C + 58, C - 28, 6, SPRITES.stoneCastle, {
-      enterable: true, poiType: 'lodge', label: 'Meadow Guildhall', desc: 'Hội quán hành chính & bảng nhiệm vụ Thảo Nguyên.'
-    });
-    placeBuilding('Khu Nhà Thờ & Hội Quán (Đông)', 'gazebo', C + 32, C - 22, 4, SPRITES.fountain, { frontTile: T.FLOWER_GRASS });
     spawnNpcAt(C + 44, C - 34, 2, 3);
 
-    // South-East Quarter: Grand Market Hall & Golden Wheat Tavern
-    safeFillRect(C + 18, C + 16, 54, 52, T.STONE_PLAZA, true, 2);
-    placeBuilding('Khu Chợ & Quán Rượu (Nam)', 'market_hall', C + 38, C + 28, 6, SPRITES.marketStall, {
-      enterable: true, poiType: 'shop', label: 'Grand Market Hall', desc: 'Nhà lồng chợ sầm uất ngay đại lộ Nam.'
+    // South-East Quarter: Grand Market Hall, Cozy Timber Inn & Glass Greenhouse (v25)
+    safeFillRect(C + 24, C + 22, 52, 52, T.STONE_PLAZA, true, 2);
+    placeBuilding('Khu Chợ & Quán Trọ (Đông Nam)', 'meadow_cozy_inn', C + 44, C + 34, 5, SPRITES.cabin, {
+      enterable: true, poiType: 'lodge', label: 'Quán Trọ Gỗ Thảo Nguyên', desc: 'Quán trọ ấm áp ngập tràn hoa ban công & đèn vàng.'
     });
-    placeBuilding('Khu Chợ & Quán Rượu (Nam)', 'village_tavern', C + 58, C + 54, 6, SPRITES.cabin, {
-      enterable: true, poiType: 'lodge', label: 'Golden Wheat Tavern', desc: 'Quán rượu & nhà trọ ấm cúng cạnh khu chợ.'
+    placeBuilding('Khu Chợ & Quán Trọ (Đông Nam)', 'meadow_grand_greenhouse', C + 62, C + 58, 5, SPRITES.cabin, {
+      enterable: true, poiType: 'shop', label: 'Nhà Kính Thảo Dược', desc: 'Vòm kính sắt nghệ thuật trồng thảo mộc phát sáng.'
+    });
+    placeBuilding('Khu Chợ & Quán Trọ (Đông Nam)', 'market_hall', C + 40, C + 62, 5, SPRITES.marketStall, {
+      enterable: true, poiType: 'shop', label: 'Grand Market Hall', desc: 'Nhà lồng chợ sầm uất ngay đại lộ Nam.'
     });
     spawnNpcAt(C + 44, C + 42, 3, 3);
 

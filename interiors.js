@@ -81,6 +81,19 @@
     foundry_depot:       { dx:  0, dy:  6, facing: 'SW', group: 'forge',    label: 'Nhà Ga Đầu Máy',           showOnMap: true },
     foundry_refinery:    { dx:  5, dy:  0, facing: 'SE', group: 'forge',    label: 'Xưởng Ép Hơi Nước',        showOnMap: true },
     neon_arcade:         { dx:  0, dy:  5, facing: 'SW', group: 'shop',     label: 'Quán Arcade & Hologram',   showOnMap: true },
+    // v25 Grand Overhaul Enterable Buildings
+    meadow_clocktower:        { dx:  3, dy:  0, facing: 'SE', group: 'civic',  label: 'Tháp Đồng Hồ Hoàng Gia',   showOnMap: true },
+    meadow_cozy_inn:          { dx:  4, dy:  0, facing: 'SE', group: 'lodge',  label: 'Quán Trọ Gỗ Thảo Nguyên',  showOnMap: true },
+    meadow_grand_greenhouse:  { dx:  0, dy:  5, facing: 'SW', group: 'shop',   label: 'Nhà Kính Thảo Dược',       showOnMap: true },
+    meadow_guild_lodge:       { dx:  5, dy:  0, facing: 'SE', group: 'civic',  label: 'Hội Quán Mạo Hiểm Giả',    showOnMap: true },
+    woods_ancient_treehouse:  { dx:  0, dy:  4, facing: 'SW', group: 'lodge',  label: 'Tháp Cổ Thụ Xoắn Ốc',      showOnMap: true },
+    woods_glow_shroom_house:  { dx:  0, dy:  4, facing: 'SW', group: 'shop',   label: 'Nhà Nấm Phát Quang',       showOnMap: true },
+    woods_ranger_watchtower:  { dx:  0, dy:  4, facing: 'SW', group: 'civic',  label: 'Đài Canh Rừng Ngọc',       showOnMap: true },
+    woods_waterwheel_mill:    { dx:  0, dy:  5, facing: 'SW', group: 'forge',  label: 'Xưởng Cưa Guồng Nước',     showOnMap: true },
+    desert_astrolabe_dome:    { dx:  5, dy:  0, facing: 'SE', group: 'shrine', label: 'Đài Thiên Văn Hoàng Kim',  showOnMap: true },
+    desert_scarab_vault:      { dx:  5, dy:  0, facing: 'SE', group: 'civic',  label: 'Kho Báu Bọ Hung Cổ',       showOnMap: true },
+    desert_spice_bazaar:      { dx:  0, dy:  5, facing: 'SW', group: 'shop',   label: 'Chợ Hương Liệu Hoàng Gia', showOnMap: true },
+    desert_windcatcher_villa: { dx:  0, dy:  5, facing: 'SW', group: 'lodge',  label: 'Biệt Thự Tháp Gió',        showOnMap: true },
     neon_drone_garage:   { dx:  6, dy:  0, facing: 'SE', group: 'forge',    label: 'Gara Sửa Holo-Drone',      showOnMap: true }
   };
 

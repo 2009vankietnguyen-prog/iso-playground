@@ -627,7 +627,8 @@
       + ((window.LEVEL_SYSTEM && window.LEVEL_SYSTEM.getBonusCrit) ? window.LEVEL_SYSTEM.getBonusCrit() : 0)
       + ((window.HERO_EQUIP && window.HERO_EQUIP.getStats) ? (window.HERO_EQUIP.getStats().critBonus || 0) : 0)
       + (tt ? (tt.critChance || 0) : 0)
-      + (wp && wp.critAdd ? wp.critAdd : 0);
+      + (wp && wp.critAdd ? wp.critAdd : 0)
+      + ((window.V25_OVERHAUL && window.V25_OVERHAUL.getPetStats) ? (window.V25_OVERHAUL.getPetStats().crit || 0) : 0);
     const crit = Math.random() < Math.min(0.88, 0.20 + critBonus);
     const burnMul = (wp && wp.burnBonus) ? wp.burnBonus : 1.0;
     const spinMul = isSpin ? (wp && wp.aoeSpin ? wp.aoeSpin : 1.25) : 1.0;
@@ -741,6 +742,7 @@
     }
 
     b.hp = Math.max(0, b.hp - finalDmg);
+    if (window.V25_OVERHAUL && window.V25_OVERHAUL.onDealDamage) window.V25_OVERHAUL.onDealDamage(finalDmg);
     b.hitFlashT = 0.14;
     state.shakeT = crit ? 0.16 : 0.08;
     if (window.COMBAT_VFX && window.COMBAT_VFX.spawnDmg) {

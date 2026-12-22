@@ -211,7 +211,9 @@
     const v24Roll = (window.V24_SYSTEMS && window.V24_SYSTEMS.getActiveWeaponRollStats) ? window.V24_SYSTEMS.getActiveWeaponRollStats() : null;
     const v24Mul = (v24Roll && v24Roll.atkMul) ? v24Roll.atkMul : 1.0;
     const bestiaryMul = (window.V24_SYSTEMS && window.V24_SYSTEMS.state && window.V24_SYSTEMS.state.bestiaryBuffs) ? (1 + (window.V24_SYSTEMS.state.bestiaryBuffs.atkPct || 0) / 100) : 1.0;
-    return Math.round(base * (1 + (lv - 1) * 0.06) * forgeAtkMul * ttAtkMul * v24Mul * bestiaryMul);
+    const v25Pet = (window.V25_OVERHAUL && window.V25_OVERHAUL.getPetStats) ? window.V25_OVERHAUL.getPetStats() : null;
+    const v25AtkMul = (v25Pet && v25Pet.atkMul) ? v25Pet.atkMul : 1.0;
+    return Math.round(base * (1 + (lv - 1) * 0.06) * forgeAtkMul * ttAtkMul * v24Mul * bestiaryMul * v25AtkMul);
   }
 
   function getFarmSpeedBonus() {

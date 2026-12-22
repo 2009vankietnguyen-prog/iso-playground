@@ -674,6 +674,10 @@
             <button class="dt-btn gold" id="dt-open-talent">🌳 ${tr('Cây Thiên Phú [U]', 'Talent Tree [U]')}</button>
             <button class="dt-btn" id="dt-open-codex">📖 ${tr('Bách Khoa [B]', 'Codex [B]')}</button>
             <button class="dt-btn" id="dt-open-quest">📜 ${tr('Nhiệm Vụ [L]', 'Quests [L]')}</button>
+            <button class="dt-btn boss" id="dt-v25-blood">🩸 ${tr('Kích Đêm Huyết Nguyệt', 'Blood Moon Event')}</button>
+            <button class="dt-btn ws" id="dt-v25-meteor">☄️ ${tr('Kích Mưa Sao Băng', 'Meteor Shower')}</button>
+            <button class="dt-btn gold" id="dt-v25-pets">🐾 ${tr('Mở Full 6 Tinh Linh [P]', 'Unlock All 6 Pets')}</button>
+            <button class="dt-btn on" id="dt-v25-reforge">⚒ ${tr('Mở Tẩy Dòng [G]', 'Open Reforge [G]')}</button>
           </div>
         </div>
       `;
@@ -1026,6 +1030,10 @@
     bind('#dt-open-talent', () => { if (window.TALENT_TREE) window.TALENT_TREE.open(); setOpen(false); });
     bind('#dt-open-codex',  () => { if (window.CODEX_INDEX) window.CODEX_INDEX.toggle(); setOpen(false); });
     bind('#dt-open-quest',  () => { if (window.QUEST_SYSTEM) window.QUEST_SYSTEM.toggleModal(); setOpen(false); });
+    bind('#dt-v25-blood',   () => { if (window.V24_SYSTEMS) window.V24_SYSTEMS.triggerEvent('blood_moon', 90); setOpen(false); });
+    bind('#dt-v25-meteor',  () => { if (window.V24_SYSTEMS) window.V24_SYSTEMS.triggerEvent('meteor_shower', 90); setOpen(false); });
+    bind('#dt-v25-pets',    () => { if (window.V25_OVERHAUL) { window.V25_OVERHAUL.unlockAllPets(); window.V25_OVERHAUL.openModal('pets'); } setOpen(false); });
+    bind('#dt-v25-reforge', () => { if (window.V25_OVERHAUL) window.V25_OVERHAUL.openModal('reforge'); setOpen(false); });
   }
 
   function setOpen(flag) {

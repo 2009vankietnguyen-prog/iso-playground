@@ -401,7 +401,7 @@
 <link rel="stylesheet" href="rpg_ui_overhaul.css?v=11" />
 <link rel="stylesheet" href="codex_index.css?v=12" />
 <link rel="stylesheet" href="talent_tree.css?v=16" />
-<link rel="stylesheet" href="royal_ui.css?v=24" />
+<link rel="stylesheet" href="royal_ui.css?v=25" />
 </head>
 <body>
 
@@ -555,11 +555,11 @@
   </div>
 </div>
 
-<script src="asset_loader.js?v=24"></script>
+<script src="asset_loader.js?v=25"></script>
 <script src="world_elevation_caves.js?v=13"></script>
 <script src="world_rings_gen.js?v=13"></script>
-<script src="meadow_town_layout.js?v=13"></script>
-<script src="biome_layouts.js?v=11"></script>
+<script src="meadow_town_layout.js?v=25"></script>
+<script src="biome_layouts.js?v=25"></script>
 <script src="world_borders.js?v=16"></script>
 <script src="biome_mechanics.js?v=3"></script>
 <script src="rpg_systems.js?v=18"></script>
@@ -569,11 +569,11 @@
 <script src="i18n.js?v=3"></script>
 <script src="dialogue_system.js?v=11"></script>
 <script src="level_system.js?v=16"></script>
-<script src="survival_rebuild.js?v=24"></script>
+<script src="survival_rebuild.js?v=25"></script>
 <script src="secret_boss.js?v=21"></script>
-<script src="boss_system.js?v=24"></script>
+<script src="boss_system.js?v=25"></script>
 <script src="world_life.js?v=5"></script>
-<script src="adventure_world.js?v=24"></script>
+<script src="adventure_world.js?v=25"></script>
 <script src="quest_system.js?v=2"></script>
 <script src="relics_system.js"></script>
 <script src="keybinds.js?v=6"></script>
@@ -582,7 +582,7 @@
 <script src="tree_guard.js?v=16"></script>
 <script src="minimap_radar.js?v=24"></script>
 <script src="fullmap_system.js?v=6"></script>
-<script src="dev_tools.js?v=24"></script>
+<script src="dev_tools.js?v=25"></script>
 <script src="training_dummy.js?v=12"></script>
 <script src="hero_skills_system.js?v=23"></script>
 <script src="title_screen.js"></script>
@@ -591,13 +591,13 @@
 <script src="qa_autotest.js?v=14"></script>
 <script src="skydive_intro.js"></script>
 <script src="occlusion_fade.js?v=2"></script>
-<script src="buildings_geometry.js?v=6"></script>
-<script src="landmark_footprints.js?v=7"></script>
+<script src="buildings_geometry.js?v=25"></script>
+<script src="landmark_footprints.js?v=25"></script>
 <script src="atmosphere.js?v=24"></script>
 <script src="fog_of_war.js?v=3"></script>
 <script src="ui_settings.js?v=11"></script>
 <script src="house_interiors_data.js?v=3"></script>
-<script src="interiors.js?v=13"></script>
+<script src="interiors.js?v=25"></script>
 <script src="castle_interiors.js?v=21"></script>
 <script src="crafting.js?v=24"></script>
 <script src="held_item_action.js?v=24"></script>
@@ -606,7 +606,8 @@
 <script src="vfx_combat_juice.js?v=12"></script>
 <script src="codex_index.js?v=24"></script>
 <script src="talent_tree.js?v=16"></script>
-<script src="v24_systems.js?v=24"></script>
+<script src="v24_systems.js?v=25"></script>
+<script src="v25_grand_overhaul.js?v=25"></script>
 <script>
 (() => {
   'use strict';
@@ -4591,6 +4592,9 @@
         if (window.WORLD_LIFE && window.WORLD_LIFE.handleInteract(activeZone, hero, { showToast, addItem: addItemToInventory })) {
           return;
         }
+        if (window.V25_OVERHAUL && window.V25_OVERHAUL.handleInteract && window.V25_OVERHAUL.handleInteract(activeZone, hero)) {
+          return;
+        }
         if (window.ADVENTURE_WORLD && window.ADVENTURE_WORLD.handleInteract(activeZone, hero, { showToast, addItem: addItemToInventory })) {
           return;
         }
@@ -4900,6 +4904,9 @@
       if (window.HERO_SKILLS && window.HERO_SKILLS.update) {
         window.HERO_SKILLS.update(dt, null, null);
       }
+      if (window.V25_OVERHAUL && window.V25_OVERHAUL.update) {
+        window.V25_OVERHAUL.update(dt, null, null, false);
+      }
     } else if (activeZone) {
       if (hero.portalCooldown > 0) hero.portalCooldown -= dt;
       if (hero.chopAnimT > 0) hero.chopAnimT = Math.max(0, hero.chopAnimT - dt);
@@ -4936,6 +4943,9 @@
       if (window.ADVENTURE_WORLD && window.ADVENTURE_WORLD.update) {
         window.ADVENTURE_WORLD.update(dt, activeZone, hero);
       }
+      if (window.V25_OVERHAUL && window.V25_OVERHAUL.update) {
+        window.V25_OVERHAUL.update(dt, activeZone, hero, true);
+      }
       if (window.TRAINING_DUMMY && window.TRAINING_DUMMY.update) {
         window.TRAINING_DUMMY.update(dt, activeZone);
       }
@@ -4963,7 +4973,7 @@
       hudSpeedTag.textContent = (curMul > 1.4 ? '❄ ICE ' : (curMul > 1.15 ? '⚡ ROAD ' : '')) + (keys.shift ? '🏃 SPRINT' : '');
 
       // 1) WASD / Arrows movement (disabled while inventory, Full Map, Settings, Crafting, RPG, or Dialogue modal is open)
-      const uiLocked = inventory.open || fullMapOpen || !!(window.TALENT_TREE && window.TALENT_TREE.isOpen && window.TALENT_TREE.isOpen()) || !!(window.CODEX_INDEX && window.CODEX_INDEX.isOpen) || !!(window.UI_SETTINGS && window.UI_SETTINGS.open) || !!(window.CRAFTING && window.CRAFTING.open) || !!(window.RPG_SYSTEMS && window.RPG_SYSTEMS.isOpen()) || !!(window.QUEST_SYSTEM && window.QUEST_SYSTEM.isOpen()) || !!(window.DIALOGUE_SYSTEM && window.DIALOGUE_SYSTEM.isOpen());
+      const uiLocked = inventory.open || fullMapOpen || !!(window.V25_OVERHAUL && window.V25_OVERHAUL.isOpen && window.V25_OVERHAUL.isOpen()) || !!(window.TALENT_TREE && window.TALENT_TREE.isOpen && window.TALENT_TREE.isOpen()) || !!(window.CODEX_INDEX && window.CODEX_INDEX.isOpen) || !!(window.UI_SETTINGS && window.UI_SETTINGS.open) || !!(window.CRAFTING && window.CRAFTING.open) || !!(window.RPG_SYSTEMS && window.RPG_SYSTEMS.isOpen()) || !!(window.QUEST_SYSTEM && window.QUEST_SYSTEM.isOpen()) || !!(window.DIALOGUE_SYSTEM && window.DIALOGUE_SYSTEM.isOpen());
       let sx = uiLocked ? 0 : ((keys.d ? 1 : 0) - (keys.a ? 1 : 0));
       let sy = uiLocked ? 0 : ((keys.s ? 1 : 0) - (keys.w ? 1 : 0));
       hero.moving = false;
@@ -4987,7 +4997,7 @@
       const lvSpeedMul = (window.LEVEL_SYSTEM && window.LEVEL_SYSTEM.getSpeedMul) ? window.LEVEL_SYSTEM.getSpeedMul() : 1.0;
       const eqSpeedMul = (window.HERO_EQUIP && window.HERO_EQUIP.getStats) ? (1 + (window.HERO_EQUIP.getStats().speedBonus || 0)) : 1.0;
       const ttStats = (window.TALENT_TREE && window.TALENT_TREE.getStats) ? window.TALENT_TREE.getStats() : null;
-      hero.speedMul *= (bmRes.speedBonus || 1.0) * rpgSpeedMul * relicSpeedMul * castleSpd * houseSpd * lvSpeedMul * eqSpeedMul * (ttStats ? (ttStats.speedMul || 1.0) : 1.0);
+      hero.speedMul *= ((window.V25_OVERHAUL && window.V25_OVERHAUL.getPetStats) ? (window.V25_OVERHAUL.getPetStats().speedMul || 1.0) : 1.0) * (bmRes.speedBonus || 1.0) * rpgSpeedMul * relicSpeedMul * castleSpd * houseSpd * lvSpeedMul * eqSpeedMul * (ttStats ? (ttStats.speedMul || 1.0) : 1.0);
       const totalChopMul = (bmRes.chopSpeedMul || 1.0) * rpgChopMul * survFarmMul * (ttStats ? (ttStats.gatherMul || 1.0) : 1.0);
       if (totalChopMul > 1.0 && hero.chopCooldown > 0) {
         hero.chopCooldown = Math.max(0, hero.chopCooldown - dt * (totalChopMul - 1.0));
@@ -6071,6 +6081,9 @@
     if (window.ADVENTURE_WORLD && window.ADVENTURE_WORLD.renderWorld) {
       window.ADVENTURE_WORLD.renderWorld(ctx, zone, hero, gridToWorld, getGroundScreenY, LAND_ELEV, now, true);
     }
+    if (window.V25_OVERHAUL && window.V25_OVERHAUL.renderWorld) {
+      window.V25_OVERHAUL.renderWorld(ctx, zone, hero, gridToWorld, getGroundScreenY, LAND_ELEV, now);
+    }
     if (window.TRAINING_DUMMY && window.TRAINING_DUMMY.renderWorld) {
       window.TRAINING_DUMMY.renderWorld(ctx, zone, hero, gridToWorld, getGroundScreenY, LAND_ELEV, now);
     }
@@ -6592,7 +6605,17 @@
       // 1c) Map Extra Biome Houses (assets/houses_extra/*.png + 5 new v9 signature houses!)
       SPRITES.housesExtra = SPRITES.housesExtra || {};
       if (assets.housesExtra) {
-        const customHouseH = { neon_holo_tower: 420, woods_treehouse_inn: 390, desert_dome_villa: 365, frost_nordic_hall: 345, foundry_gear_house: 355 };
+        const customHouseH = {
+          neon_holo_tower: 420, woods_treehouse_inn: 390, desert_dome_villa: 365, frost_nordic_hall: 345, foundry_gear_house: 355,
+          meadow_clocktower: 390, meadow_cozy_inn: 335, meadow_grand_greenhouse: 325, meadow_guild_lodge: 340,
+          meadow_royal_fountain: 245, meadow_wishing_well: 215,
+          prop_bounty_board: 210, prop_teleport_gazebo: 270, prop_pet_house: 240, prop_open_forge: 270,
+          prop_arena_statue: 295, prop_merchant_wagon: 250,
+          woods_ancient_treehouse: 395, woods_glow_shroom_house: 350, woods_moonwell_shrine: 285,
+          woods_ranger_watchtower: 375, woods_spirit_archway: 310, woods_waterwheel_mill: 330,
+          desert_astrolabe_dome: 355, desert_oasis_bathhouse: 305, desert_scarab_vault: 360,
+          desert_spice_bazaar: 315, desert_windcatcher_villa: 350, desert_solar_obelisk: 330
+        };
         for (const [hk, entry] of Object.entries(assets.housesExtra)) {
           if (!entry || !entry.img) continue;
           const dh = customHouseH[hk] || 330;
@@ -7086,6 +7109,12 @@
   }
   if (window.ADVENTURE_WORLD) {
     window.ADVENTURE_WORLD.registerHooks({
+      addItem: (id, qty) => addItemToInventory(id, qty),
+      showToast
+    });
+  }
+  if (window.V25_OVERHAUL) {
+    window.V25_OVERHAUL.registerHooks({
       addItem: (id, qty) => addItemToInventory(id, qty),
       showToast
     });

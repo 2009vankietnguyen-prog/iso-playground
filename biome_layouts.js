@@ -328,12 +328,16 @@
     h.safeFillCircle(C - 42, C - 40, 22, T.WOODS_GRASS, true, 1);
     h.safeFillCircle(C + 42, C - 40, 22, T.WOODS_GRASS, true, 1);
 
-    h.placeBuilding('woods_ranger_lodge', C - 34, C + 26, SPRITES.cabin, 42, 70, 5, { enterable: true, poiType: 'lodge', label: 'Trạm Kiểm Lâm Rừng Cổ', desc: 'Trạm kiểm lâm gỗ ấm cúng ngay cửa rừng.' });
-    h.placeBuilding('woods_mushroom_alchemist', C + 34, C + 26, SPRITES.cabin, 42, 70, 5, { enterable: true, poiType: 'shop', label: 'Nhà Giả Kim Nấm Rừng', desc: 'Tiệm thảo dược & bào tử nấm phát sáng.' });
-    h.placeBuilding('woods_treehouse_inn', C - 40, C - 40, SPRITES.cabin, 42, 70, 5, { enterable: true, poiType: 'lodge', label: 'Quán Trọ Cổ Thụ 2 Tầng', desc: 'Quán trọ xây quanh thân cổ thụ rực rỡ đèn lồng.' });
-    h.placeBuilding('cabin', C + 40, C - 40, SPRITES.cabin, 42, 70, 4, { enterable: true, poiType: 'shrine', label: 'Đền Cổ Thụ Đông Bắc' });
-    h.placeBuilding('cabin', C + 58, C - 18, SPRITES.cabin, 42, 70, 4, { enterable: true, poiType: 'shrine', label: 'Đền Cổ Thụ Trảng Đông' });
-    h.placeBuilding('woods_ranger_lodge', C - 58, C - 18, SPRITES.cabin, 42, 70, 5, { enterable: true, poiType: 'house', label: 'Nhà Kiểm Lâm Tây' });
+    // v25 EMERALD WOODS GRAND ARCHITECTURE OVERHAUL (+6 Unique Forest Buildings + Centerpieces!)
+    h.placeBuilding('woods_ancient_treehouse', C - 38, C - 36, SPRITES.cabin, 42, 70, 5, { enterable: true, poiType: 'lodge', label: 'Tháp Cổ Thụ Xoắn Ốc', desc: 'Ngôi nhà gỗ đôi bắc cầu treo trên cổ thụ ngàn năm.' });
+    h.placeBuilding('woods_glow_shroom_house', C + 38, C + 28, SPRITES.cabin, 42, 70, 5, { enterable: true, poiType: 'shop', label: 'Nhà Nấm Phát Quang', desc: 'Tiệm pha chế độc dược & bào tử ánh sáng kỳ ảo.' });
+    h.placeBuilding('woods_moonwell_shrine', C + 36, C - 36, SPRITES.fountain, 42, 70, 4, { frontTile: T.DIRT_PATH });
+    h.placeBuilding('woods_ranger_watchtower', C - 38, C + 28, SPRITES.cabin, 42, 70, 4, { enterable: true, poiType: 'civic', label: 'Đài Canh Rừng Ngọc', desc: 'Tháp gác gỗ phủ dây leo canh giữ cửa rừng sâu.' });
+    h.placeBuilding('woods_spirit_archway', C + 58, C - 16, SPRITES.cabin, 42, 70, 4, { frontTile: T.DIRT_PATH });
+    h.placeBuilding('woods_waterwheel_mill', C - 58, C - 16, SPRITES.cabin, 42, 70, 5, { enterable: true, poiType: 'forge', label: 'Xưởng Cưa Guồng Nước', desc: 'Xưởng chế biến gỗ quý & rèn trang bị rừng sâu.' });
+    h.placeBuilding('prop_bounty_board', C - 16, C + 36, SPRITES.cabin, 42, 70, 2, { roadPad: 2, bldgPad: 3 });
+    h.placeBuilding('prop_pet_house', C + 18, C - 22, SPRITES.cabin, 42, 70, 3, { roadPad: 2, bldgPad: 3 });
+    h.placeBuilding('prop_merchant_wagon', C + 18, C + 36, SPRITES.marketStall, 42, 70, 3, { roadPad: 2, bldgPad: 3 });
     h.spawnNpcAt(C - 26, C + 36, 2, 3);
     h.spawnNpcAt(C + 26, C + 36, 3, 3);
     h.spawnNpcAt(C - 26, C - 28, 4, 3);
@@ -519,21 +523,24 @@
       { id: 'PYRAMID_ws_3', vi: 'Waystone Cổng Pháo Đài Boss', en: 'Boss Fortress Waystone', gx: lm.doorGx + 8, gy: lm.doorGy + 16, defaultLit: false }
     ], T.SAND_BRICK);
 
-    // 3) Orderly Caravan Quarters + Spice House + Desert Observatory (ZERO scattered clutter!)
-    h.placeBuilding('desert_spice_house', C - 34, C + 32, SPRITES.tent, 41, 60, 5, { enterable: true, poiType: 'shop', label: 'Tiệm Gia Vị Sa Mạc', desc: 'Hương liệu quý hiếm & bản đồ thương đoàn.' });
-    h.placeBuilding('marketStall', C - 48, C + 56, SPRITES.marketStall, 26, 40, 3, { enterable: true, poiType: 'shop', label: 'Quầy Hổ Phách' });
+    // 3) v25 SUNKEN PYRAMID GRAND EMPIRE OVERHAUL (+6 Unique Desert Architectures + Centerpieces!)
+    h.placeBuilding('desert_spice_bazaar', C - 38, C + 32, SPRITES.tent, 41, 60, 5, { enterable: true, poiType: 'shop', label: 'Chợ Hương Liệu Hoàng Gia', desc: 'Khu lều thảm Ba Tư rực rỡ hương liệu & báu vật sa mạc.' });
+    h.placeBuilding('desert_oasis_bathhouse', C - 54, C + 58, SPRITES.desertTemple, 64, 92, 5, { frontTile: T.SAND_BRICK });
     h.spawnNpcAt(C - 24, C + 40, 2, 3);
 
-    // SE Nomad Caravan Row — neatly aligned with Pottery & Caravanserai!
-    h.safeFillRect(C + 18, C + 18, 50, 50, T.SAND_BRICK, true, 2);
-    h.placeBuilding('desert_caravanserai', C + 30, C + 54, SPRITES.tent, 41, 60, 5, { enterable: true, poiType: 'lodge', label: 'Lữ Quán 2 Tầng Sa Mạc', desc: 'Lữ quán thương đoàn có giường nghỉ tua ngày đêm.' });
-    h.placeBuilding('desert_dome_villa', C + 56, C + 54, SPRITES.tent, 41, 60, 5, { enterable: true, poiType: 'lodge', label: 'Biệt Thự Mái Vòm Ốc Đảo', desc: 'Dinh thự thương nhân mái vòm ngọc lam lộng lẫy.' });
-    h.placeBuilding('desert_pottery', C + 30, C + 28, SPRITES.tent, 41, 60, 6, { enterable: true, poiType: 'shop', label: 'Xưởng Gốm & Dệt Thảm', desc: 'Nghệ nhân gốm sứ & dệt thảm cổ truyền sa mạc.' });
-    h.spawnNpcAt(C + 44, C + 40, 3, 3);
+    // SE Royal Caravan & Villa District
+    h.safeFillRect(C + 20, C + 20, 52, 52, T.SAND_BRICK, true, 2);
+    h.placeBuilding('desert_windcatcher_villa', C + 38, C + 56, SPRITES.tent, 41, 60, 5, { enterable: true, poiType: 'lodge', label: 'Biệt Thự Tháp Gió', desc: 'Dinh thự sa mạc nhiều tầng đón gió mát cực chill.' });
+    h.placeBuilding('desert_scarab_vault', C + 58, C + 30, SPRITES.desertTemple, 64, 92, 5, { enterable: true, poiType: 'civic', label: 'Kho Báu Bọ Hung Cổ', desc: 'Ngân khố linh thiêng canh giữ bởi tượng Anubis hắc diện thạch.' });
+    h.placeBuilding('desert_solar_obelisk', C + 28, C + 26, SPRITES.obelisk, 41, 60, 4, { roadPad: 2, bldgPad: 3 });
+    h.spawnNpcAt(C + 44, C + 42, 3, 3);
 
-    // NW & NE Observatory & Desert Temples
-    h.placeBuilding('desert_observatory', C - 38, C - 38, SPRITES.desertTemple, 64, 92, 4, { enterable: true, poiType: 'shrine', label: 'Đài Thiên Văn Sa Mạc', desc: 'Tháp quan sát tinh tú cổ đại.' });
-    h.placeBuilding('desertTemple', C + 38, C - 38, SPRITES.desertTemple, 64, 92, 5, { enterable: true, poiType: 'shrine', label: 'Đền Gương Đông Bắc' });
+    // NW & NE Astrolabe Dome & Interactive Centerpieces
+    h.placeBuilding('desert_astrolabe_dome', C - 40, C - 40, SPRITES.desertTemple, 64, 92, 5, { enterable: true, poiType: 'shrine', label: 'Đài Thiên Văn Hoàng Kim', desc: 'Vòm thiên cầu xanh lam khắc cổ tự đo quỹ đạo mặt trời.' });
+    h.placeBuilding('desertTemple', C + 40, C - 40, SPRITES.desertTemple, 64, 92, 5, { enterable: true, poiType: 'shrine', label: 'Đền Gương Đông Bắc' });
+    h.placeBuilding('prop_bounty_board', C - 16, C + 54, SPRITES.tent, 41, 60, 2, { roadPad: 2, bldgPad: 3 });
+    h.placeBuilding('prop_teleport_gazebo', C + 18, C - 22, SPRITES.desertTemple, 41, 60, 3, { roadPad: 2, bldgPad: 3 });
+    h.placeBuilding('prop_merchant_wagon', C + 18, C + 54, SPRITES.marketStall, 41, 60, 3, { roadPad: 2, bldgPad: 3 });
     h.spawnNpcAt(C - 26, C - 26, 4, 3);
     h.spawnNpcAt(C + 26, C - 26, 5, 3);
 

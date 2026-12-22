@@ -640,6 +640,7 @@
     }
     if (window.QUEST_SYSTEM) window.QUEST_SYSTEM.onMonsterKilled();
     if (window.V24_SYSTEMS && window.V24_SYSTEMS.onMutantKilled) window.V24_SYSTEMS.onMutantKilled(m, state.hooks);
+    if (window.V25_OVERHAUL && window.V25_OVERHAUL.onMonsterKilled) window.V25_OVERHAUL.onMonsterKilled(m);
 
     if (m.trialId && state.activeTrial && state.activeTrial.id === m.trialId) {
       state.activeTrial.remaining--;
@@ -690,6 +691,7 @@
       hits++;
       const scaledMelee = Math.max(1, Math.round(dmg));
       m.hp -= scaledMelee;
+      if (window.V25_OVERHAUL && window.V25_OVERHAUL.onDealDamage) window.V25_OVERHAUL.onDealDamage(scaledMelee);
       m.hitFlash = 0.16;
       const len = dist || 1;
       const kbScale = m.def.isElite ? 4.2 : 9.0;
@@ -734,6 +736,7 @@
 
       hits++;
       m.hp -= dmg;
+      if (window.V25_OVERHAUL && window.V25_OVERHAUL.onDealDamage) window.V25_OVERHAUL.onDealDamage(dmg);
       m.hitFlash = 0.16;
       m.aggroLock = Math.max(m.aggroLock || 0, 7.5);
       alertNearbyPack(data, m, 9.5);
