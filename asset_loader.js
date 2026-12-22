@@ -888,6 +888,29 @@
         }
       }
 
+      // 16b) Preload ALL 32 v27 Architecture-Matched Unique House Interiors (Meadow 21 + Woods 5 + Pyramid 6)
+      const v27HouseInteriors = [
+        'center_meadow', 'market_hall', 'meadow_guild_lodge', 'stone_chapel',
+        'farm_barn', 'horse_stable', 'carpenter_shed', 'thatched_farmhouse',
+        'watchtower', 'meadow_windmill', 'meadow_grand_greenhouse', 'meadow_clocktower',
+        'meadow_cozy_inn', 'meadow_bakery', 'meadow_apothecary', 'blacksmith_forge',
+        'observatory_library', 'apothecary_cottage', 'watermill', 'greenhouse', 'cabin',
+        'center_woods', 'woods_ancient_treehouse', 'woods_glow_shroom_house',
+        'woods_ranger_watchtower', 'woods_waterwheel_mill',
+        'center_desert', 'desert_spice_bazaar', 'desert_windcatcher_villa',
+        'desert_scarab_vault', 'desert_astrolabe_dome', 'desertTemple'
+      ];
+      for (const hik of v27HouseInteriors) {
+        const hif = `assets/interiors/house_interior_${hik}.png?v=27`;
+        tasks.push(
+          loadImage(hif)
+            .then((img) => {
+              state.houseInteriors[hik] = { img, w: img.naturalWidth, h: img.naturalHeight, file: hif };
+            })
+            .catch(() => {})
+        );
+      }
+
       // 17) Preload 12 Original + 5 New High-Res Monster Sprites (assets/monsters/*.png, fallback assets/mobs/*.png)
       state.monsters = state.monsters || {};
       if (manifest.monsters) {
