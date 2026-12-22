@@ -163,10 +163,18 @@
   // =========================================================================
   // PER-BIOME INTERACTIVE NODE DEFINITIONS (aligned with biome_layouts.js!)
   // =========================================================================
+  function getTC(zone) {
+    if (zone && zone.townCenter) return zone.townCenter;
+    const N = (zone && zone.size) || 1568;
+    if (N >= 1400 && window.WORLD_BORDERS && window.WORLD_BORDERS.TOWN_CENTER) return window.WORLD_BORDERS.TOWN_CENTER;
+    return { gx: Math.floor(N / 2), gy: Math.floor(N / 2) };
+  }
+
   function getBiomeNodes(zone) {
     if (!zone || zone.isCave || zone.isInterior) return null;
     const rk = zone.regionKey || zone.key;
-    const C = Math.floor(zone.size / 2);
+    const tc = getTC(zone);
+    const CX = tc.gx, CY = tc.gy;
 
     if (rk === 'MEADOW') {
       // Astrolabe / Vòng Thiên Cầu removed from Central Meadow for clean RPG progression!
@@ -175,72 +183,72 @@
     if (rk === 'WOODS') {
       return {
         shrines: [
-          { idx: 0, gx: C - 74, gy: C + 12, name: 'Đền Cổ Thụ Tây' },
-          { idx: 1, gx: C + 74, gy: C - 4,  name: 'Đền Cổ Thụ Đông' },
-          { idx: 2, gx: C + 64, gy: C - 60, name: 'Đền Cổ Thụ Bắc' }
+          { idx: 0, gx: CX - 74, gy: CY + 12, name: 'Đền Cổ Thụ Tây' },
+          { idx: 1, gx: CX + 74, gy: CY - 4,  name: 'Đền Cổ Thụ Đông' },
+          { idx: 2, gx: CX + 64, gy: CY - 60, name: 'Đền Cổ Thụ Bắc' }
         ],
         nightPaths: [
-          [{ gx: C, gy: C + 62 }, { gx: C - 42, gy: C + 36 }, { gx: C - 74, gy: C + 12 }],
-          [{ gx: C, gy: C + 62 }, { gx: C + 44, gy: C + 28 }, { gx: C + 74, gy: C - 4 }],
-          [{ gx: C - 74, gy: C + 12 }, { gx: C - 40, gy: C - 32 }, { gx: C, gy: C - 48 }]
+          [{ gx: CX, gy: CY + 62 }, { gx: CX - 42, gy: CY + 36 }, { gx: CX - 74, gy: CY + 12 }],
+          [{ gx: CX, gy: CY + 62 }, { gx: CX + 44, gy: CY + 28 }, { gx: CX + 74, gy: CY - 4 }],
+          [{ gx: CX - 74, gy: CY + 12 }, { gx: CX - 40, gy: CY - 32 }, { gx: CX, gy: CY - 48 }]
         ]
       };
     }
     if (rk === 'CYBER') {
       return {
-        laserGate: { gx: C + 54, gy: C - 28, name: 'Cổng Laser Citadel' },
+        laserGate: { gx: CX + 54, gy: CY - 28, name: 'Cổng Laser Citadel' },
         substations: [
-          { idx: 0, gx: C - 27, gy: C + 18, name: 'Trạm Biến Áp Tây Nam' },
-          { idx: 1, gx: C + 27, gy: C + 18, name: 'Trạm Biến Áp Đông Nam' },
-          { idx: 2, gx: C - 27, gy: C - 18, name: 'Trạm Biến Áp Tây Bắc' }
+          { idx: 0, gx: CX - 27, gy: CY + 18, name: 'Trạm Biến Áp Tây Nam' },
+          { idx: 1, gx: CX + 27, gy: CY + 18, name: 'Trạm Biến Áp Đông Nam' },
+          { idx: 2, gx: CX - 27, gy: CY - 18, name: 'Trạm Biến Áp Tây Bắc' }
         ]
       };
     }
     if (rk === 'PYRAMID') {
       return {
-        pyramidGate: { gx: C - 60, gy: C + 4 },
+        pyramidGate: { gx: CX - 60, gy: CY + 4 },
         obelisks: [
-          { idx: 0, gx: C - 4,  gy: C + 74, targetDir: 3, name: 'Trụ Gương 1 (Nam)' },
-          { idx: 1, gx: C - 68, gy: C + 46, targetDir: 0, name: 'Trụ Gương 2 (Tây Nam)' },
-          { idx: 2, gx: C - 4,  gy: C - 70, targetDir: 1, name: 'Trụ Gương 3 (Bắc)' },
-          { idx: 3, gx: C + 52, gy: C - 32, targetDir: 2, name: 'Trụ Gương 4 (Đông)' }
+          { idx: 0, gx: CX - 4,  gy: CY + 74, targetDir: 3, name: 'Trụ Gương 1 (Nam)' },
+          { idx: 1, gx: CX - 68, gy: CY + 46, targetDir: 0, name: 'Trụ Gương 2 (Tây Nam)' },
+          { idx: 2, gx: CX - 4,  gy: CY - 70, targetDir: 1, name: 'Trụ Gương 3 (Bắc)' },
+          { idx: 3, gx: CX + 52, gy: CY - 32, targetDir: 2, name: 'Trụ Gương 4 (Đông)' }
         ],
         mirageChests: [
-          { idx: 0, gx: C + 32, gy: C + 44, name: 'Rương Ảo Ảnh Đông Nam' },
-          { idx: 1, gx: C - 44, gy: C - 36, name: 'Rương Ảo Ảnh Tây Bắc' },
-          { idx: 2, gx: C + 26, gy: C - 56, name: 'Rương Ảo Ảnh Cồn Cát' }
+          { idx: 0, gx: CX + 32, gy: CY + 44, name: 'Rương Ảo Ảnh Đông Nam' },
+          { idx: 1, gx: CX - 44, gy: CY - 36, name: 'Rương Ảo Ảnh Tây Bắc' },
+          { idx: 2, gx: CX + 26, gy: CY - 56, name: 'Rương Ảo Ảnh Cồn Cát' }
         ]
       };
     }
     if (rk === 'FROST') {
       return {
         braziers: [
-          { idx: 0, gx: C - 6,  gy: C + 36, name: 'Đài Lửa Làng Igloo' },
-          { idx: 1, gx: C + 6,  gy: C + 6,  name: 'Đài Lửa Đại Lộ Băng' },
-          { idx: 2, gx: C - 50, gy: C + 4,  name: 'Đài Lửa Cánh Tây' },
-          { idx: 3, gx: C + 50, gy: C + 4,  name: 'Đài Lửa Cánh Đông' }
+          { idx: 0, gx: CX - 6,  gy: CY + 36, name: 'Đài Lửa Làng Igloo' },
+          { idx: 1, gx: CX + 6,  gy: CY + 6,  name: 'Đài Lửa Đại Lộ Băng' },
+          { idx: 2, gx: CX - 50, gy: CY + 4,  name: 'Đài Lửa Cánh Tây' },
+          { idx: 3, gx: CX + 50, gy: CY + 4,  name: 'Đài Lửa Cánh Đông' }
         ],
         arenas: [
-          { cx: C - 68, cy: C + 4, half: 9 },
-          { cx: C + 68, cy: C + 4, half: 9 }
+          { cx: CX - 68, cy: CY + 4, half: 9 },
+          { cx: CX + 68, cy: CY + 4, half: 9 }
         ],
         iceChests: [
-          { idx: 0, gx: C - 75, gy: C - 3, name: 'Rương Cổ Vật Băng Tây' },
-          { idx: 1, gx: C + 75, gy: C - 3, name: 'Rương Cổ Vật Băng Đông' }
+          { idx: 0, gx: CX - 75, gy: CY - 3, name: 'Rương Cổ Vật Băng Tây' },
+          { idx: 1, gx: CX + 75, gy: CY - 3, name: 'Rương Cổ Vật Băng Đông' }
         ]
       };
     }
     if (rk === 'FOUNDRY') {
       return {
         stations: [
-          { idx: 0, gx: C - 48, gy: C + 64, name: 'Trạm Ray Kho Quặng',    dest: 1 },
-          { idx: 1, gx: C,      gy: C,      name: 'Trạm Ray Khu Lò Hơi',   dest: 2 },
-          { idx: 2, gx: C + 52, gy: C - 56, name: 'Trạm Ray Khu Luyện Kim',dest: 0 }
+          { idx: 0, gx: CX - 48, gy: CY + 64, name: 'Trạm Ray Kho Quặng',    dest: 1 },
+          { idx: 1, gx: CX,      gy: CY,      name: 'Trạm Ray Khu Lò Hơi',   dest: 2 },
+          { idx: 2, gx: CX + 52, gy: CY - 56, name: 'Trạm Ray Khu Luyện Kim',dest: 0 }
         ],
         valves: [
-          { idx: 0, gx: C - 40, gy: C + 58, name: 'Van Hơi Nước #1' },
-          { idx: 1, gx: C + 6,  gy: C + 6,  name: 'Van Hơi Nước #2' },
-          { idx: 2, gx: C + 44, gy: C - 54, name: 'Van Hơi Nước #3' }
+          { idx: 0, gx: CX - 40, gy: CY + 58, name: 'Van Hơi Nước #1' },
+          { idx: 1, gx: CX + 6,  gy: CY + 6,  name: 'Van Hơi Nước #2' },
+          { idx: 2, gx: CX + 44, gy: CY - 54, name: 'Van Hơi Nước #3' }
         ]
       };
     }
@@ -598,8 +606,8 @@
     // 5) FROST: Warmth system + Ice-Slide Puzzle Arenas
     if (rk === 'FROST') {
       const nodes = getBiomeNodes(zone);
-      const C = Math.floor(zone.size / 2);
-      let nearHeat = (Math.hypot(hero.gx - C, hero.gy - (C + 60)) < 36) || (rt.activeT.FROST > 0);
+      const tc = getTC(zone);
+      let nearHeat = (Math.hypot(hero.gx - tc.gx, hero.gy - (tc.gy + 60)) < 36) || (rt.activeT.FROST > 0);
       if (!nearHeat && nodes && nodes.braziers) {
         for (const br of nodes.braziers) {
           if (prog.frostBraziers[br.idx] && Math.hypot(hero.gx - br.gx, hero.gy - br.gy) < 16) {

@@ -468,9 +468,10 @@
       gx = zone.bossArena.gx;
       gy = zone.bossArena.gy - (floor === 3 ? 6 : 3);
     } else {
-      const N = zone.size || 640;
-      gx = Math.max(22, Math.min(N - 22, Math.round(hero.gx)));
-      gy = Math.max(22, Math.min(N - 22, Math.round(hero.gy - 6)));
+      const N = zone.size || 1568;
+      const b = (!zone.isCave && !zone.isInterior && zone.bounds) ? zone.bounds : { x0: 0, x1: N, y0: 0, y1: N };
+      gx = Math.max(b.x0 + 22, Math.min(b.x1 - 22, Math.round(hero.gx)));
+      gy = Math.max(b.y0 + 22, Math.min(b.y1 - 22, Math.round(hero.gy - 6)));
     }
     return spawnBoss(rk, gx, gy, floor);
   }

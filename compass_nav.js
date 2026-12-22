@@ -125,7 +125,7 @@
     const pins = [];
     if (!zone || !hero) return pins;
     const rk = zone.regionKey || zone.key;
-    const C = Math.floor((zone.size || 640) / 2);
+    const tc = zone.townCenter || (zone.size >= 1400 && window.WORLD_BORDERS && window.WORLD_BORDERS.TOWN_CENTER) || { gx: Math.floor((zone.size || 1568) / 2), gy: Math.floor((zone.size || 1568) / 2) };
 
     if (primary) {
       pins.push({
@@ -143,7 +143,22 @@
         pins.push({ gx: rc.gx, gy: rc.gy, icon: '👑', cls: 'boss', priority: 7 });
       }
       // Town Center pin
-      pins.push({ gx: C, gy: C, icon: '🏛', cls: 'town', priority: 5 });
+      pins.push({ gx: tc.gx, gy: tc.gy, icon: '🏛', cls: 'town', priority: 5 });
+
+      // Closest Corridor World Event pin
+      if (window.WORLD_EVENTS && window.WORLD_EVENTS.getEventDefs) {
+        const evs = window.WORLD_EVENTS.getEventDefs(rk);
+        if (evs && evs.length) {
+          let bestEv = evs[0], bestD = Infinity;
+          for (const ev of evs) {
+            const d = Math.hypot(ev.gx - hero.gx, ev.gy - hero.gy);
+            if (d < bestD) { bestD = d; bestEv = ev; }
+          }
+          if (bestEv && bestD < 420) {
+            pins.push({ gx: bestEv.gx, gy: bestEv.gy, icon: bestEv.icon || '⚔', cls: 'waystone', priority: 6 });
+          }
+        }
+      }
 
       // Closest 2 Waystones
       const adv = window.ADVENTURE_WORLD && window.ADVENTURE_WORLD.state && window.ADVENTURE_WORLD.state.zones && window.ADVENTURE_WORLD.state.zones[rk];

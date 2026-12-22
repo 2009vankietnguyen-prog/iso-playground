@@ -198,7 +198,7 @@
     if (!isActive() || !zone || !hero) return null;
     const step = STEPS[state.stepIdx];
     if (!step) return null;
-    const C = Math.floor((zone.size || 640) / 2);
+    const tc = zone.townCenter || (zone.size >= 1400 && window.WORLD_BORDERS && window.WORLD_BORDERS.TOWN_CENTER) || { gx: Math.floor((zone.size || 1568) / 2), gy: Math.floor((zone.size || 1568) / 2) };
     const rk = zone.regionKey || zone.key;
 
     if (step.id === 'gather_sticks' && !zone.isInterior && zone.propChunks) {
@@ -227,7 +227,7 @@
         const tc = zone.enterables.find((e) => e.poiType === 'town_center' || e.buildingKey === 'center_meadow');
         if (tc) return { gx: tc.gx, gy: tc.gy, label: tr('Cửa Nhà Chính [F]', 'Town Hall Door [F]') };
       }
-      return { gx: C, gy: C + 7, label: tr('Nhà Chính (Chế tạo)', 'Town Center (Craft)') };
+      return { gx: tc.gx, gy: tc.gy + 7, label: tr('Nhà Chính (Chế tạo)', 'Town Center (Craft)') };
     }
 
     if (step.id === 'combat_skills') {
@@ -235,7 +235,7 @@
         const dums = window.TRAINING_DUMMY.getDummies(zone);
         if (dums && dums.length) return { gx: dums[0].gx, gy: dums[0].gy, label: tr('Bù Nhìn Tập Luyện', 'Training Dummy') };
       }
-      return { gx: C + 8, gy: C + 16, label: tr('Khu Tập Luyện', 'Training Area') };
+      return { gx: tc.gx + 8, gy: tc.gy + 16, label: tr('Khu Tập Luyện', 'Training Area') };
     }
 
     if (step.id === 'world_flow') {

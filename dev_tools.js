@@ -44,13 +44,16 @@
   // 1. MIN FULL-MAP FIT ZOOM CALCULATION
   // =========================================================================
   function getMinFullMapZoom(zone, canvas) {
-    const N = (zone && zone.size) ? zone.size : 640;
+    const N = (zone && zone.size) ? zone.size : 1568;
+    const b = (zone && !zone.isCave && !zone.isInterior && zone.bounds) ? zone.bounds : { x0: 0, x1: N, y0: 0, y1: N };
+    const bw = b.x1 - b.x0, bh = b.y1 - b.y0;
     const cw = (canvas && canvas.width) ? canvas.width : window.innerWidth;
     const ch = (canvas && canvas.height) ? canvas.height : window.innerHeight;
-    // Full 640x640 iso diamond spans N*32 wide by N*16 tall in world px
-    const fitW = (cw * 0.94) / (N * 32);
-    const fitH = (ch * 0.90) / (N * 16);
-    return Math.max(0.032, Math.min(0.055, fitW, fitH));
+    const spanW = (bw + bh) * 16;
+    const spanH = (bw + bh) * 8;
+    const fitW = (cw * 0.94) / Math.max(1, spanW);
+    const fitH = (ch * 0.90) / Math.max(1, spanH);
+    return Math.max(0.020, Math.min(0.055, fitW, fitH));
   }
 
   function isOverviewMode(zone, zoom) {
@@ -61,12 +64,13 @@
   // 2. SAFE WALKABLE TELEPORT (NEVER STUCK IN WALLS / WATER / LAVA / BORDER!)
   // =========================================================================
   function findNearestWalkable(zone, rawGx, rawGy, zoneWalkable) {
-    const N = zone.size || 640;
+    const N = zone.size || 1568;
+    const b = (!zone.isInterior && !zone.isCave && zone.bounds) ? zone.bounds : { x0: 0, x1: N, y0: 0, y1: N };
     const pad = (zone.isInterior || zone.isCave) ? 2 : 18;
-    const gx0 = Math.max(pad, Math.min(N - pad - 1, Math.round(rawGx)));
-    const gy0 = Math.max(pad, Math.min(N - pad - 1, Math.round(rawGy)));
+    const gx0 = Math.max(b.x0 + pad, Math.min(b.x1 - pad - 1, Math.round(rawGx)));
+    const gy0 = Math.max(b.y0 + pad, Math.min(b.y1 - pad - 1, Math.round(rawGy)));
     const check = (tx, ty) => {
-      if (tx < pad || ty < pad || tx >= N - pad || ty >= N - pad) return false;
+      if (tx < b.x0 + pad || ty < b.y0 + pad || tx >= b.x1 - pad || ty >= b.y1 - pad) return false;
       if (typeof zoneWalkable === 'function') return !!zoneWalkable(zone, tx, ty);
       return (zone.flags && (zone.flags[tx * N + ty] & 1) !== 0);
     };
@@ -121,10 +125,14 @@
   }
 
   function bakeOverviewCanvas(zone, T) {
-    const N = zone.size || 640;
-    const sz = 320; // Ultra-fast 320x320 ImageData buffer (<1.5ms bake, 0.2ms draw!)
+    const N = zone.size || 1568;
+    const b = (!zone.isCave && !zone.isInterior && zone.bounds) ? zone.bounds : { x0: 0, x1: N, y0: 0, y1: N };
+    const bw = Math.max(1, b.x1 - b.x0), bh = Math.max(1, b.y1 - b.y0);
+    const szW = Math.max(128, Math.round((bw / Math.max(bw, bh)) * 420));
+    const szH = Math.max(128, Math.round((bh / Math.max(bw, bh)) * 420));
     const c = document.createElement('canvas');
-    c.width = sz; c.height = sz;
+    c.width = szW; c.height = szH;
+    c._bounds = b;
     const g = c.getContext('2d');
     const rk = zone.regionKey || zone.key;
 
@@ -155,19 +163,19 @@
       T.BRIDGE, T.IRON_BRIDGE, T.WOOD_BRIDGE, T.CYBER_BRIDGE, T.RAIL_FLOOR
     ].filter((v) => v != null));
 
-    const imgData = g.createImageData(sz, sz);
+    const imgData = g.createImageData(szW, szH);
     const u32 = new Uint32Array(imgData.data.buffer);
-    const step = N / sz;
+    const stepX = bw / szW, stepY = bh / szH;
 
-    // 1) Terrain, Water, Lava, Roads, Border Belt via direct Uint32Array (<1ms!)
-    for (let py = 0; py < sz; py++) {
-      const gy = Math.min(N - 1, (py * step) | 0);
-      const rowOff = py * sz;
-      for (let px = 0; px < sz; px++) {
-        const gx = Math.min(N - 1, (px * step) | 0);
+    // 1) Terrain, Water, Lava, Roads, Border Belt via direct Uint32Array (<2ms!)
+    for (let py = 0; py < szH; py++) {
+      const gy = Math.min(N - 1, (b.y0 + py * stepY) | 0);
+      const rowOff = py * szW;
+      for (let px = 0; px < szW; px++) {
+        const gx = Math.min(N - 1, (b.x0 + px * stepX) | 0);
         const tid = zone.tiles[gx * N + gy];
         if (tid === T.VOID) { u32[rowOff + px] = pBorder; continue; }
-        if (gx < 16 || gy < 16 || gx >= N - 16 || gy >= N - 16) u32[rowOff + px] = pBorder;
+        if (gx < b.x0 + 16 || gy < b.y0 + 16 || gx >= b.x1 - 16 || gy >= b.y1 - 16) u32[rowOff + px] = pBorder;
         else if (tid === T.WATER_CLEAR || tid === T.CYBER_WATER) u32[rowOff + px] = pWater;
         else if (tid === T.LAVA) u32[rowOff + px] = pLava;
         else if (tid === T.ICE_SLIP) u32[rowOff + px] = pIce;
@@ -194,8 +202,8 @@
           }
         }
         if (treeCnt >= 2) {
-          const cx = (sumX / treeCnt) / step;
-          const cy = (sumY / treeCnt) / step;
+          const cx = ((sumX / treeCnt) - b.x0) / stepX;
+          const cy = ((sumY / treeCnt) - b.y0) / stepY;
           const rad = Math.min(6, 2.2 + Math.sqrt(treeCnt) * 0.7);
           g.beginPath();
           g.arc(cx, cy, rad, 0, Math.PI * 2);
@@ -218,10 +226,14 @@
     //   gx = px * (N / 512), gy = py * (N / 512)
     //   wx = (gx - gy) * 16 = px * s * 16 - py * s * 16
     //   wy = (gx + gy) * 8 - LAND_ELEV = px * s * 8 + py * s * 8 - LAND_ELEV
-    const s = N / ov.width;
+    const ob = ov._bounds || { x0: 0, x1: N, y0: 0, y1: N };
+    const sx = (ob.x1 - ob.x0) / ov.width;
+    const sy = (ob.y1 - ob.y0) / ov.height;
+    const origWX = (ob.x0 - ob.y0) * 16;
+    const origWY = (ob.x0 + ob.y0) * 8 - LAND_ELEV;
     ctx.save();
     ctx.imageSmoothingEnabled = true;
-    ctx.transform(16 * s, 8 * s, -16 * s, 8 * s, 0, -LAND_ELEV);
+    ctx.transform(16 * sx, 8 * sx, -16 * sy, 8 * sy, origWX, origWY);
     ctx.drawImage(ov, 0, 0);
     ctx.restore();
 
@@ -292,9 +304,15 @@
     };
 
     const rk = zone.regionKey || zone.key;
-    const C = Math.floor(N / 2);
+    const tc = zone.townCenter || { gx: Math.floor(N / 2), gy: Math.floor(N / 2) };
     // Town Center marker
-    drawBadge(C, C, tr('🏛 Trung Tâm', '🏛 Town Center'), 'rgba(20,17,32,0.88)', '#ffe6a3', '#ffd166');
+    drawBadge(tc.gx, tc.gy, tr('🏛 Trung Tâm', '🏛 Town Center'), 'rgba(20,17,32,0.88)', '#ffe6a3', '#ffd166');
+    // 6 Corridor World Events markers
+    if (window.WORLD_EVENTS && window.WORLD_EVENTS.getEventDefs) {
+      for (const ev of window.WORLD_EVENTS.getEventDefs(rk)) {
+        drawBadge(ev.gx, ev.gy, `${ev.icon} ${lang() === 'en' ? ev.en : ev.vi}`, 'rgba(18,14,32,0.86)', ev.color || '#ffe082', ev.color || '#ffe082');
+      }
+    }
     // Boss Fortress marker
     const rc = window.WORLD_BORDERS && window.WORLD_BORDERS.ROYAL_CITADEL_POS && window.WORLD_BORDERS.ROYAL_CITADEL_POS[rk];
     if (rc) {
@@ -351,9 +369,10 @@
       cam.userBaseZoom = minZ;
       cam.targetZoom = minZ;
       cam.zoom = minZ;
-      const C = Math.floor((zone.size || 640) / 2);
-      cam.x = cam.targetX = 0;
-      cam.y = cam.targetY = (C + C) * 8 - 5;
+      const b = (!zone.isCave && !zone.isInterior && zone.bounds) ? zone.bounds : { x0: 0, x1: zone.size || 1568, y0: 0, y1: zone.size || 1568 };
+      const midX = (b.x0 + b.x1) * 0.5, midY = (b.y0 + b.y1) * 0.5;
+      cam.x = cam.targetX = (midX - midY) * 16;
+      cam.y = cam.targetY = (midX + midY) * 8 - 5;
       state.isOverviewZoom = true;
       if (state.hooks.showToast) state.hooks.showToast(tr('🗺 Zoom Full Map (60 FPS LOD)', '🗺 Full-Map Fit (60 FPS LOD)'), tr('Alt+Click để Teleport • Bấm [0] để quay lại', 'Alt+Click to Teleport • Press [0] to return'));
     }
@@ -506,11 +525,14 @@
     const hero = state.hooks.getHero ? state.hooks.getHero() : null;
     const cam = state.hooks.getCam ? state.hooks.getCam() : null;
     const rk = zone ? (zone.regionKey || zone.key) : 'MEADOW';
-    const N = (zone && zone.size) || 640;
-    const C = Math.floor(N / 2);
+    const N = (zone && zone.size) || 1568;
+    const b = (zone && !zone.isCave && !zone.isInterior && zone.bounds) ? zone.bounds : { x0: 0, x1: N, y0: 0, y1: N };
+    const tc = (zone && zone.townCenter) || { gx: Math.floor((b.x0 + b.x1) / 2), gy: Math.floor((b.y0 + b.y1) / 2) };
+    const C = tc.gx;
     const rc = window.WORLD_BORDERS && window.WORLD_BORDERS.ROYAL_CITADEL_POS && window.WORLD_BORDERS.ROYAL_CITADEL_POS[rk];
     const lmEnt = zone && zone.enterables && zone.enterables.find((e) => e.poiType === 'landmark');
-    const wsList = (zone && zone.fixedWaystones) || (window.ADVENTURE_WORLD && window.ADVENTURE_WORLD.getWaystones && window.ADVENTURE_WORLD.getWaystones(rk)) || [];
+    const wsList = (zone && zone._fixedWaystones) || (zone && zone.fixedWaystones) || (window.ADVENTURE_WORLD && window.ADVENTURE_WORLD.getWaystones && window.ADVENTURE_WORLD.getWaystones(rk)) || [];
+    const evList = (window.WORLD_EVENTS && window.WORLD_EVENTS.getEventDefs) ? window.WORLD_EVENTS.getEventDefs(rk) : [];
 
     const curZ = cam ? cam.zoom.toFixed(2) : '1.05';
     const heroCoord = hero ? `${Math.round(hero.gx)},${Math.round(hero.gy)}` : '0,0';
@@ -626,19 +648,24 @@
             <button class="dt-btn boss" id="dt-tp-hall">⚔ ${tr('Vào Khán Phòng Boss', 'Enter Boss Hall')}</button>
           </div>
           <div class="dt-grid" style="margin-top:6px;">
-            ${wsList.slice(0, 4).map((ws, i) => `
+            ${wsList.slice(0, 6).map((ws, i) => `
               <button class="dt-btn ws" data-ws-idx="${i}" title="(${ws.gx},${ws.gy})">❖ ${lang() === 'en' ? (ws.en || ws.vi) : (ws.vi || ws.en)}</button>
             `).join('')}
           </div>
+          ${evList.length ? `<div class="dt-grid" style="margin-top:6px;">
+            ${evList.map((ev, i) => `
+              <button class="dt-btn gold" data-ev-idx="${i}" title="(${ev.gx},${ev.gy})">${ev.icon} ${lang() === 'en' ? ev.en : ev.vi}</button>
+            `).join('')}
+          </div>` : ''}
           <div class="dt-grid4" style="margin-top:6px;">
-            <button class="dt-btn center" data-corner="26,26">↖ NW</button>
-            <button class="dt-btn center" data-corner="${N - 26},26">↗ NE</button>
-            <button class="dt-btn center" data-corner="26,${N - 26}">↙ SW</button>
-            <button class="dt-btn center" data-corner="${N - 26},${N - 26}">↘ SE</button>
+            <button class="dt-btn center" data-corner="${b.x0 + 26},${b.y0 + 26}">↖ NW</button>
+            <button class="dt-btn center" data-corner="${b.x1 - 26},${b.y0 + 26}">↗ NE</button>
+            <button class="dt-btn center" data-corner="${b.x0 + 26},${b.y1 - 26}">↙ SW</button>
+            <button class="dt-btn center" data-corner="${b.x1 - 26},${b.y1 - 26}">↘ SE</button>
           </div>
           <div class="dt-coord" style="margin-top:6px;">
-            <input class="dt-inp" id="dt-tx" type="number" value="${hero ? Math.round(hero.gx) : C}" min="18" max="${N - 18}" />
-            <input class="dt-inp" id="dt-ty" type="number" value="${hero ? Math.round(hero.gy) : C}" min="18" max="${N - 18}" />
+            <input class="dt-inp" id="dt-tx" type="number" value="${hero ? Math.round(hero.gx) : tc.gx}" min="${b.x0 + 18}" max="${b.x1 - 18}" />
+            <input class="dt-inp" id="dt-ty" type="number" value="${hero ? Math.round(hero.gy) : tc.gy}" min="${b.y0 + 18}" max="${b.y1 - 18}" />
             <button class="dt-btn gold center" id="dt-tp-custom" style="flex:1;">⚡ TP</button>
           </div>
         </div>
@@ -890,13 +917,14 @@
     bind('#dt-tp-secret-shrine', () => {
       const zNow = state.hooks.getZone ? state.hooks.getZone() : null;
       const curRk = zNow ? (zNow.regionKey || zNow.key) : '';
+      const sp = (window.SECRET_BOSS && window.SECRET_BOSS.SHRINE_POS) || { gx: 1054, gy: 1518 };
       if (curRk !== 'MEADOW' && state.hooks.enterBiome) {
         state.hooks.enterBiome('MEADOW');
         setTimeout(() => {
-          safeTeleport(592, 590, tr('🌌 Khe Nứt Vũ Trụ Ẩn (Rìa Đông Nam Meadow)', '🌌 Hidden Astral Rift (Meadow SE Edge)'));
+          safeTeleport(sp.gx - 6, sp.gy - 4, tr('🌌 Khe Nứt Vũ Trụ Ẩn (Rìa Đông Nam Meadow)', '🌌 Hidden Astral Rift (Meadow SE Edge)'));
         }, 560);
       } else {
-        safeTeleport(592, 590, tr('🌌 Khe Nứt Vũ Trụ Ẩn (Rìa Đông Nam Meadow)', '🌌 Hidden Astral Rift (Meadow SE Edge)'));
+        safeTeleport(sp.gx - 6, sp.gy - 4, tr('🌌 Khe Nứt Vũ Trụ Ẩn (Rìa Đông Nam Meadow)', '🌌 Hidden Astral Rift (Meadow SE Edge)'));
       }
       setOpen(false);
     });
@@ -906,7 +934,7 @@
         if (state.hooks.showToast) {
           state.hooks.showToast(
             tr('🔓 Đã Mở Khóa 9/9 Boss Tầng!', '🔓 All 9/9 Floor Bosses Unlocked!'),
-            tr('Khe Nứt Vũ Trụ ở góc Đông Nam Meadow (598, 594) đã mở phong ấn!', 'The Astral Rift at Meadow SE Edge (598, 594) is now OPEN!')
+            tr('Khe Nứt Vũ Trụ ở góc Đông Nam Meadow (1054, 1518) đã mở phong ấn!', 'The Astral Rift at Meadow SE Edge (1054, 1518) is now OPEN!')
           );
         }
       }
@@ -973,7 +1001,7 @@
       if (zone && zone.spawn) safeTeleport(zone.spawn.gx, zone.spawn.gy, tr('🚩 Điểm Spawn', '🚩 Spawn Point'));
     });
     bind('#dt-tp-center', () => {
-      safeTeleport(C, C + 12, tr('🏛 Tòa Trung Tâm', '🏛 Town Center'));
+      safeTeleport(tc.gx, tc.gy + 12, tr('🏛 Tòa Trung Tâm', '🏛 Town Center'));
     });
     bind('#dt-tp-boss', () => {
       if (lmEnt) safeTeleport(lmEnt.gx, lmEnt.gy + 2, tr('🏰 Pháo Đài Boss', '🏰 Boss Fortress'));
@@ -986,6 +1014,12 @@
       btn.onclick = () => {
         const ws = wsList[Number(btn.dataset.wsIdx)];
         if (ws) safeTeleport(ws.gx, ws.gy + 2, `❖ ${lang() === 'en' ? (ws.en || ws.vi) : (ws.vi || ws.en)}`);
+      };
+    });
+    el.querySelectorAll('[data-ev-idx]').forEach((btn) => {
+      btn.onclick = () => {
+        const ev = evList[Number(btn.dataset.evIdx)];
+        if (ev) safeTeleport(ev.gx, ev.gy + 4, `${ev.icon} ${lang() === 'en' ? ev.en : ev.vi}`);
       };
     });
     el.querySelectorAll('[data-corner]').forEach((btn) => {

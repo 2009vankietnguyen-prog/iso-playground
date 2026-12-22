@@ -286,11 +286,15 @@
       markBox(lmGx, lmGy, pb, 4);
     };
 
+    const rectB = (N >= 1400 && window.WORLD_BORDERS && window.WORLD_BORDERS.RECT_BOUNDS)
+      ? window.WORLD_BORDERS.RECT_BOUNDS
+      : { x0: 0, x1: N, y0: 0, y1: N };
+
     const canPlace = (gx, gy, box, pad = 2, opts = {}) => {
       const b = box || { x0: -2, y0: -2, x1: 2, y1: 2 };
       const checkRoads = opts.checkRoads !== false;
       const getTile = opts.getTile;
-      const margin = 8;
+      const margin = 16;
       const isBuilding = (b.x1 - b.x0) >= 4 || (b.y1 - b.y0) >= 4;
       const roadPad = opts.roadPad != null ? opts.roadPad : (isBuilding ? Math.max(3, pad) : pad);
       const bldgPad = opts.bldgPad != null ? opts.bldgPad : (isBuilding ? Math.max(5, pad) : pad);
@@ -300,7 +304,7 @@
         for (let dy = b.y0 - maxP; dy <= b.y1 + maxP; dy++) {
           const tx = gx + dx;
           const ty = gy + dy;
-          if (tx < margin || ty < margin || tx >= N - margin || ty >= N - margin) return false;
+          if (tx < rectB.x0 + margin || ty < rectB.y0 + margin || tx >= rectB.x1 - margin || ty >= rectB.y1 - margin) return false;
           const cell = grid[tx * N + ty];
           const inBldgPad = dx >= b.x0 - bldgPad && dx <= b.x1 + bldgPad && dy >= b.y0 - bldgPad && dy <= b.y1 + bldgPad;
           const inRoadPad = dx >= b.x0 - roadPad && dx <= b.x1 + roadPad && dy >= b.y0 - roadPad && dy <= b.y1 + roadPad;
@@ -317,9 +321,10 @@
       if (canPlace(rawGx, rawGy, b, pad, opts)) return { gx: rawGx, gy: rawGy, moved: false };
 
       const maxRad = opts.maxRad || 26;
-      const anchorC = opts.centerC;
-      const wantSignX = (anchorC != null && rawGx !== anchorC) ? Math.sign(rawGx - anchorC) : 0;
-      const wantSignY = (anchorC != null && rawGy !== anchorC) ? Math.sign(rawGy - anchorC) : 0;
+      const anchorCX = opts.centerX != null ? opts.centerX : opts.centerC;
+      const anchorCY = opts.centerY != null ? opts.centerY : opts.centerC;
+      const wantSignX = (anchorCX != null && rawGx !== anchorCX) ? Math.sign(rawGx - anchorCX) : 0;
+      const wantSignY = (anchorCY != null && rawGy !== anchorCY) ? Math.sign(rawGy - anchorCY) : 0;
 
       for (let rad = 1; rad <= maxRad; rad++) {
         let best = null;
@@ -332,8 +337,8 @@
             if (!canPlace(nx, ny, b, pad, opts)) continue;
             // Prefer keeping building in the same quadrant/district
             let penalty = Math.hypot(dx, dy);
-            if (wantSignX && Math.sign(nx - anchorC) !== wantSignX) penalty += 14;
-            if (wantSignY && Math.sign(ny - anchorC) !== wantSignY) penalty += 14;
+            if (wantSignX && Math.sign(nx - anchorCX) !== wantSignX) penalty += 14;
+            if (wantSignY && Math.sign(ny - anchorCY) !== wantSignY) penalty += 14;
             if (penalty < bestScore) {
               bestScore = penalty;
               best = { gx: nx, gy: ny, moved: true };

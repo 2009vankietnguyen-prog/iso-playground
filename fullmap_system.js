@@ -216,10 +216,11 @@
       state.lastMx = e.clientX;
       state.lastMy = e.clientY;
       const z = state.hooks.getZone ? state.hooks.getZone() : null;
-      const N = (z && z.size) || 640;
-      const pxPerTile = (Math.min(canvasEl.width, canvasEl.height) / N) * state.zoom;
-      state.camX = state.targetX = Math.max(0, Math.min(N, state.camX - dx / pxPerTile));
-      state.camY = state.targetY = Math.max(0, Math.min(N, state.camY - dy / pxPerTile));
+      const N = (z && z.size) || 1568;
+      const b = (z && !z.isCave && !z.isInterior && z.bounds) ? z.bounds : { x0: 0, x1: N, y0: 0, y1: N };
+      const pxPerTile = (Math.min(canvasEl.width, canvasEl.height) / Math.max(b.x1 - b.x0, b.y1 - b.y0)) * state.zoom;
+      state.camX = state.targetX = Math.max(b.x0, Math.min(b.x1, state.camX - dx / pxPerTile));
+      state.camY = state.targetY = Math.max(b.y0, Math.min(b.y1, state.camY - dy / pxPerTile));
     });
     window.addEventListener('mouseup', () => {
       if (!state.dragging) return;
@@ -242,16 +243,21 @@
 
   function bakeTerrainSnapshot(zone, T) {
     const N = zone.size;
-    const sz = 320; // Crisp 320x320 offscreen map snapshot (2 tiles/px on 640x640, renders in <2ms!)
+    const b = (!zone.isCave && !zone.isInterior && zone.bounds) ? zone.bounds : { x0: 0, x1: N, y0: 0, y1: N };
+    const bw = Math.max(1, b.x1 - b.x0), bh = Math.max(1, b.y1 - b.y0);
+    const maxDim = 480;
+    const cw = Math.max(64, Math.round((bw / Math.max(bw, bh)) * maxDim));
+    const ch = Math.max(64, Math.round((bh / Math.max(bw, bh)) * maxDim));
     const c = document.createElement('canvas');
-    c.width = sz; c.height = sz;
+    c.width = cw; c.height = ch;
+    c._bounds = b;
     const g = c.getContext('2d');
     g.fillStyle = '#050408';
-    g.fillRect(0, 0, sz, sz);
+    g.fillRect(0, 0, cw, ch);
 
     const explored = (window.MINIMAP_RADAR && window.MINIMAP_RADAR.ensureExplored)
       ? window.MINIMAP_RADAR.ensureExplored(zone) : zone.explored;
-    const step = N / sz;
+    const stepX = bw / cw, stepY = bh / ch;
     const rk = zone.regionKey || zone.key;
     const baseCols = {
       MEADOW: '#4b9e59', WOODS: '#2f6f46', CYBER: '#2a2250',
@@ -263,16 +269,16 @@
     };
     const roadSet = new Set([T.DIRT_PATH, T.STONE_PLAZA, T.ROAD_CYBER, T.SAND_BRICK, T.BRIDGE, T.IRON_BRIDGE, T.WOOD_BRIDGE, T.CYBER_BRIDGE, T.RAIL_FLOOR].filter((v) => v != null));
 
-    for (let px = 0; px < sz; px++) {
-      const gx = Math.min(N - 1, Math.floor(px * step));
+    for (let px = 0; px < cw; px++) {
+      const gx = Math.min(N - 1, Math.floor(b.x0 + px * stepX));
       const row = gx * N;
-      for (let py = 0; py < sz; py++) {
-        const gy = Math.min(N - 1, Math.floor(py * step));
+      for (let py = 0; py < ch; py++) {
+        const gy = Math.min(N - 1, Math.floor(b.y0 + py * stepY));
         const idx = row + gy;
         if (explored && !explored[idx]) continue;
         const tid = zone.tiles[idx];
         if (tid === T.VOID) continue;
-        if (gx < 16 || gy < 16 || gx >= N - 16 || gy >= N - 16) g.fillStyle = '#231e36';
+        if (gx < b.x0 + 16 || gy < b.y0 + 16 || gx >= b.x1 - 16 || gy >= b.y1 - 16) g.fillStyle = '#231e36';
         else if (tid === T.WATER_CLEAR || tid === T.CYBER_WATER) g.fillStyle = '#2482c9';
         else if (tid === T.LAVA) g.fillStyle = '#ff591c';
         else if (tid === T.ICE_SLIP) g.fillStyle = '#7ce8ff';
@@ -331,6 +337,18 @@
       }
     }
 
+    // 2c) 6 World Corridor Events along the 20k×50k journey!
+    if (!zone.isCave && !zone.isInterior && window.WORLD_EVENTS && window.WORLD_EVENTS.getEventDefs) {
+      for (const ev of window.WORLD_EVENTS.getEventDefs(rk)) {
+        const clears = (window.WORLD_EVENTS.state && window.WORLD_EVENTS.state.cleared && window.WORLD_EVENTS.state.cleared[ev.id]) || 0;
+        items.push({
+          sec: 'ev', name: `${ev.icon} ${lang() === 'en' ? ev.en : ev.vi}`, gx: ev.gx, gy: ev.gy, known: true,
+          badge: clears > 0 ? tr(`Đã dọn ×${clears}`, `Cleared ×${clears}`) : tr('Sự Kiện ★', 'Event ★'),
+          badgeCls: clears > 0 ? 'ok' : 'warn'
+        });
+      }
+    }
+
     // 3) Discovered Buildings, Districts & Caves
     if (zone.enterables) {
       for (const e of zone.enterables) {
@@ -357,6 +375,7 @@
 
     sidebarEl.innerHTML =
       renderGroup('citadel', tr('👑 Tòa Nhà Chính & Boss', '👑 Royal Citadel & Boss')) +
+      renderGroup('ev', tr('⚔ 6 Sự Kiện Hành Lang Viễn Chinh', '⚔ 6 Corridor World Events')) +
       renderGroup('ws', tr('❖ Cột Dịch Chuyển (Fast Travel)', '❖ Waystones (Fast Travel)')) +
       renderGroup('fac', tr('🔨 Hạ Tầng Thị Trấn (3)', '🔨 Town Restoration (3)')) +
       renderGroup('poi', tr('🏘 Công Trình & Hang Động', '🏘 Landmarks & Caverns'));
@@ -402,7 +421,8 @@
     const rk = zone.regionKey || zone.key;
     const bName = window.I18N ? window.I18N.t(`biome.${rk}.name`) : (zone.region ? zone.region.name : rk);
     const pct = (window.MINIMAP_RADAR && window.MINIMAP_RADAR.getExploredPercent) ? window.MINIMAP_RADAR.getExploredPercent(zone) : 0;
-    modalEl.querySelector('#fm-pro-title').textContent = `🗺 ${bName.toUpperCase()} (${zone.size}×${zone.size} • ${pct}%)`;
+    const dimLbl = zone.size >= 1400 ? '20K×50K (640×1568)' : `${zone.size}×${zone.size}`;
+    modalEl.querySelector('#fm-pro-title').textContent = `🗺 ${bName.toUpperCase()} (${dimLbl} • ${pct}%)`;
     modalEl.querySelector('#fm-pro-sub').textContent = tr('Cuộn chuột: Zoom (0.6x–5.0x) • Kéo thả: Di chuyển', 'Scroll: Zoom (0.6x–5.0x) • Drag: Pan');
     modalEl.querySelector('#fm-pro-close').textContent = tr('✕ Đóng [Tab / Esc]', '✕ Close [Tab / Esc]');
     modalEl.querySelector('#fm-reset-hero').textContent = tr('◎ Về Hero', '◎ Hero');
@@ -445,14 +465,16 @@
     ctx.fillRect(0, 0, W, H);
     ctx.imageSmoothingEnabled = false;
 
-    // 1) Draw cached terrain snapshot
+    // 1) Draw cached terrain snapshot (rectangular playable bounds)
     if (terrainCache) {
-      const x0 = toScrX(0), y0 = toScrY(0);
-      const mapPx = N * pxPerTile;
-      ctx.drawImage(terrainCache, Math.round(x0), Math.round(y0), Math.round(mapPx), Math.round(mapPx));
-      ctx.strokeStyle = 'rgba(214, 162, 94, 0.45)';
+      const tb = terrainCache._bounds || { x0: 0, x1: N, y0: 0, y1: N };
+      const x0 = toScrX(tb.x0), y0 = toScrY(tb.y0);
+      const mapW = (tb.x1 - tb.x0) * pxPerTile;
+      const mapH = (tb.y1 - tb.y0) * pxPerTile;
+      ctx.drawImage(terrainCache, Math.round(x0), Math.round(y0), Math.round(mapW), Math.round(mapH));
+      ctx.strokeStyle = 'rgba(214, 162, 94, 0.55)';
       ctx.lineWidth = 2;
-      ctx.strokeRect(Math.round(x0), Math.round(y0), Math.round(mapPx), Math.round(mapPx));
+      ctx.strokeRect(Math.round(x0), Math.round(y0), Math.round(mapW), Math.round(mapH));
     }
 
     const isExp = (gx, gy) => !window.MINIMAP_RADAR || window.MINIMAP_RADAR.isExplored(zone, gx, gy);
@@ -547,6 +569,30 @@
       if (adv.merchant) {
         const sx = toScrX(adv.merchant.gx), sy = toScrY(adv.merchant.gy);
         ctx.fillStyle = '#e08cff'; ctx.beginPath(); ctx.arc(sx, sy, 5, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    // 3c) 6 World Corridor Events along the 20k×50k journey
+    if (!zone.isCave && !zone.isInterior && window.WORLD_EVENTS && window.WORLD_EVENTS.getEventDefs) {
+      const rkEv = zone.regionKey || zone.key;
+      for (const ev of window.WORLD_EVENTS.getEventDefs(rkEv)) {
+        const sx = toScrX(ev.gx), sy = toScrY(ev.gy);
+        ctx.fillStyle = '#141026';
+        ctx.beginPath(); ctx.arc(sx, sy, 8, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = ev.color || '#ffd166';
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+        ctx.font = 'bold 10px Consolas, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = ev.color || '#ffd166';
+        ctx.fillText(ev.icon, sx, sy + 3.5);
+        if (state.zoom >= 1.15) {
+          const nm = lang() === 'en' ? ev.en : ev.vi;
+          ctx.fillStyle = '#0e0c18';
+          ctx.fillText(nm, sx + 1, sy - 11);
+          ctx.fillStyle = '#fff3d6';
+          ctx.fillText(nm, sx, sy - 12);
+        }
       }
     }
 

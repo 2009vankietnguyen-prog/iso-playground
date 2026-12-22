@@ -2,27 +2,39 @@
   'use strict';
 
   /**
-   * WORLD BORDERS (12 BANANA SPRITES), ROYAL CITADEL POSITIONS & DENSE 60 FPS LAZY STREAMING
-   * - All 6 worlds are 640x640 tiles (~20,480 x 20,480 world px).
-   * - Camera-wide Lazy Chunk Streaming (camera bounds +/- 3 chunks, LRU 360, dense step-3 forest).
-   * - Eliminates ALL Farland water/ellipse artifacts outside the town core.
-   * - Replaces procedural borders with all 12 pre-sliced Banana sprites (border_*_1/2) in 2 staggered Y-sorted layers.
-   * - Relocates Boss Sanctum directly into each biome's Royal Mega Landmark Plaza near the N/NE border.
+   * WORLD BORDERS & 20K×50K RECTANGULAR EXPEDITION CORRIDOR ENGINE (world_borders.js — v28)
+   * - Playable Continent: 640 × 1568 tiles = 20,480 × 50,176 world px (20k × 50k rectangle!)
+   *   stored cleanly inside N=1568 backing grid: bounds = { x0: 464, x1: 1104, y0: 0, y1: 1568 }.
+   * - Start Town & Spawn at South end (gy ≈ 1360..1432).
+   * - 1,100-tile Expedition Corridor (gy ≈ 1240..200) packed with 6 Event Zones, 3 scenic crossings,
+   *   winding Grand Expedition Highway, 6 Waystones & dense 60 FPS streamed forests (ZERO barren voids!).
+   * - Colossal Boss Fortress anchored at the far North end of the map (gx = 784, gy = 92).
    */
 
-  const WORLD_SIZE = 640;
+  const WORLD_SIZE = 1568;
   const BORDER_WIDTH = 16;
-  const MAX_STREAMED_CHUNKS = 360; // Large LRU prevents thrashing even at max zoom-out!
+  const MAX_STREAMED_CHUNKS = 420;
 
-  // Colossal Boss Fortresses relocated to the outer map edge (North / NE, ~30-40 tiles inside mountain border!)
+  const RECT_BOUNDS = { x0: 464, x1: 1104, y0: 0, y1: 1568 }; // 640 wide × 1568 long (20.48k × 50.18k px!)
+  const TOWN_CENTER = { gx: 784, gy: 1360 };
+
+  // Colossal Boss Fortresses anchored at the FAR END (North / NE) of every rectangular 20k×50k map!
   const ROYAL_CITADEL_POS = {
-    MEADOW:  { gx: 320, gy: 82,  vi: 'Pháo Đài Thảo Nguyên',  en: 'Meadow Boss Fortress',    col: '#ffe082', borderKey: 'meadow' },
-    WOODS:   { gx: 320, gy: 82,  vi: 'Đại Thụ Cổ Boss',       en: 'World Tree Boss Sanctum', col: '#6ef28a', borderKey: 'woods' },
-    CYBER:   { gx: 530, gy: 86,  vi: 'Pháo Đài Neon Spire',   en: 'Neon Spire Boss Citadel', col: '#38f8ff', borderKey: 'neon' },
-    PYRAMID: { gx: 112, gy: 86,  vi: 'Đại Kim Tự Tháp Boss',  en: 'Sunken Pyramid Fortress', col: '#ffc857', borderKey: 'desert' },
-    FROST:   { gx: 320, gy: 82,  vi: 'Pháo Đài Băng Giá',     en: 'Frost Boss Citadel',      col: '#7ce8ff', borderKey: 'frost' },
-    FOUNDRY: { gx: 530, gy: 86,  vi: 'Pháo Đài Lò Cao',       en: 'Iron Foundry Fortress',   col: '#ff7b3b', borderKey: 'foundry' }
+    MEADOW:  { gx: 784, gy: 92,  vi: 'Pháo Đài Thảo Nguyên',  en: 'Meadow Boss Fortress',    col: '#ffe082', borderKey: 'meadow' },
+    WOODS:   { gx: 784, gy: 92,  vi: 'Đại Thụ Cổ Boss',       en: 'World Tree Boss Sanctum', col: '#6ef28a', borderKey: 'woods' },
+    CYBER:   { gx: 784, gy: 92,  vi: 'Pháo Đài Neon Spire',   en: 'Neon Spire Boss Citadel', col: '#38f8ff', borderKey: 'neon' },
+    PYRAMID: { gx: 784, gy: 92,  vi: 'Đại Kim Tự Tháp Boss',  en: 'Sunken Pyramid Fortress', col: '#ffc857', borderKey: 'desert' },
+    FROST:   { gx: 784, gy: 92,  vi: 'Pháo Đài Băng Giá',     en: 'Frost Boss Citadel',      col: '#7ce8ff', borderKey: 'frost' },
+    FOUNDRY: { gx: 784, gy: 92,  vi: 'Pháo Đài Lò Cao',       en: 'Iron Foundry Fortress',   col: '#ff7b3b', borderKey: 'foundry' }
   };
+
+  // Highway X curve along gy (gy from 1274 at Town North Gate -> 140 at Boss Forecourt)
+  function getHighwayX(gy, rk) {
+    const t = Math.max(0, Math.min(1, (1274 - gy) / (1274 - 140)));
+    const env = Math.sin(t * Math.PI); // 0 at both ends so it joins Town & Boss dead-center!
+    const phase = rk === 'WOODS' ? 0.8 : (rk === 'PYRAMID' ? -0.7 : 0.0);
+    return Math.round(TOWN_CENTER.gx + Math.sin(t * Math.PI * 3.0 + phase) * 56 * env);
+  }
 
   const BORDER_MSG = {
     MEADOW:  { vi: 'Dãy Núi Ngọc Lục Bảo chắn ngang — không thể vượt qua vách núi dựng đứng.', en: 'The Emerald Mountain Range blocks the way — too steep to climb.' },
@@ -48,15 +60,24 @@
     return s;
   }
 
+  function getBounds(zone) {
+    if (zone && zone.bounds) return zone.bounds;
+    const N = (zone && zone.size) || WORLD_SIZE;
+    if (N >= 1400) return RECT_BOUNDS;
+    return { x0: 0, x1: N, y0: 0, y1: N };
+  }
+
   // =========================================================================
-  // 1. STAMP BORDER BELT, CLEAN FARLAND WATER & LINK BOSS SANCTUM TO CITADEL
+  // 1. STAMP RECTANGULAR BORDER, SCENIC CROSSINGS, GRAND EXPEDITION HIGHWAY & EVENT SPURS
   // =========================================================================
   function stampBorderAndSanctum(zone, T) {
     if (!zone || zone.isCave || zone.isInterior) return;
     const N = zone.size;
-    const C = Math.floor(N / 2);
     const rk = zone.regionKey || zone.key;
-    const coreR = (rk === 'MEADOW') ? 168 : 132;
+    const b = getBounds(zone);
+    zone.bounds = { x0: b.x0, x1: b.x1, y0: b.y0, y1: b.y1 };
+    const tc = zone.townCenter || (zone.townCenter = { gx: TOWN_CENTER.gx, gy: TOWN_CENTER.gy });
+    const coreR = (rk === 'MEADOW') ? 118 : 108;
     zone._coreRadius = coreR;
 
     const baseTile =
@@ -73,6 +94,18 @@
       rk === 'CYBER' ? T.CYBER_WATER :
       rk === 'WOODS' ? T.WOODS_GRASS : T.GRASS;
 
+    const roadTile =
+      rk === 'CYBER' ? T.ROAD_CYBER :
+      rk === 'PYRAMID' ? T.SAND_BRICK :
+      rk === 'FOUNDRY' ? (T.RAIL_FLOOR || T.IRON_BRIDGE) :
+      rk === 'FROST' ? T.STONE_PLAZA :
+      rk === 'WOODS' ? T.DIRT_PATH : T.STONE_PLAZA;
+
+    const bridgeTile =
+      rk === 'CYBER' ? T.CYBER_BRIDGE :
+      rk === 'FOUNDRY' ? T.IRON_BRIDGE :
+      rk === 'FROST' ? T.BRIDGE : T.WOOD_BRIDGE;
+
     const roadSet = new Set([
       T.DIRT_PATH, T.STONE_PLAZA, T.ROAD_CYBER, T.SAND_BRICK,
       T.BRIDGE, T.IRON_BRIDGE, T.WOOD_BRIDGE, T.CYBER_BRIDGE, T.RAIL_FLOOR
@@ -84,39 +117,144 @@
       : null;
     const bossDoorGx = rc.gx + (lmSpec && lmSpec.door ? lmSpec.door.dx : 0);
     const bossDoorGy = rc.gy + (lmSpec && lmSpec.door ? lmSpec.door.dy : 28);
-    // Boss Sanctum sits on the grand paved approach plaza right in front of the outer Boss Fortress SW gate!
     zone.bossSanctum = { gx: bossDoorGx, gy: bossDoorGy + 6, vi: rc.vi, en: rc.en, col: rc.col, rk };
-    for (let ox = -2; ox <= 2; ox++) {
-      for (let oy = -2; oy <= 2; oy++) {
-        const bx = zone.bossSanctum.gx + ox, by = zone.bossSanctum.gy + oy;
-        if (bx >= BORDER_WIDTH && by >= BORDER_WIDTH && bx < N - BORDER_WIDTH && by < N - BORDER_WIDTH) {
-          zone.flags[bx * N + by] |= 1;
-          if (zone.blockCount) zone.blockCount[bx * N + by] = 0;
+
+    // A) Fill Rectangular Playable Continent [x0..x1, y0..y1]; keep outside strictly T.VOID!
+    for (let x = 0; x < N; x++) {
+      const row = x * N;
+      const outX = (x < b.x0 || x >= b.x1);
+      if (outX) {
+        for (let y = 0; y < N; y++) {
+          zone.tiles[row + y] = T.VOID;
+          zone.flags[row + y] = 0;
+        }
+        continue;
+      }
+      const inEdgeX = (x < b.x0 + BORDER_WIDTH || x >= b.x1 - BORDER_WIDTH);
+      for (let y = 0; y < N; y++) {
+        const idx = row + y;
+        if (y < b.y0 || y >= b.y1) {
+          zone.tiles[idx] = T.VOID;
+          zone.flags[idx] = 0;
+          continue;
+        }
+        const inEdge = inEdgeX || (y < b.y0 + BORDER_WIDTH || y >= b.y1 - BORDER_WIDTH);
+        if (inEdge) {
+          zone.tiles[idx] = borderTile;
+          zone.flags[idx] = zone.flags[idx] & ~1;
+          continue;
+        }
+        const cur = zone.tiles[idx];
+        if (cur === T.VOID) {
+          zone.tiles[idx] = baseTile;
+          const v = ((x * 7 + y * 13) & 3);
+          zone.flags[idx] = 1 | (v << 1) | (1 << 3);
         }
       }
     }
 
-    for (let x = 0; x < N; x++) {
-      const row = x * N;
-      const inEdgeX = (x < BORDER_WIDTH || x >= N - BORDER_WIDTH);
-      for (let y = 0; y < N; y++) {
-        const idx = row + y;
-        const inEdge = inEdgeX || (y < BORDER_WIDTH || y >= N - BORDER_WIDTH);
-        if (inEdge) {
-          zone.tiles[idx] = borderTile;
-          zone.flags[idx] = zone.flags[idx] & ~1; // Unwalkable solid border belt
-          continue;
-        }
-        const cur = zone.tiles[idx];
-        const distC = Math.hypot(x - C, y - C);
-        // Clean ALL Farland VOID or stray outer liquid rectangles outside the inner town core!
-        const isStrayOuterLiquid = (distC > coreR) && (cur === T.WATER_CLEAR || cur === T.CYBER_WATER || cur === T.LAVA);
-        if (cur === T.VOID || isStrayOuterLiquid) {
-          if (!roadSet.has(cur)) {
-            zone.tiles[idx] = baseTile;
-            const v = ((x * 7 + y * 13) & 3);
-            zone.flags[idx] = 1 | (v << 1) | (1 << 3);
+    // B) Carve 3 Scenic Cross-Corridor Rivers / Oasis Streams / Lava Trenches along the 1,100-tile journey!
+    const crossingYs = [1050, 710, 360];
+    const liqTile =
+      rk === 'FOUNDRY' ? T.LAVA :
+      rk === 'CYBER' ? T.CYBER_WATER :
+      rk === 'FROST' ? T.ICE_SLIP : T.WATER_CLEAR;
+    const isWalkLiq = (rk === 'FROST');
+    for (let ci = 0; ci < crossingYs.length; ci++) {
+      const baseY = crossingYs[ci];
+      for (let x = b.x0 + BORDER_WIDTH + 1; x < b.x1 - BORDER_WIDTH - 1; x++) {
+        const ry = Math.round(baseY + Math.sin(x * 0.025 + ci * 1.9) * 14);
+        for (let dy = -4; dy <= 4; dy++) {
+          const ty = ry + dy;
+          if (ty < b.y0 + BORDER_WIDTH + 4 || ty >= b.y1 - BORDER_WIDTH - 4) continue;
+          const idx = x * N + ty;
+          if (rk === 'PYRAMID' && Math.abs(dy) >= 3) {
+            zone.tiles[idx] = T.OASIS_GRASS;
+            zone.flags[idx] = 1 | (1 << 3);
+          } else {
+            zone.tiles[idx] = liqTile;
+            zone.flags[idx] = isWalkLiq ? (1 | (3 << 3)) : 0;
           }
+        }
+      }
+    }
+
+    // C) Carve 5-tile-wide Grand Expedition Highway (Town North Gate -> Winding North -> Boss Forecourt) + 6 Event Spurs!
+    if (!zone._roadMask) zone._roadMask = new Uint8Array(N * N);
+    const inSolidLm = (gx, gy) => {
+      if (!lmSpec || !lmSpec.solidBoxes) return false;
+      const dx = gx - rc.gx, dy = gy - rc.gy;
+      return lmSpec.solidBoxes.some((sb) => dx >= sb.x0 && dx <= sb.x1 && dy >= sb.y0 && dy <= sb.y1);
+    };
+    const stampRoadCell = (gx, gy) => {
+      if (gx < b.x0 + BORDER_WIDTH + 1 || gy < b.y0 + BORDER_WIDTH + 1 || gx >= b.x1 - BORDER_WIDTH - 1 || gy >= b.y1 - BORDER_WIDTH - 1) return;
+      if (inSolidLm(gx, gy)) return;
+      const idx = gx * N + gy;
+      const cur = zone.tiles[idx];
+      const isLiq = (cur === T.WATER_CLEAR || cur === T.CYBER_WATER || cur === T.LAVA);
+      zone.tiles[idx] = isLiq ? bridgeTile : roadTile;
+      zone.flags[idx] = 1 | (0 << 1) | (2 << 3);
+      if (zone.blockCount) zone.blockCount[idx] = 0;
+      zone._roadMask[idx] = 1;
+    };
+    const carveSeg = (x0, y0, x1, y1, halfW = 2) => {
+      const steps = Math.max(1, Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) * 2);
+      for (let s = 0; s <= steps; s++) {
+        const t = s / steps;
+        const rx = Math.round(x0 + (x1 - x0) * t);
+        const ry = Math.round(y0 + (y1 - y0) * t);
+        for (let dx = -halfW; dx <= halfW; dx++) {
+          for (let dy = -halfW; dy <= halfW; dy++) stampRoadCell(rx + dx, ry + dy);
+        }
+      }
+    };
+
+    // Winding Grand Expedition Highway from Town North Gate (gy=1274) up to Boss Approach (gy=152)
+    let prevX = tc.gx, prevY = tc.gy - 84;
+    for (let gy = tc.gy - 92; gy >= bossDoorGy + 18; gy -= 14) {
+      const nx = getHighwayX(gy, rk);
+      carveSeg(prevX, prevY, nx, gy, 2);
+      prevX = nx; prevY = gy;
+    }
+    carveSeg(prevX, prevY, bossDoorGx, bossDoorGy + 16, 2);
+    carveSeg(bossDoorGx, bossDoorGy + 16, bossDoorGx, bossDoorGy, 2);
+
+    // Paved Boss Approach Forecourt directly in front of the SW gate
+    for (let ox = -18; ox <= 18; ox++) {
+      for (let oy = 0; oy <= 22; oy++) stampRoadCell(bossDoorGx + ox, bossDoorGy + oy);
+    }
+
+    // Event Zone clearings & connecting side spurs (synced with world_events_corridor.js!)
+    const evList = (window.WORLD_EVENTS && window.WORLD_EVENTS.getEventDefs)
+      ? window.WORLD_EVENTS.getEventDefs(rk)
+      : [];
+    zone._eventZonesMeta = evList;
+    for (const ev of evList) {
+      const hx = getHighwayX(ev.gy, rk);
+      carveSeg(hx, ev.gy, ev.gx, ev.gy, 1);
+      // Clear stone/dirt plaza around each event site (radius 13)
+      const r2 = (ev.clearR || 13) * (ev.clearR || 13);
+      for (let dx = -15; dx <= 15; dx++) {
+        for (let dy = -15; dy <= 15; dy++) {
+          if (dx * dx + dy * dy > r2) continue;
+          const gx = ev.gx + dx, gy = ev.gy + dy;
+          if (gx < b.x0 + BORDER_WIDTH + 2 || gx >= b.x1 - BORDER_WIDTH - 2 || gy < b.y0 + BORDER_WIDTH + 2 || gy >= b.y1 - BORDER_WIDTH - 2) continue;
+          const idx = gx * N + gy;
+          zone.tiles[idx] = (dx * dx + dy * dy <= 64) ? roadTile : baseTile;
+          zone.flags[idx] = 1 | (0 << 1) | (2 << 3);
+          if (zone.blockCount) zone.blockCount[idx] = 0;
+          zone._roadMask[idx] = 1;
+        }
+      }
+    }
+
+    // Guarantee Boss Sanctum pad is walkable
+    for (let ox = -2; ox <= 2; ox++) {
+      for (let oy = -2; oy <= 2; oy++) {
+        const bx = zone.bossSanctum.gx + ox, by = zone.bossSanctum.gy + oy;
+        if (bx >= b.x0 + BORDER_WIDTH && by >= b.y0 + BORDER_WIDTH && bx < b.x1 - BORDER_WIDTH && by < b.y1 - BORDER_WIDTH) {
+          zone.flags[bx * N + by] |= 1;
+          if (zone.blockCount) zone.blockCount[bx * N + by] = 0;
         }
       }
     }
@@ -124,106 +262,27 @@
     if (!zone.sparseChanges) zone.sparseChanges = Object.create(null);
     if (!zone._streamedChunks) zone._streamedChunks = new Map();
 
-    // Sunken Pyramid cleanup: strip any stray desert_stairs / ramp props cluttering the flat desert floor!
-    if (rk === 'PYRAMID') {
-      if (zone.rampMap) zone.rampMap.fill(0);
-      if (Array.isArray(zone.propChunks)) {
-        for (let ci = 0; ci < zone.propChunks.length; ci++) {
-          const ch = zone.propChunks[ci];
-          if (!ch || !ch.length) continue;
-          zone.propChunks[ci] = ch.filter((p) => p && p.terrainDesertKey !== 'desert_stairs' && p.key !== 'desert_stairs');
-        }
-      }
-    }
-
-    // Carve clean, obstacle-free 5-tile-wide Grand Royal Avenue from Town North Gate -> Outer Boss Fortress SW Gate!
-    const lmEnt = zone.enterables && zone.enterables.find((e) => e.poiType === 'landmark');
-    if (lmEnt) {
-      const roadTile =
-        rk === 'CYBER' ? T.ROAD_CYBER :
-        rk === 'PYRAMID' ? T.SAND_BRICK :
-        rk === 'FOUNDRY' ? (T.RAIL_FLOOR || T.IRON_BRIDGE) :
-        rk === 'FROST' ? T.STONE_PLAZA :
-        rk === 'WOODS' ? T.DIRT_PATH : T.STONE_PLAZA;
-      const inSolidLm = (gx, gy) => {
-        if (!lmSpec || !lmSpec.solidBoxes) return false;
-        const dx = gx - rc.gx, dy = gy - rc.gy;
-        return lmSpec.solidBoxes.some((b) => dx >= b.x0 && dx <= b.x1 && dy >= b.y0 && dy <= b.y1);
-      };
-      const carveSeg = (x0, y0, x1, y1) => {
-        const steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) * 2;
-        for (let s = 0; s <= steps; s++) {
-          const t = steps === 0 ? 0 : s / steps;
-          const rx = Math.round(x0 + (x1 - x0) * t);
-          const ry = Math.round(y0 + (y1 - y0) * t);
-          for (let dx = -2; dx <= 2; dx++) {
-            for (let dy = -2; dy <= 2; dy++) {
-              const gx = rx + dx, gy = ry + dy;
-              if (gx < BORDER_WIDTH + 1 || gy < BORDER_WIDTH + 1 || gx >= N - BORDER_WIDTH - 1 || gy >= N - BORDER_WIDTH - 1) continue;
-              if (inSolidLm(gx, gy) && Math.hypot(gx - lmEnt.gx, gy - lmEnt.gy) > 2) continue;
-              const idx = gx * N + gy;
-              zone.tiles[idx] = roadTile;
-              zone.flags[idx] = 1 | (0 << 1) | (2 << 3);
-              if (zone.blockCount) zone.blockCount[idx] = 0;
-              if (zone._roadMask) zone._roadMask[idx] = 1;
-            }
-          }
-        }
-      };
-      // Paved Boss Approach Forecourt directly in front of the 3-tile SW gate
-      for (let ox = -14; ox <= 14; ox++) {
-        for (let oy = 0; oy <= 18; oy++) {
-          const gx = lmEnt.gx + ox, gy = lmEnt.gy + oy;
-          if (gx < BORDER_WIDTH + 1 || gy < BORDER_WIDTH + 1 || gx >= N - BORDER_WIDTH - 1 || gy >= N - BORDER_WIDTH - 1) continue;
-          if (inSolidLm(gx, gy)) continue;
-          const idx = gx * N + gy;
-          zone.tiles[idx] = roadTile;
-          zone.flags[idx] = 1 | (0 << 1) | (2 << 3);
-          if (zone.blockCount) zone.blockCount[idx] = 0;
-        }
-      }
-      // Straight 5-tile Royal Avenue from Town North/NE/NW Edge -> Boss Approach Point -> Boss SW Gate!
-      const appX = lmEnt.gx;
-      const appY = lmEnt.gy + 16;
-      if (rc.gx > C + 60) {
-        // NE Boss Fortress: go East along C-66/NE corridor then straight North to Boss Approach
-        const startX = C + 82, startY = C - 66;
-        carveSeg(startX, startY, appX, startY);
-        carveSeg(appX, startY, appX, appY);
-      } else if (rc.gx < C - 60) {
-        // NW Boss Fortress (Sunken Pyramid): go West from West Town Gate then straight North to Boss Approach
-        const startX = C - 82, startY = C;
-        carveSeg(startX, startY, appX, startY);
-        carveSeg(appX, startY, appX, appY);
-      } else {
-        // North Boss Fortress: straight North from Town North Gate -> shift gently to SW gate X -> straight into SW gate
-        const startX = C, startY = C - 82;
-        const elbowY = Math.round((startY + appY) * 0.5);
-        carveSeg(startX, startY, startX, elbowY);
-        carveSeg(startX, elbowY, appX, elbowY);
-        carveSeg(appX, elbowY, appX, appY);
-      }
-      carveSeg(appX, appY, lmEnt.gx, lmEnt.gy);
-      // Clear any choppable trees/bushes that happened to be placed inside the new 5-tile Grand Royal Avenue or Boss Forecourt
-      if (Array.isArray(zone.propChunks)) {
-        for (let ci = 0; ci < zone.propChunks.length; ci++) {
-          const ch = zone.propChunks[ci];
-          if (!ch || !ch.length) continue;
-          zone.propChunks[ci] = ch.filter((p) => {
-            if (!p || !p.choppable) return true;
-            const idx = p.gx * N + p.gy;
-            if (zone._roadMask && zone._roadMask[idx]) return false;
-            if (Math.hypot(p.gx - rc.gx, p.gy - rc.gy) < 56) return false;
-            if (Math.hypot(p.gx - lmEnt.gx, p.gy - (lmEnt.gy + 8)) < 18) return false;
-            return true;
-          });
-        }
+    // Strip any stray desert_stairs props in Pyramid & clear trees inside roads/boss forecourt
+    if (Array.isArray(zone.propChunks)) {
+      for (let ci = 0; ci < zone.propChunks.length; ci++) {
+        const ch = zone.propChunks[ci];
+        if (!ch || !ch.length) continue;
+        zone.propChunks[ci] = ch.filter((p) => {
+          if (!p) return false;
+          if (rk === 'PYRAMID' && (p.terrainDesertKey === 'desert_stairs' || p.key === 'desert_stairs')) return false;
+          if (!p.choppable) return true;
+          const idx = p.gx * N + p.gy;
+          if (zone._roadMask && zone._roadMask[idx]) return false;
+          if (Math.hypot(p.gx - rc.gx, p.gy - rc.gy) < 58) return false;
+          if (Math.hypot(p.gx - bossDoorGx, p.gy - (bossDoorGy + 8)) < 20) return false;
+          return true;
+        });
       }
     }
   }
 
   // =========================================================================
-  // 2. CAMERA-WIDE DENSE LAZY CHUNK STREAMING (Zero Farland, Locked 60 FPS!)
+  // 2. CAMERA-WIDE DENSE LAZY CHUNK STREAMING ACROSS FULL 640×1568 CORRIDOR!
   // =========================================================================
   function recordChop(zone, gx, gy) {
     if (!zone) return;
@@ -235,14 +294,16 @@
     if (!zone || zone.isCave || zone.isInterior || !zone.propChunks) return;
     const N = zone.size;
     if (N < 500) return;
-    const C = Math.floor(N / 2);
+    const b = getBounds(zone);
+    const tc = zone.townCenter || TOWN_CENTER;
     const rk = zone.regionKey || zone.key;
     const seed = biomeSeed(rk);
-    const coreR = zone._coreRadius || 134;
+    const coreR = zone._coreRadius || 110;
     const zChunks = zone.chunkCount || Math.ceil(N / CHUNK_SIZE);
     const streamed = zone._streamedChunks || (zone._streamedChunks = new Map());
     const changes = zone.sparseChanges || (zone.sparseChanges = Object.create(null));
     const rc = ROYAL_CITADEL_POS[rk] || ROYAL_CITADEL_POS.MEADOW;
+    const evList = zone._eventZonesMeta || [];
 
     const pickValid = (arr) => Array.isArray(arr) ? arr.filter((s) => s && s.width > 0 && s.height > 0) : (arr && arr.width > 0 ? [arr] : []);
     const rawTrees =
@@ -252,7 +313,6 @@
       rk === 'CYBER' ? SPRITES.holoTree :
       rk === 'FOUNDRY' ? (SPRITES.foundryTrees || SPRITES.charredTree) : SPRITES.tree;
     const treePool = pickValid(rawTrees).length ? pickValid(rawTrees) : pickValid(SPRITES && SPRITES.tree);
-    const stumpSpr = (SPRITES && SPRITES.biomeStumps && SPRITES.biomeStumps[rk]) || SPRITES.stumpWood;
     const bushPool = pickValid(SPRITES && SPRITES.biomeBushes && SPRITES.biomeBushes[rk]).length
       ? pickValid(SPRITES.biomeBushes[rk])
       : pickValid(SPRITES && SPRITES.bush);
@@ -277,17 +337,16 @@
       return window.TREE_GUARD ? window.TREE_GUARD.normalizeNode(p, rk, SPRITES) : p;
     };
     const dropId =
-      rk === 'WOODS' ? 'oak_wood' :
+      rk === 'WOODS' ? 'woods_log' :
       rk === 'FROST' ? 'frost_pine' :
       rk === 'PYRAMID' ? 'palm_wood' :
       rk === 'CYBER' ? 'holo_timber' :
       rk === 'FOUNDRY' ? 'charred_wood' : 'oak_wood';
 
-    // Pad camera chunk bounds by +/- 2 chunks (tight culling, smooth edge streaming)
-    const cx0 = Math.max(0, cMinX - 2);
-    const cx1 = Math.min(zChunks - 1, cMaxX + 2);
-    const cy0 = Math.max(0, cMinY - 2);
-    const cy1 = Math.min(zChunks - 1, cMaxY + 2);
+    const cx0 = Math.max(Math.floor(b.x0 / CHUNK_SIZE), cMinX - 2);
+    const cx1 = Math.min(Math.ceil(b.x1 / CHUNK_SIZE) - 1, cMaxX + 2);
+    const cy0 = Math.max(Math.floor(b.y0 / CHUNK_SIZE), cMinY - 2);
+    const cy1 = Math.min(Math.ceil(b.y1 / CHUNK_SIZE) - 1, cMaxY + 2);
 
     let generatedThisFrame = 0;
     for (let cx = cx0; cx <= cx1; cx++) {
@@ -295,8 +354,8 @@
         const cIdx = cx * zChunks + cy;
         const midX = cx * CHUNK_SIZE + CHUNK_SIZE * 0.5;
         const midY = cy * CHUNK_SIZE + CHUNK_SIZE * 0.5;
-        if (Math.hypot(midX - C, midY - C) < coreR - 10) continue;
-        if (midX < BORDER_WIDTH - 4 || midX > N - BORDER_WIDTH + 4 || midY < BORDER_WIDTH - 4 || midY > N - BORDER_WIDTH + 4) continue;
+        if (Math.hypot(midX - tc.gx, midY - tc.gy) < coreR - 8) continue;
+        if (midX < b.x0 + BORDER_WIDTH - 4 || midX > b.x1 - BORDER_WIDTH + 4 || midY < b.y0 + BORDER_WIDTH - 4 || midY > b.y1 - BORDER_WIDTH + 4) continue;
 
         if (streamed.has(cIdx)) {
           const val = streamed.get(cIdx);
@@ -304,13 +363,12 @@
           streamed.set(cIdx, val);
           continue;
         }
-        if (generatedThisFrame >= 4) continue;
+        if (generatedThisFrame >= 5) continue;
         generatedThisFrame++;
 
         const list = [];
-        // Staggered step-5/6 forest grid (~60% fewer draw calls, paired with 1.3x tree canopy scale)
         const step = (rk === 'PYRAMID' || rk === 'CYBER') ? 6 : 5;
-        const densityKeep = (rk === 'WOODS' || rk === 'MEADOW' || rk === 'FROST') ? 0.78 : 0.62;
+        const densityKeep = (rk === 'WOODS' || rk === 'MEADOW' || rk === 'FROST') ? 0.78 : 0.64;
         const xStart = cx * CHUNK_SIZE;
         const yStart = cy * CHUNK_SIZE;
 
@@ -321,21 +379,30 @@
             const jy = Math.floor((h2(xStart + lx, yStart + ly, seed + 12) - 0.5) * 2);
             const gx = xStart + lx + jx;
             const gy = yStart + ly + jy;
-            if (gx < BORDER_WIDTH + 2 || gy < BORDER_WIDTH + 2 || gx >= N - BORDER_WIDTH - 2 || gy >= N - BORDER_WIDTH - 2) continue;
-            if (Math.hypot(gx - C, gy - C) < coreR) continue;
-            // Keep Colossal Outer Boss Fortress Plaza & approach clear
-            if (Math.hypot(gx - rc.gx, gy - rc.gy) < 60) continue;
+            if (gx < b.x0 + BORDER_WIDTH + 2 || gy < b.y0 + BORDER_WIDTH + 2 || gx >= b.x1 - BORDER_WIDTH - 2 || gy >= b.y1 - BORDER_WIDTH - 2) continue;
+            if (Math.hypot(gx - tc.gx, gy - tc.gy) < coreR) continue;
+            if (Math.hypot(gx - rc.gx, gy - rc.gy) < 62) continue;
+
+            // Keep Event Zone clearings open!
+            let inEv = false;
+            for (let ei = 0; ei < evList.length; ei++) {
+              if (Math.hypot(gx - evList[ei].gx, gy - evList[ei].gy) < (evList[ei].clearR || 14) + 3) { inEv = true; break; }
+            }
+            if (inEv) continue;
 
             const tIdx = gx * N + gy;
             if ((zone.flags[tIdx] & 1) === 0) continue;
-            // Never plant trees on Royal Avenues or stone plazas!
             if (roadSet.has(zone.tiles[tIdx])) continue;
-            // Check 1-tile road shoulder clearance so avenues stay wide & crisp
+            if (zone._roadMask && zone._roadMask[tIdx]) continue;
             if (roadSet.has(zone.tiles[(gx + 2) * N + gy]) || roadSet.has(zone.tiles[(gx - 2) * N + gy]) ||
                 roadSet.has(zone.tiles[gx * N + (gy + 2)]) || roadSet.has(zone.tiles[gx * N + (gy - 2)])) continue;
 
             const key = `${gx},${gy}`;
             if (changes[key]) continue;
+
+            // Organic glade clearings so players can run & fight freely between dense groves
+            const grove = Math.sin(gx * 0.032 + seed) * Math.cos(gy * 0.028 - seed * 0.5);
+            if (grove < -0.48) continue;
 
             const roll = h2(gx, gy, seed + 3);
             if (roll > densityKeep) continue;
@@ -370,21 +437,23 @@
   }
 
   // =========================================================================
-  // 3. BORDER COLLISION PUSHBACK + BILINGUAL TOAST
+  // 3. BORDER COLLISION PUSHBACK (RECTANGULAR BOUNDS)
   // =========================================================================
   function enforceBorderBounds(zone, hero, showToast) {
     if (!zone || zone.isCave || zone.isInterior || !hero) return;
-    const N = zone.size;
-    const minB = BORDER_WIDTH + 0.6;
-    const maxB = N - BORDER_WIDTH - 1.6;
+    const b = getBounds(zone);
+    const minX = b.x0 + BORDER_WIDTH + 0.6;
+    const maxX = b.x1 - BORDER_WIDTH - 1.6;
+    const minY = b.y0 + BORDER_WIDTH + 0.6;
+    const maxY = b.y1 - BORDER_WIDTH - 1.6;
     let touched = false;
     const rk = zone.regionKey || zone.key;
     const push = (rk === 'PYRAMID') ? 0.45 : 0.12;
 
-    if (hero.gx < minB) { hero.gx = minB + push; touched = true; }
-    else if (hero.gx > maxB) { hero.gx = maxB - push; touched = true; }
-    if (hero.gy < minB) { hero.gy = minB + push; touched = true; }
-    else if (hero.gy > maxB) { hero.gy = maxB - push; touched = true; }
+    if (hero.gx < minX) { hero.gx = minX + push; touched = true; }
+    else if (hero.gx > maxX) { hero.gx = maxX - push; touched = true; }
+    if (hero.gy < minY) { hero.gy = minY + push; touched = true; }
+    else if (hero.gy > maxY) { hero.gy = maxY - push; touched = true; }
 
     if (touched && showToast) {
       const now = performance.now();
@@ -398,7 +467,7 @@
   }
 
   // =========================================================================
-  // 4. 4-EDGE SEALED + 4-CORNER Y-SORTED WORLD BORDERS (3 STAGGERED ROWS!)
+  // 4. 4-EDGE SEALED RECTANGULAR WORLD BORDERS (3 STAGGERED ROWS!)
   // =========================================================================
   const BORDER_BASE_COLOR = {
     MEADOW:  '#1d2b22',
@@ -421,83 +490,70 @@
     return out.length ? out : null;
   }
 
-  // Draw a solid biome-colored dark stone/mist foundation apron beneath the 4 border edges
-  // so SW / SE / NW / NE & all 4 corners NEVER expose empty sky/void!
   function renderBorderBase(ctx, zone, gridToWorld, getGroundScreenY, LAND_ELEV, visBounds) {
     if (!zone || zone.isCave || zone.isInterior) return;
-    const N = zone.size;
+    const b = getBounds(zone);
     const rk = zone.regionKey || zone.key;
-    const minGX = visBounds ? Math.floor(visBounds.minVisGX) - 18 : 0;
-    const maxGX = visBounds ? Math.ceil(visBounds.maxVisGX) + 18 : N - 1;
-    const minGY = visBounds ? Math.floor(visBounds.minVisGY) - 18 : 0;
-    const maxGY = visBounds ? Math.ceil(visBounds.maxVisGY) + 18 : N - 1;
+    const minGX = visBounds ? Math.floor(visBounds.minVisGX) - 18 : b.x0;
+    const maxGX = visBounds ? Math.ceil(visBounds.maxVisGX) + 18 : b.x1 - 1;
+    const minGY = visBounds ? Math.floor(visBounds.minVisGY) - 18 : b.y0;
+    const maxGY = visBounds ? Math.ceil(visBounds.maxVisGY) + 18 : b.y1 - 1;
 
     const touchesEdge =
-      minGX <= BORDER_WIDTH + 6 || maxGX >= N - BORDER_WIDTH - 6 ||
-      minGY <= BORDER_WIDTH + 6 || maxGY >= N - BORDER_WIDTH - 6;
+      minGX <= b.x0 + BORDER_WIDTH + 6 || maxGX >= b.x1 - BORDER_WIDTH - 6 ||
+      minGY <= b.y0 + BORDER_WIDTH + 6 || maxGY >= b.y1 - BORDER_WIDTH - 6;
     if (!touchesEdge) return;
 
-    const pad = 28; // Outer apron extending 28 tiles beyond map edge -> zero void gap!
+    const pad = 28;
     const fillStrip = (gx0, gy0, gx1, gy1) => {
       const p0 = gridToWorld(gx0, gy0), y0 = getGroundScreenY(gx0, gy0, LAND_ELEV, 0);
       const p1 = gridToWorld(gx1, gy0), y1 = getGroundScreenY(gx1, gy0, LAND_ELEV, 0);
       const p2 = gridToWorld(gx1, gy1), y2 = getGroundScreenY(gx1, gy1, LAND_ELEV, 0);
       const p3 = gridToWorld(gx0, gy1), y3 = getGroundScreenY(gx0, gy1, LAND_ELEV, 0);
       ctx.beginPath();
-      ctx.moveTo(p0.wx, y0);
-      ctx.lineTo(p1.wx, y1);
-      ctx.lineTo(p2.wx, y2);
-      ctx.lineTo(p3.wx, y3);
+      ctx.moveTo(p0.wx, y0); ctx.lineTo(p1.wx, y1); ctx.lineTo(p2.wx, y2); ctx.lineTo(p3.wx, y3);
       ctx.closePath();
       ctx.fill();
     };
 
     ctx.save();
     ctx.fillStyle = BORDER_BASE_COLOR[rk] || '#16132b';
-    // NW top-left edge (gy <= BORDER_WIDTH)
-    if (minGY <= BORDER_WIDTH + 6) {
-      fillStrip(Math.max(-pad, minGX - pad), -pad, Math.min(N + pad, maxGX + pad), BORDER_WIDTH + 2);
+    if (minGY <= b.y0 + BORDER_WIDTH + 6) {
+      fillStrip(Math.max(b.x0 - pad, minGX - pad), b.y0 - pad, Math.min(b.x1 + pad, maxGX + pad), b.y0 + BORDER_WIDTH + 2);
     }
-    // SE bottom-right edge (gy >= N - BORDER_WIDTH)
-    if (maxGY >= N - BORDER_WIDTH - 6) {
-      fillStrip(Math.max(-pad, minGX - pad), N - BORDER_WIDTH - 2, Math.min(N + pad, maxGX + pad), N + pad);
+    if (maxGY >= b.y1 - BORDER_WIDTH - 6) {
+      fillStrip(Math.max(b.x0 - pad, minGX - pad), b.y1 - BORDER_WIDTH - 2, Math.min(b.x1 + pad, maxGX + pad), b.y1 + pad);
     }
-    // SW bottom-left edge (gx <= BORDER_WIDTH)
-    if (minGX <= BORDER_WIDTH + 6) {
-      fillStrip(-pad, Math.max(-pad, minGY - pad), BORDER_WIDTH + 2, Math.min(N + pad, maxGY + pad));
+    if (minGX <= b.x0 + BORDER_WIDTH + 6) {
+      fillStrip(b.x0 - pad, Math.max(b.y0 - pad, minGY - pad), b.x0 + BORDER_WIDTH + 2, Math.min(b.y1 + pad, maxGY + pad));
     }
-    // NE top-right edge (gx >= N - BORDER_WIDTH)
-    if (maxGX >= N - BORDER_WIDTH - 6) {
-      fillStrip(N - BORDER_WIDTH - 2, Math.max(-pad, minGY - pad), N + pad, Math.min(N + pad, maxGY + pad));
+    if (maxGX >= b.x1 - BORDER_WIDTH - 6) {
+      fillStrip(b.x1 - BORDER_WIDTH - 2, Math.max(b.y0 - pad, minGY - pad), b.x1 + pad, Math.min(b.y1 + pad, maxGY + pad));
     }
     ctx.restore();
   }
 
-  /**
-   * Collect all visible 3-row staggered border sprites (all 4 edges + 4 corners,
-   * culled to camera bounds + ~400px margin) and push into the main Y-sort drawList!
-   */
   function collectBorderDrawables(drawList, ctx, zone, hero, gridToWorld, getGroundScreenY, LAND_ELEV, visBounds) {
     if (!zone || zone.isCave || zone.isInterior || !drawList) return;
-    const N = zone.size;
+    const b = getBounds(zone);
     const rk = zone.regionKey || zone.key;
-    const padTiles = 26; // ~416px world margin beyond screen edge
+    const padTiles = 26;
 
-    const minGX = visBounds ? Math.max(-4, Math.floor(visBounds.minVisGX) - padTiles) : Math.max(-4, Math.floor(hero.gx - 56));
-    const maxGX = visBounds ? Math.min(N + 4, Math.ceil(visBounds.maxVisGX) + padTiles) : Math.min(N + 4, Math.ceil(hero.gx + 56));
-    const minGY = visBounds ? Math.max(-4, Math.floor(visBounds.minVisGY) - padTiles) : Math.max(-4, Math.floor(hero.gy - 56));
-    const maxGY = visBounds ? Math.min(N + 4, Math.ceil(visBounds.maxVisGY) + padTiles) : Math.min(N + 4, Math.ceil(hero.gy + 56));
+    const minGX = visBounds ? Math.max(b.x0 - 4, Math.floor(visBounds.minVisGX) - padTiles) : Math.max(b.x0 - 4, Math.floor(hero.gx - 56));
+    const maxGX = visBounds ? Math.min(b.x1 + 4, Math.ceil(visBounds.maxVisGX) + padTiles) : Math.min(b.x1 + 4, Math.ceil(hero.gx + 56));
+    const minGY = visBounds ? Math.max(b.y0 - 4, Math.floor(visBounds.minVisGY) - padTiles) : Math.max(b.y0 - 4, Math.floor(hero.gy - 56));
+    const maxGY = visBounds ? Math.min(b.y1 + 4, Math.ceil(visBounds.maxVisGY) + padTiles) : Math.min(b.y1 + 4, Math.ceil(hero.gy + 56));
 
     const touchesEdge =
-      minGX <= BORDER_WIDTH + 6 || maxGX >= N - BORDER_WIDTH - 6 ||
-      minGY <= BORDER_WIDTH + 6 || maxGY >= N - BORDER_WIDTH - 6;
+      minGX <= b.x0 + BORDER_WIDTH + 6 || maxGX >= b.x1 - BORDER_WIDTH - 6 ||
+      minGY <= b.y0 + BORDER_WIDTH + 6 || maxGY >= b.y1 - BORDER_WIDTH - 6;
     if (!touchesEdge) return;
 
     const pair = getBorderPair(rk);
     if (!pair) return;
 
     const seed = biomeSeed(rk);
-    const step = 5; // Tight 5-tile step along each edge for 100% sealed wall!
+    const step = 5;
     const targetW = 248;
     const seen = new Set();
 
@@ -527,61 +583,56 @@
       });
     };
 
-    // 3 staggered rows (depth = 0 inner, 1 mid, 2 outer) on ALL 4 EDGES + 4 CORNERS
     const rowOffsets = [1, 6, 12];
 
-    // 1) SW Edge (gx = 0..BORDER_WIDTH)
-    if (minGX <= BORDER_WIDTH + 6) {
-      const gStart = Math.floor(Math.max(-2, minGY) / step) * step;
-      const gEnd = Math.min(N + 2, maxGY);
+    if (minGX <= b.x0 + BORDER_WIDTH + 6) {
+      const gStart = Math.floor(Math.max(b.y0 - 2, minGY) / step) * step;
+      const gEnd = Math.min(b.y1 + 2, maxGY);
       for (let d = 0; d < 3; d++) {
-        const gx = BORDER_WIDTH - rowOffsets[d];
+        const gx = b.x0 + BORDER_WIDTH - rowOffsets[d];
         const stag = (d % 2) * 2;
         for (let gy = gStart; gy <= gEnd; gy += step) pushStamp(gx, gy + stag, d);
       }
     }
-
-    // 2) NE Edge (gx = N - BORDER_WIDTH..N)
-    if (maxGX >= N - BORDER_WIDTH - 6) {
-      const gStart = Math.floor(Math.max(-2, minGY) / step) * step;
-      const gEnd = Math.min(N + 2, maxGY);
+    if (maxGX >= b.x1 - BORDER_WIDTH - 6) {
+      const gStart = Math.floor(Math.max(b.y0 - 2, minGY) / step) * step;
+      const gEnd = Math.min(b.y1 + 2, maxGY);
       for (let d = 0; d < 3; d++) {
-        const gx = N - BORDER_WIDTH + rowOffsets[d];
+        const gx = b.x1 - BORDER_WIDTH + rowOffsets[d];
         const stag = (d % 2) * 2;
         for (let gy = gStart; gy <= gEnd; gy += step) pushStamp(gx, gy + stag, d);
       }
     }
-
-    // 3) NW Edge (gy = 0..BORDER_WIDTH)
-    if (minGY <= BORDER_WIDTH + 6) {
-      const gStart = Math.floor(Math.max(-2, minGX) / step) * step;
-      const gEnd = Math.min(N + 2, maxGX);
+    if (minGY <= b.y0 + BORDER_WIDTH + 6) {
+      const gStart = Math.floor(Math.max(b.x0 - 2, minGX) / step) * step;
+      const gEnd = Math.min(b.x1 + 2, maxGX);
       for (let d = 0; d < 3; d++) {
-        const gy = BORDER_WIDTH - rowOffsets[d];
+        const gy = b.y0 + BORDER_WIDTH - rowOffsets[d];
         const stag = (d % 2) * 2;
         for (let gx = gStart; gx <= gEnd; gx += step) pushStamp(gx + stag, gy, d);
       }
     }
-
-    // 4) SE Edge (gy = N - BORDER_WIDTH..N)
-    if (maxGY >= N - BORDER_WIDTH - 6) {
-      const gStart = Math.floor(Math.max(-2, minGX) / step) * step;
-      const gEnd = Math.min(N + 2, maxGX);
+    if (maxGY >= b.y1 - BORDER_WIDTH - 6) {
+      const gStart = Math.floor(Math.max(b.x0 - 2, minGX) / step) * step;
+      const gEnd = Math.min(b.x1 + 2, maxGX);
       for (let d = 0; d < 3; d++) {
-        const gy = N - BORDER_WIDTH + rowOffsets[d];
+        const gy = b.y1 - BORDER_WIDTH + rowOffsets[d];
         const stag = (d % 2) * 2;
         for (let gx = gStart; gx <= gEnd; gx += step) pushStamp(gx + stag, gy, d);
       }
     }
   }
 
-  // Fallback no-op when borders are submitted into the Y-sort drawList
   function renderWorld() {}
 
   window.WORLD_BORDERS = {
     WORLD_SIZE,
     BORDER_WIDTH,
+    RECT_BOUNDS,
+    TOWN_CENTER,
     ROYAL_CITADEL_POS,
+    getBounds,
+    getHighwayX,
     stampBorderAndSanctum,
     ensureWildernessChunks,
     recordChop,

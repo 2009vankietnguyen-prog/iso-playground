@@ -12,7 +12,7 @@
    * - 8 Custom Hand-Drawn Ultra-Hard Skills (ZERO shadowBlur, ZERO setLineDash, cached 128px glows -> 60+ FPS!)
    */
 
-  const SHRINE_POS = { gx: 598, gy: 594 };
+  const SHRINE_POS = { gx: 1054, gy: 1518 }; // Meadow far SE inside 464..1104 x 0..1568!
   const SECRET_RK = 'SECRET_VOID';
   const SECRET_HP = 999e21; // 999Sx HP!
   const REQUIRED_WORLDS = ['MEADOW', 'WOODS', 'PYRAMID'];
@@ -849,6 +849,7 @@
     SHRINE_POS,
     SECRET_RK,
     SECRET_HP,
+    SHRINE_POS,
     getUnlockProgress,
     clearFightVfx,
     renderOverworldShrine,

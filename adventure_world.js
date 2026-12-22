@@ -121,11 +121,27 @@
   function getTownRingRadius(rk) {
     return TOWN_RING_RADIUS[rk] || 84;
   }
+  function getTownCenter(zone) {
+    if (zone && zone.townCenter) return zone.townCenter;
+    const N = (zone && zone.size) || 1568;
+    if (N >= 1400 && window.WORLD_BORDERS && window.WORLD_BORDERS.TOWN_CENTER) return window.WORLD_BORDERS.TOWN_CENTER;
+    return { gx: Math.floor(N / 2), gy: Math.floor(N / 2) };
+  }
+
+  function getZoneBounds(zone) {
+    if (zone && !zone.isCave && !zone.isInterior && zone.bounds) return zone.bounds;
+    if (zone && !zone.isCave && !zone.isInterior && window.WORLD_BORDERS && window.WORLD_BORDERS.getBounds) {
+      return window.WORLD_BORDERS.getBounds(zone);
+    }
+    const N = (zone && zone.size) || 1568;
+    return { x0: 0, x1: N, y0: 0, y1: N };
+  }
+
   function isMobSuppressedByTutorial(zone, hero, m) {
     if (!zone || zone.isCave || zone.isInterior || !isTutorialActive()) return false;
-    const C = Math.floor((zone.size || 640) / 2);
+    const tc = getTownCenter(zone);
     const rRing = getTownRingRadius(zone.regionKey || zone.key);
-    const dCenter = Math.hypot(m.gx - C, m.gy - C);
+    const dCenter = Math.hypot(m.gx - tc.gx, m.gy - tc.gy);
     if (dCenter < rRing + 42) return true;
     if (hero && Math.hypot(m.gx - hero.gx, m.gy - hero.gy) < 72) return true;
     return false;
@@ -320,7 +336,9 @@
 
   function snapWalkable(zone, gx, gy) {
     const N = zone.size;
-    const ok = (x, y) => x >= 22 && y >= 22 && x < N - 22 && y < N - 22 && ((zone.flags[x * N + y] & 1) === 1);
+    const b = getZoneBounds(zone);
+    const pad = zone.isCave ? 6 : 20;
+    const ok = (x, y) => x >= b.x0 + pad && y >= b.y0 + pad && x < b.x1 - pad && y < b.y1 - pad && ((zone.flags[x * N + y] & 1) === 1);
     if (ok(gx, gy)) return { gx, gy };
     for (let r = 1; r <= 14; r++) {
       for (let dx = -r; dx <= r; dx++) {
@@ -341,10 +359,11 @@
 
   function canMobWalk(zone, gx, gy) {
     if (!zone || !zone.flags) return true;
-    const N = zone.size || 640;
+    const N = zone.size || 1568;
+    const b = getZoneBounds(zone);
     const rx = Math.round(gx), ry = Math.round(gy);
-    const pad = zone.isCave ? 5 : 16;
-    if (rx < pad || ry < pad || rx >= N - pad || ry >= N - pad) return false;
+    const pad = zone.isCave ? 5 : 17;
+    if (rx < b.x0 + pad || ry < b.y0 + pad || rx >= b.x1 - pad || ry >= b.y1 - pad) return false;
     return (zone.flags[rx * N + ry] & 1) === 1;
   }
 
@@ -491,19 +510,23 @@
       return caveData;
     }
 
-    const C = Math.floor(zone.size / 2);
+    const tc = getTownCenter(zone);
+    const CX = tc.gx, CY = tc.gy;
+    const rectB = getZoneBounds(zone);
+    const isCorridor = (zone.size >= 1400);
     const defs = MONSTER_DEFS[rk] || MONSTER_DEFS.MEADOW;
-    const rc = (window.WORLD_BORDERS && window.WORLD_BORDERS.ROYAL_CITADEL_POS && window.WORLD_BORDERS.ROYAL_CITADEL_POS[rk]) || { gx: C, gy: 62 };
+    const rc = (window.WORLD_BORDERS && window.WORLD_BORDERS.ROYAL_CITADEL_POS && window.WORLD_BORDERS.ROYAL_CITADEL_POS[rk]) || { gx: CX, gy: 92 };
+    const isSafeSpot = (gx, gy) => !!(window.WORLD_EVENTS && window.WORLD_EVENTS.isInSafeOutpost && window.WORLD_EVENTS.isInSafeOutpost(zone, gx, gy, 4));
 
-    // 1) 4 Fixed Teleport Waystones
+    // 1) Fixed Teleport Waystones (4 in town + 2 along 20k×50k corridor = 6!)
     const wsKeyMap = { MEADOW: 'waystone_meadow', WOODS: 'waystone_woods', CYBER: 'waystone_neon', PYRAMID: 'waystone_desert', FROST: 'waystone_frost', FOUNDRY: 'waystone_foundry' };
     const wsSpriteKey = wsKeyMap[rk] || 'waystone_meadow';
-    const wsRaw = (Array.isArray(zone._fixedWaystones) && zone._fixedWaystones.length === 4)
+    const wsRaw = (Array.isArray(zone._fixedWaystones) && zone._fixedWaystones.length >= 4)
       ? zone._fixedWaystones
       : [
-          { id: `${rk}_ws_0`, vi: 'Waystone Quảng Trường',       en: 'Town Square Waystone',   gx: C - 9,        gy: C + 18,       defaultLit: true },
-          { id: `${rk}_ws_1`, vi: 'Waystone Rừng Tây',           en: 'West Forest Waystone',   gx: C - 108,      gy: C - 7,        defaultLit: false },
-          { id: `${rk}_ws_2`, vi: 'Waystone Rừng Đông',          en: 'East Forest Waystone',   gx: C + 108,      gy: C - 7,        defaultLit: false },
+          { id: `${rk}_ws_0`, vi: 'Waystone Quảng Trường',       en: 'Town Square Waystone',   gx: CX - 9,       gy: CY + 18,      defaultLit: true },
+          { id: `${rk}_ws_1`, vi: 'Waystone Rừng Tây',           en: 'West Forest Waystone',   gx: CX - 108,     gy: CY - 7,       defaultLit: false },
+          { id: `${rk}_ws_2`, vi: 'Waystone Rừng Đông',          en: 'East Forest Waystone',   gx: CX + 108,     gy: CY - 7,       defaultLit: false },
           { id: `${rk}_ws_3`, vi: 'Waystone Cổng Pháo Đài Boss', en: 'Boss Fortress Waystone', gx: rc.gx - 10,   gy: rc.gy + 34,   defaultLit: false }
         ];
     const waystones = wsRaw.map((w) => {
@@ -512,71 +535,102 @@
     });
 
     const rRing = getTownRingRadius(rk);
-    const maxForestDist = Math.min(255, Math.floor(zone.size * 0.42));
+    const maxForestDist = isCorridor ? 240 : Math.min(255, Math.floor(zone.size * 0.42));
 
-    // 2) 10 Monster Lairs — strictly OUTSIDE the Town Ring (Mid -> Deep Forest), scaled by radial depth!
+    // 2) 10 Monster Lairs — spread along the 1,100-tile Expedition Corridor & outer town woods!
     const lairs = [];
     const monsters = [];
     for (let i = 0; i < 10; i++) {
-      const ang = (i / 10) * Math.PI * 2 + 0.25;
-      const dist = Math.min(maxForestDist - 12, rRing + 46 + (i % 3) * 44);
-      const pos = snapWalkable(zone, Math.round(C + Math.cos(ang) * dist), Math.round(C + Math.sin(ang) * dist));
+      let rawX, rawY, dRatio;
+      if (isCorridor) {
+        const prog = (i + 0.5) / 10;
+        rawY = Math.round(1210 - prog * 960);
+        const side = (i % 2 === 0) ? -1 : 1;
+        rawX = Math.round(CX + side * (110 + ((i * 47) % 130)));
+        dRatio = Math.max(0.08, Math.min(0.95, prog));
+      } else {
+        const ang = (i / 10) * Math.PI * 2 + 0.25;
+        const dist = Math.min(maxForestDist - 12, rRing + 46 + (i % 3) * 44);
+        rawX = Math.round(CX + Math.cos(ang) * dist);
+        rawY = Math.round(CY + Math.sin(ang) * dist);
+        dRatio = Math.max(0, Math.min(1, (dist - (rRing + 10)) / Math.max(40, maxForestDist - (rRing + 10))));
+      }
+      const pos = snapWalkable(zone, rawX, rawY);
+      if (isSafeSpot(pos.gx, pos.gy) || Math.hypot(pos.gx - rc.gx, pos.gy - rc.gy) < 64) continue;
       const lid = `${rk}_lair_${i}`;
       lairs.push({ id: lid, gx: pos.gx, gy: pos.gy });
       if (!state.lairsOpened[lid]) {
-        const dRatio = Math.max(0, Math.min(1, (dist - (rRing + 10)) / Math.max(40, maxForestDist - (rRing + 10))));
         for (let m = 0; m < 4; m++) {
           const ma = (m / 4) * Math.PI * 2;
           const mp = snapWalkable(zone, Math.round(pos.gx + Math.cos(ma) * 4.5), Math.round(pos.gy + Math.sin(ma) * 4.5));
-          const def = (m === 3) ? defs[3] : pickDepthMonsterDef(defs, dist, rRing);
+          const def = (m === 3) ? defs[3] : pickDepthMonsterDef(defs, rRing + 20 + dRatio * 180, rRing);
           monsters.push(createMonsterObj(def, mp.gx, mp.gy, { lairId: lid, depthRatio: Math.min(1, dRatio + (m === 3 ? 0.15 : 0)) }));
         }
       }
     }
 
-    // 3) 22 Depth-Graded Wilderness Packs — ZERO inside Town Ring during day!
-    //    Rim (rRing+14..132): small Lv.1-4 Slimes/Wolves -> Mid (132..188): mid mobs -> Deep (188..252): huge high-lv mobs & Elites!
-    for (let p = 0; p < 22; p++) {
-      const ang = (p / 22) * Math.PI * 2 + 0.14;
-      const band = p % 5; // 0=outer rim, 1=near forest, 2=mid forest, 3=deep forest, 4=abyssal woods
-      const dist = Math.min(maxForestDist, rRing + 16 + band * 34 + ((p * 7) % 11));
-      const dRatio = Math.max(0, Math.min(1, (dist - (rRing + 10)) / Math.max(40, maxForestDist - (rRing + 10))));
-      const center = snapWalkable(zone, Math.round(C + Math.cos(ang) * dist), Math.round(C + Math.sin(ang) * dist));
-      if (Math.hypot(center.gx - C, center.gy - C) < rRing + 10) continue;
+    // 3) 28 Depth-Graded Wilderness Packs — Town outskirts + full 20k×50k Expedition Corridor!
+    const packCount = isCorridor ? 28 : 22;
+    for (let p = 0; p < packCount; p++) {
+      let center, dRatio, band;
+      if (isCorridor && p >= 6) {
+        const idxC = p - 6;
+        const prog = (idxC + 0.4) / (packCount - 6);
+        const py = Math.round(1230 - prog * 1010);
+        const px = Math.round(rectB.x0 + 52 + (((idxC * 137) % 100) / 100) * (rectB.x1 - rectB.x0 - 104));
+        center = snapWalkable(zone, px, py);
+        dRatio = Math.max(0.05, Math.min(0.96, prog));
+        band = Math.min(4, Math.floor(dRatio * 5));
+      } else {
+        const ang = (p / 6) * Math.PI * 2 + 0.14;
+        band = p % 3;
+        const dist = Math.min(maxForestDist, rRing + 22 + band * 34 + ((p * 7) % 11));
+        dRatio = Math.max(0, Math.min(1, (dist - (rRing + 10)) / Math.max(40, maxForestDist - (rRing + 10))));
+        center = snapWalkable(zone, Math.round(CX + Math.cos(ang) * dist), Math.round(CY + Math.sin(ang) * dist));
+      }
+      if (Math.hypot(center.gx - CX, center.gy - CY) < rRing + 10) continue;
+      if (isSafeSpot(center.gx, center.gy) || Math.hypot(center.gx - rc.gx, center.gy - rc.gy) < 62) continue;
       const packSz = (band === 0) ? 2 : ((p % 3 === 0) ? 3 : 2);
       for (let j = 0; j < packSz; j++) {
         const jAng = (j / packSz) * Math.PI * 2 + p;
         const mp = snapWalkable(zone, Math.round(center.gx + Math.cos(jAng) * 3.8), Math.round(center.gy + Math.sin(jAng) * 3.8));
-        if (Math.hypot(mp.gx - C, mp.gy - C) < rRing + 8) continue;
-        const def = pickDepthMonsterDef(defs, dist, rRing);
+        if (Math.hypot(mp.gx - CX, mp.gy - CY) < rRing + 8 || isSafeSpot(mp.gx, mp.gy)) continue;
+        const def = pickDepthMonsterDef(defs, rRing + 15 + dRatio * 185, rRing);
         monsters.push(createMonsterObj(def, mp.gx, mp.gy, { roaming: true, depthRatio: dRatio }));
       }
     }
-    // 4 Patrol Field Elites strictly in Deep Forest (one in each quadrant!)
+    // 4 Patrol Field Elites along the upper Corridor & Deep Forest!
     for (let e = 0; e < 4; e++) {
-      const ang = e * (Math.PI / 2) + 0.78;
-      const eDist = Math.min(maxForestDist - 8, rRing + 112);
-      const ep = snapWalkable(zone, Math.round(C + Math.cos(ang) * eDist), Math.round(C + Math.sin(ang) * eDist));
-      monsters.push(createMonsterObj(defs[3], ep.gx, ep.gy, { roaming: true, depthRatio: 0.88 }));
+      const ep = isCorridor
+        ? snapWalkable(zone, CX + (e % 2 === 0 ? -135 : 135), 980 - e * 215)
+        : snapWalkable(zone, Math.round(CX + Math.cos(e * (Math.PI / 2) + 0.78) * Math.min(maxForestDist - 8, rRing + 112)), Math.round(CY + Math.sin(e * (Math.PI / 2) + 0.78) * Math.min(maxForestDist - 8, rRing + 112)));
+      if (!isSafeSpot(ep.gx, ep.gy)) {
+        monsters.push(createMonsterObj(defs[3], ep.gx, ep.gy, { roaming: true, depthRatio: 0.75 + e * 0.06 }));
+      }
     }
 
-    // 4) 6 Shimmering Dig Spots
+    // 4) 6 Shimmering Dig Spots (3 near town + 3 along corridor)
     const digs = [];
     for (let i = 0; i < 6; i++) {
-      const ang = (i / 6) * Math.PI * 2 + 0.52;
-      const dist = 68 + (i % 2) * 48;
-      const dp = snapWalkable(zone, Math.round(C + Math.cos(ang) * dist), Math.round(C + Math.sin(ang) * dist));
+      let dp;
+      if (isCorridor && i >= 3) {
+        dp = snapWalkable(zone, CX + (i % 2 === 0 ? -120 : 120), 1080 - (i - 3) * 280);
+      } else {
+        const ang = (i / 6) * Math.PI * 2 + 0.52;
+        const dist = 68 + (i % 2) * 48;
+        dp = snapWalkable(zone, Math.round(CX + Math.cos(ang) * dist), Math.round(CY + Math.sin(ang) * dist));
+      }
       digs.push({ id: `${rk}_dig_${i}`, gx: dp.gx, gy: dp.gy });
     }
 
     // 5) 2 Ancient Trial Statues
     const trials = [
-      { id: `${rk}_trial_0`, vi: 'Tượng Thử Thách Tây Bắc', en: 'NW Trial Statue', ...snapWalkable(zone, C - 82, C - 76) },
-      { id: `${rk}_trial_1`, vi: 'Tượng Thử Thách Đông Nam',en: 'SE Trial Statue', ...snapWalkable(zone, C + 86, C + 74) }
+      { id: `${rk}_trial_0`, vi: 'Tượng Thử Thách Tây Bắc', en: 'NW Trial Statue', ...snapWalkable(zone, CX - 82, CY - 76) },
+      { id: `${rk}_trial_1`, vi: 'Tượng Thử Thách Đông Nam',en: 'SE Trial Statue', ...snapWalkable(zone, CX + 86, CY + 74) }
     ];
 
     // 6) Wandering Merchant
-    const mPos = snapWalkable(zone, C + 36, C + 26);
+    const mPos = snapWalkable(zone, CX + 36, CY + 26);
     const merchant = { gx: mPos.gx, gy: mPos.gy, rk };
 
     const data = { rk, monsters, projectiles: [], lairs, waystones, digs, trials, merchant };
@@ -590,9 +644,9 @@
     if (!data) return 0;
     const defs = MONSTER_DEFS[data.rk] || MONSTER_DEFS.MEADOW;
     let added = 0;
-    const C = Math.floor((zone.size || 640) / 2);
+    const tc = getTownCenter(zone);
     const rRing = getTownRingRadius(data.rk);
-    const hDist = Math.hypot(hero.gx - C, hero.gy - C);
+    const hDist = zone.size >= 1400 ? Math.max(0, tc.gy - hero.gy) * 0.25 : Math.hypot(hero.gx - tc.gx, hero.gy - tc.gy);
     const baseDepth = Math.max(0, Math.min(1, (hDist - rRing) / 170));
     for (let i = 0; i < count; i++) {
       const a = (i / count) * Math.PI * 2 + Math.random() * 0.3;
@@ -990,9 +1044,12 @@
       _heroVy = _heroVy * 0.65 + nvy * 0.35;
     }
     _lastHeroGx = hero.gx; _lastHeroGy = hero.gy;
-    const C = Math.floor(zone.size / 2);
-    const fireGx = zone.isCave ? -9999 : (C + 5);
-    const fireGy = zone.isCave ? -9999 : (C + 7);
+    const tc = getTownCenter(zone);
+    const CX = tc.gx, CY = tc.gy;
+    const rectB = getZoneBounds(zone);
+    const isCorridor = (zone.size >= 1400);
+    const fireGx = zone.isCave ? -9999 : (CX + 5);
+    const fireGy = zone.isCave ? -9999 : (CY + 7);
     const night = zone.isCave ? true : isNight();
 
     const rRing = getTownRingRadius(data.rk);
@@ -1018,7 +1075,7 @@
             for (let k = 0; k < toSpawn; k++) {
               const ang = Math.random() * Math.PI * 2;
               const rimDist = rRing + 2 + Math.random() * 8;
-              const sp = snapWalkable(zone, Math.round(C + Math.cos(ang) * rimDist), Math.round(C + Math.sin(ang) * rimDist));
+              const sp = snapWalkable(zone, Math.round(CX + Math.cos(ang) * rimDist), Math.round(CY + Math.sin(ang) * rimDist));
               if (Math.hypot(sp.gx - hero.gx, sp.gy - hero.gy) > 10) {
                 const lowLv = (weakDef.lvMin || 1) + Math.floor(Math.random() * 3);
                 data.monsters.push(createMonsterObj(weakDef, sp.gx, sp.gy, {
@@ -1044,14 +1101,20 @@
         const dist = 36 + Math.random() * 48;
         const rx = Math.round(hero.gx + Math.cos(ang) * dist);
         const ry = Math.round(hero.gy + Math.sin(ang) * dist);
-        const dCenter = Math.hypot(rx - C, ry - C);
-        if (dCenter > rRing + 14 && dCenter < maxForestDist + 8) {
+        const dCenter = Math.hypot(rx - CX, ry - CY);
+        const inPlayableRect = rx >= rectB.x0 + 24 && rx < rectB.x1 - 24 && ry >= rectB.y0 + 24 && ry < rectB.y1 - 24;
+        const inSafeOutpost = !!(window.WORLD_EVENTS && window.WORLD_EVENTS.isInSafeOutpost && window.WORLD_EVENTS.isInSafeOutpost(zone, rx, ry, 5));
+        const okRange = isCorridor ? (inPlayableRect && dCenter > rRing + 14 && !inSafeOutpost && ry > 155) : (dCenter > rRing + 14 && dCenter < maxForestDist + 8);
+        if (okRange) {
           const sp = snapWalkable(zone, rx, ry);
-          const dRatio = Math.max(0, Math.min(1, (dCenter - (rRing + 10)) / Math.max(40, maxForestDist - (rRing + 10))));
+          const dRatio = isCorridor
+            ? Math.max(0.05, Math.min(0.95, (CY - sp.gy) / Math.max(1, CY - 140)))
+            : Math.max(0, Math.min(1, (dCenter - (rRing + 10)) / Math.max(40, maxForestDist - (rRing + 10))));
           for (let j = 0; j < 3; j++) {
             const mp = snapWalkable(zone, sp.gx + (j - 1) * 2, sp.gy + (j % 2) * 2);
-            if (Math.hypot(mp.gx - C, mp.gy - C) < rRing + 10) continue;
-            const def = pickDepthMonsterDef(defs, dCenter, rRing);
+            if (Math.hypot(mp.gx - CX, mp.gy - CY) < rRing + 10) continue;
+            if (window.WORLD_EVENTS && window.WORLD_EVENTS.isInSafeOutpost && window.WORLD_EVENTS.isInSafeOutpost(zone, mp.gx, mp.gy, 2)) continue;
+            const def = pickDepthMonsterDef(defs, rRing + 15 + dRatio * 185, rRing);
             data.monsters.push(createMonsterObj(def, mp.gx, mp.gy, { roaming: true, depthRatio: dRatio }));
           }
         }
@@ -1131,11 +1194,18 @@
         continue;
       }
       if (!zone.isCave && !m.isDevSpawn) {
-        const distRing = Math.hypot(m.gx - C, m.gy - C);
+        const distRing = Math.hypot(m.gx - CX, m.gy - CY);
         const safeLimit = m.isNightRim ? (rRing - 3) : (rRing + (night ? 1 : 7));
         if (distRing < safeLimit) {
-          const outA = Math.atan2(m.gy - C, m.gx - C);
+          const outA = Math.atan2(m.gy - CY, m.gx - CX);
           tryMoveMonster(zone, m, Math.cos(outA) * 4.5 * dt, Math.sin(outA) * 4.5 * dt);
+          m.aggroLock = 0;
+          continue;
+        }
+        if (window.WORLD_EVENTS && window.WORLD_EVENTS.isInSafeOutpost && window.WORLD_EVENTS.isInSafeOutpost(zone, m.gx, m.gy, 2)) {
+          const op = window.WORLD_EVENTS.BASE_EVENTS[5];
+          const outA = Math.atan2(m.gy - op.gy, m.gx - op.gx);
+          tryMoveMonster(zone, m, Math.cos(outA) * 5.0 * dt, Math.sin(outA) * 5.0 * dt);
           m.aggroLock = 0;
           continue;
         }

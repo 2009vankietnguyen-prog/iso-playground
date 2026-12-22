@@ -78,7 +78,7 @@
    * Ring 0 & Ring 1 (inside the town perimeter) are ALWAYS 0.0 (100% clear!).
    * Ring 2 (outer forest) -> Ring 3 start at 1.0 unless already explored in localStorage.
    */
-  function getClearTargetAlpha(zone, gx, gy, C, defaultClearR) {
+  function getClearTargetAlpha(zone, gx, gy, tcX, tcY, defaultClearR) {
     const zones = zone.fogClearZones;
     if (zones && zones.length) {
       let minOver = 999;
@@ -90,7 +90,7 @@
       }
       return Math.min(1.0, minOver / 7.0);
     }
-    const dist = Math.hypot(gx - C, gy - C);
+    const dist = Math.hypot(gx - tcX, gy - tcY);
     if (dist <= defaultClearR) return 0.0;
     return Math.min(1.0, (dist - defaultClearR) / 7.0);
   }
@@ -101,7 +101,7 @@
     if (zone._worldFogAlpha && zone._worldFogW === gridW) return zone._worldFogAlpha;
 
     const alpha = new Float32Array(gridW * gridW);
-    const C = Math.floor(N / 2);
+    const tc = zone.townCenter || (N >= 1400 && window.WORLD_BORDERS && window.WORLD_BORDERS.TOWN_CENTER) || { gx: Math.floor(N / 2), gy: Math.floor(N / 2) };
     const rk = zone.regionKey || zone.key || 'MEADOW';
     const clearR = (rk === 'MEADOW') ? 74 : 78;
     const explored = zone.explored;
@@ -110,7 +110,7 @@
       const gx = Math.min(N - 1, cx * CELL_STRIDE + 2);
       for (let cy = 0; cy < gridW; cy++) {
         const gy = Math.min(N - 1, cy * CELL_STRIDE + 2);
-        const baseA = getClearTargetAlpha(zone, gx, gy, C, clearR);
+        const baseA = getClearTargetAlpha(zone, gx, gy, tc.gx, tc.gy, clearR);
         if (baseA <= 0.0) {
           alpha[cx * gridW + cy] = 0.0;
         } else if (explored && explored[gx * N + gy]) {
@@ -150,7 +150,7 @@
     if (window.GAME_SETTINGS && window.GAME_SETTINGS.worldFog === false) return;
 
     const N = zone.size;
-    const C = Math.floor(N / 2);
+    const tc = zone.townCenter || (N >= 1400 && window.WORLD_BORDERS && window.WORLD_BORDERS.TOWN_CENTER) || { gx: Math.floor(N / 2), gy: Math.floor(N / 2) };
     const rk = zone.regionKey || zone.key || 'MEADOW';
     const clearR = (rk === 'MEADOW') ? 74 : 78;
     const alphaGrid = ensureFogState(zone);
@@ -221,8 +221,8 @@
 
         // Smoothly update alpha against live `zone.explored` & per-biome `fogClearZones`
         let a = alphaGrid[cIdx];
-        const dist = Math.hypot(gx - C, gy - C);
-        let target = getClearTargetAlpha(zone, gx, gy, C, clearR);
+        if (zone.tiles[gx * N + gy] === 0) continue;
+        let target = getClearTargetAlpha(zone, gx, gy, tc.gx, tc.gy, clearR);
         if (target > 0.0 && explored && explored[gx * N + gy]) target = 0.0;
         if (Math.abs(a - target) > 0.005) {
           a += (target - a) * fadeStep;
@@ -230,9 +230,6 @@
           alphaGrid[cIdx] = a;
         }
         if (a <= 0.015) continue;
-
-        // Skip VOID ocean outside island perimeter so sky stays clean
-        if (zone.tiles[gx * N + gy] === 0 && dist > N * 0.48) continue;
 
         const wPos = gridToWorld(gx, gy);
         if (wPos.wx < minWX || wPos.wx > maxWX || wPos.wy < minWY || wPos.wy > maxWY) continue;

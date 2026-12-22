@@ -556,12 +556,13 @@
 </div>
 
 <script src="asset_loader.js?v=27"></script>
-<script src="world_elevation_caves.js?v=13"></script>
+<script src="world_elevation_caves.js?v=28"></script>
 <script src="world_rings_gen.js?v=13"></script>
-<script src="meadow_town_layout.js?v=26"></script>
-<script src="biome_layouts.js?v=26"></script>
-<script src="world_borders.js?v=16"></script>
-<script src="biome_mechanics.js?v=3"></script>
+<script src="meadow_town_layout.js?v=28"></script>
+<script src="biome_layouts.js?v=28"></script>
+<script src="world_borders.js?v=28"></script>
+<script src="world_events_corridor.js?v=28"></script>
+<script src="biome_mechanics.js?v=28"></script>
 <script src="rpg_systems.js?v=18"></script>
 <script src="audio_sfx.js?v=6"></script>
 <script src="bgm_engine.js?v=11"></script>
@@ -569,20 +570,20 @@
 <script src="i18n.js?v=3"></script>
 <script src="dialogue_system.js?v=11"></script>
 <script src="level_system.js?v=16"></script>
-<script src="survival_rebuild.js?v=25"></script>
-<script src="secret_boss.js?v=21"></script>
-<script src="boss_system.js?v=26"></script>
-<script src="world_life.js?v=5"></script>
-<script src="adventure_world.js?v=25"></script>
-<script src="quest_system.js?v=2"></script>
+<script src="survival_rebuild.js?v=28"></script>
+<script src="secret_boss.js?v=28"></script>
+<script src="boss_system.js?v=28"></script>
+<script src="world_life.js?v=28"></script>
+<script src="adventure_world.js?v=28"></script>
+<script src="quest_system.js?v=28"></script>
 <script src="relics_system.js"></script>
 <script src="keybinds.js?v=6"></script>
 <script src="hotbar_system.js?v=24"></script>
 <script src="inventory_relics_ui.js?v=11"></script>
 <script src="tree_guard.js?v=16"></script>
-<script src="minimap_radar.js?v=24"></script>
-<script src="fullmap_system.js?v=6"></script>
-<script src="dev_tools.js?v=26"></script>
+<script src="minimap_radar.js?v=28"></script>
+<script src="fullmap_system.js?v=28"></script>
+<script src="dev_tools.js?v=28"></script>
 <script src="training_dummy.js?v=12"></script>
 <script src="hero_skills_system.js?v=26"></script>
 <script src="title_screen.js"></script>
@@ -592,17 +593,17 @@
 <script src="skydive_intro.js"></script>
 <script src="occlusion_fade.js?v=2"></script>
 <script src="buildings_geometry.js?v=25"></script>
-<script src="landmark_footprints.js?v=25"></script>
+<script src="landmark_footprints.js?v=28"></script>
 <script src="atmosphere.js?v=24"></script>
-<script src="fog_of_war.js?v=3"></script>
+<script src="fog_of_war.js?v=28"></script>
 <script src="ui_settings.js?v=11"></script>
 <script src="house_interiors_data.js?v=27"></script>
 <script src="interiors.js?v=25"></script>
 <script src="castle_interiors.js?v=21"></script>
 <script src="crafting.js?v=24"></script>
 <script src="held_item_action.js?v=24"></script>
-<script src="compass_nav.js?v=10"></script>
-<script src="tutorial_system.js?v=10"></script>
+<script src="compass_nav.js?v=28"></script>
+<script src="tutorial_system.js?v=28"></script>
 <script src="vfx_combat_juice.js?v=26"></script>
 <script src="codex_index.js?v=24"></script>
 <script src="talent_tree.js?v=16"></script>
@@ -616,8 +617,10 @@
   // 1. CONSTANTS, REGIONS & DYNAMIC 600x600 MAP CONFIGURATION
   // =========================================================================
   const OW_GRID = 44;
-  const ZONE_GRID = 640;                        // 640 x 640 = 409,600 tiles (~20,480 x 20,480 world px)
-  const ZONE_CENTER = Math.floor(ZONE_GRID / 2); // 320
+  const ZONE_GRID = (window.WORLD_BORDERS && window.WORLD_BORDERS.WORLD_SIZE) || 1568; // 640×1568 playable rect (20k×50k px!)
+  const ZONE_CENTER_X = (window.WORLD_BORDERS && window.WORLD_BORDERS.TOWN_CENTER) ? window.WORLD_BORDERS.TOWN_CENTER.gx : Math.floor(ZONE_GRID / 2);
+  const ZONE_CENTER_Y = (window.WORLD_BORDERS && window.WORLD_BORDERS.TOWN_CENTER) ? window.WORLD_BORDERS.TOWN_CENTER.gy : Math.floor(ZONE_GRID / 2);
+  const ZONE_CENTER = ZONE_CENTER_X;
   const R_CONT = 214;                           // Inner Meadow town + 4-ring radius (outer wilderness streamed lazily!)
   const CHUNK_SIZE = 16;
   const CHUNK_COUNT = Math.ceil(ZONE_GRID / CHUNK_SIZE);
@@ -2412,7 +2415,13 @@
     const N = (window.BIOME_LAYOUTS && window.BIOME_LAYOUTS.getZoneGridSize)
       ? window.BIOME_LAYOUTS.getZoneGridSize(regionKey)
       : ZONE_GRID;
-    const C = Math.floor(N / 2);
+    const rectBounds = (N >= 1400 && window.WORLD_BORDERS && window.WORLD_BORDERS.RECT_BOUNDS)
+      ? { ...window.WORLD_BORDERS.RECT_BOUNDS }
+      : { x0: 0, x1: N, y0: 0, y1: N };
+    const tc = (N >= 1400 && window.WORLD_BORDERS && window.WORLD_BORDERS.TOWN_CENTER)
+      ? { gx: window.WORLD_BORDERS.TOWN_CENTER.gx, gy: window.WORLD_BORDERS.TOWN_CENTER.gy }
+      : { gx: Math.floor(N / 2), gy: Math.floor(N / 2) };
+    const CX = tc.gx, CY = tc.gy, C = CX;
     const R_CUR = (regionKey === 'MEADOW') ? 214 : 142;
     const zChunkCount = Math.ceil(N / CHUNK_SIZE);
     const mmScale = MM_SIZE / N;
@@ -2430,8 +2439,8 @@
     const chimneys = [];
     const globalDrones = [];
     const enterables = [];
-    const spawn = { gx: C, gy: C + 18 };
-    const portal = { gx: C, gy: C + 25 };
+    const spawn = { gx: CX, gy: CY + 72 };
+    const portal = { gx: CX, gy: CY + 82 };
 
     const packFlags = (walkable, variant, speedTier) =>
       (walkable ? 1 : 0) | ((variant & 3) << 1) | ((speedTier & 3) << 3);
@@ -2766,33 +2775,38 @@
     };
 
     // -----------------------------------------------------------------------
-    // BASE CONTINENT TERRAIN (600x600 with smooth non-striped hash variants!)
+    // BASE CONTINENT TERRAIN (20k×50k Rectangular Continent: 640×1568 tiles!)
     // -----------------------------------------------------------------------
-    for (let x = 10; x < N - 10; x++) {
-      const dx = (x - C) / R_CUR;
+    const fillX0 = Math.max(10, rectBounds.x0 + 16), fillX1 = Math.min(N - 10, rectBounds.x1 - 16);
+    const fillY0 = Math.max(10, rectBounds.y0 + 16), fillY1 = Math.min(N - 10, rectBounds.y1 - 16);
+    const isRectWorld = (N >= 1400);
+    for (let x = fillX0; x < fillX1; x++) {
+      const dx = (x - CX) / R_CUR;
       const dx2 = dx * dx;
       const sx1 = Math.sin(x * 0.034), cx1 = Math.cos(x * 0.021);
-      for (let y = 10; y < N - 10; y++) {
-        const dy = (y - C) / R_CUR;
-        const wob = (sx1 * Math.cos(y * 0.031) + cx1 * Math.sin(y * 0.039)) * 0.085;
-        const d2 = dx2 + dy * dy + wob;
-        if (d2 > 1.0) continue;
-
-        const idx = x * N + y;
-        const v = tileVar(x, y);
+      const rowOff = x * N;
+      for (let y = fillY0; y < fillY1; y++) {
+        const dy = (y - CY) / R_CUR;
+        const d2 = dx2 + dy * dy;
+        if (!isRectWorld) {
+          const wob = (sx1 * Math.cos(y * 0.031) + cx1 * Math.sin(y * 0.039)) * 0.085;
+          if (d2 + wob > 1.0) continue;
+        }
+        const inTownDisc = (d2 <= 1.05);
+        const idx = rowOff + y;
+        const v = ((x * 7 + y * 13) & 3);
 
         if (regionKey === 'CYBER') {
-          // Clean orthogonal grand canals far enough from central core to avoid messy jagged overlaps
-          const canal = (Math.abs(x - (C - 92)) < 3 || Math.abs(x - (C + 92)) < 3 ||
-                         Math.abs(y - (C - 92)) < 3 || Math.abs(y - (C + 92)) < 3);
+          const canal = inTownDisc && (Math.abs(x - (CX - 92)) < 3 || Math.abs(x - (CX + 92)) < 3 ||
+                         Math.abs(y - (CY - 92)) < 3 || Math.abs(y - (CY + 92)) < 3);
           if (canal && d2 < 0.85) { tiles[idx] = T.CYBER_WATER; flags[idx] = packFlags(false, v, 1); }
           else { tiles[idx] = T.CYBER_FLOOR; flags[idx] = packFlags(true, v, 1); }
         } else if (regionKey === 'WOODS') {
-          const riv1 = Math.abs(y - (C + 10 + Math.sin(x * 0.025) * 48)) < 5 && Math.hypot(x - C, y - C) > 36;
-          const riv2 = Math.abs(x - (C - 82 + Math.cos(y * 0.026) * 38)) < 4;
+          const riv1 = inTownDisc && Math.abs(y - (CY + 10 + Math.sin(x * 0.025) * 48)) < 5 && Math.hypot(x - CX, y - CY) > 36;
+          const riv2 = inTownDisc && Math.abs(x - (CX - 82 + Math.cos(y * 0.026) * 38)) < 4;
           if (riv1 || riv2) { tiles[idx] = T.WATER_CLEAR; flags[idx] = packFlags(false, v, 1); }
           else {
-            const fl = (smoothNoise(x * 0.09, y * 0.09, 5) > 0.68);
+            const fl = (((x * 19 + y * 37) & 31) > 22);
             tiles[idx] = fl ? T.FLOWER_GRASS : T.WOODS_GRASS;
             flags[idx] = packFlags(true, v, 1);
           }
@@ -2800,25 +2814,24 @@
           tiles[idx] = T.SAND;
           flags[idx] = packFlags(true, v, 1);
         } else if (regionKey === 'MEADOW') {
-          const st1 = Math.abs((x + y) - (C * 2 - 48) + Math.sin(x * 0.028) * 26) < 4 && Math.hypot(x - C, y - C) > 30;
-          const st2 = Math.abs((x - y) + Math.cos(y * 0.028) * 24) < 4 && y < C - 32;
+          const st1 = inTownDisc && Math.abs((x + y) - (CX + CY - 48) + Math.sin(x * 0.028) * 26) < 4 && Math.hypot(x - CX, y - CY) > 30;
+          const st2 = inTownDisc && Math.abs((x - CX) - (y - CY) + Math.cos(y * 0.028) * 24) < 4 && y < CY - 32 && y > CY - 190;
           if (st1 || st2) { tiles[idx] = T.WATER_CLEAR; flags[idx] = packFlags(false, v, 1); }
           else {
-            const fl = (smoothNoise(x * 0.08, y * 0.08, 9) > 0.56);
+            const fl = (((x * 17 + y * 29) & 15) > 10);
             tiles[idx] = fl ? T.FLOWER_GRASS : T.GRASS;
             flags[idx] = packFlags(true, v, 1);
           }
         } else if (regionKey === 'FROST') {
-          // Scenic compact frozen ponds tucked gracefully in Ring 2 (outside town perimeter!)
-          const lake1 = Math.hypot(x - (C + 94), y - (C + 78)) < 22;
-          const lake2 = Math.hypot(x - (C - 98), y - (C - 52)) < 18;
-          const lake3 = Math.hypot(x - (C + 18), y - (C - 114)) < 18;
+          const lake1 = inTownDisc && Math.hypot(x - (CX + 94), y - (CY + 78)) < 22;
+          const lake2 = inTownDisc && Math.hypot(x - (CX - 98), y - (CY - 52)) < 18;
+          const lake3 = inTownDisc && Math.hypot(x - (CX + 18), y - (CY - 114)) < 18;
           if (lake1 || lake2 || lake3) { tiles[idx] = T.ICE_SLIP; flags[idx] = packFlags(true, v, 3); }
           else { tiles[idx] = T.SNOW; flags[idx] = packFlags(true, v, 0); }
         } else if (regionKey === 'FOUNDRY') {
-          const lv1 = Math.abs(y - (C - 48 + Math.sin(x * 0.024) * 36)) < 5 && Math.hypot(x - C, y - C) > 32;
-          const lv2 = Math.abs(x - (C + 78 + Math.cos(y * 0.026) * 34)) < 5;
-          const lv3 = Math.abs(y - (C + 102 + Math.cos(x * 0.022) * 26)) < 4;
+          const lv1 = inTownDisc && Math.abs(y - (CY - 48 + Math.sin(x * 0.024) * 36)) < 5 && Math.hypot(x - CX, y - CY) > 32;
+          const lv2 = inTownDisc && Math.abs(x - (CX + 78 + Math.cos(y * 0.026) * 34)) < 5;
+          const lv3 = inTownDisc && Math.abs(y - (CY + 102 + Math.cos(x * 0.022) * 26)) < 4;
           if (lv1 || lv2 || lv3) { tiles[idx] = T.LAVA; flags[idx] = packFlags(false, v, 1); }
           else { tiles[idx] = T.FOUNDRY_FLOOR; flags[idx] = packFlags(true, v, 1); }
         }
@@ -2831,7 +2844,7 @@
     let ringStats = null;
     if (regionKey === 'MEADOW' && window.MEADOW_TOWN) {
       ringStats = window.MEADOW_TOWN.populateCentralMeadow({
-        regionKey, N, C, R_CONT: R_CUR,
+        regionKey, N, C, CX, CY, townCenter: tc, bounds: rectBounds, R_CONT: R_CUR,
         T, SPRITES, NPC_ROLES,
         setCell, getTile, isWalk, fillRect, fillCircle, drawRoad,
         addProp, addTower, addChoppable, addLamp, addMover,
@@ -2840,7 +2853,7 @@
       });
     } else if (window.BIOME_LAYOUTS && window.BIOME_LAYOUTS.populateBiome) {
       ringStats = window.BIOME_LAYOUTS.populateBiome({
-        regionKey, N, C, R_CONT: R_CUR,
+        regionKey, N, C, CX, CY, townCenter: tc, bounds: rectBounds, R_CONT: R_CUR,
         T, SPRITES, NPC_ROLES,
         setCell, getTile, isWalk, fillRect, fillCircle, drawRoad,
         addProp, addTower, addChoppable, addLamp, addMover,
@@ -3316,6 +3329,8 @@
       regionKey,
       region: REGIONS[regionKey],
       size: N,
+      bounds: { ...rectBounds },
+      townCenter: { gx: CX, gy: CY },
       chunkCount: zChunkCount,
       fogClearZones: ringStats && ringStats.fogClearZones ? ringStats.fogClearZones : null,
       _roadMask: ringStats && ringStats.roadMask ? ringStats.roadMask : null,
@@ -3520,7 +3535,7 @@
   };
 
   const hero = {
-    gx: ZONE_CENTER, gy: ZONE_CENTER + 15, path: [], baseSpeed: 7.4,
+    gx: ZONE_CENTER_X, gy: ZONE_CENTER_Y + 72, path: [], baseSpeed: 7.4,
     animT: 0, facingLeft: false, facingAngle: Math.PI / 2, speedMul: 1.0, portalCooldown: 0, moving: false,
     smoothElev: 1,
     chopAnimT: 0, chopCooldown: 0, pendingAction: null
@@ -4051,7 +4066,7 @@
     cam.targetZoom = 2.6;
 
     trTitle.textContent = reg.name.toUpperCase();
-    trSub.textContent = `EXPANDING ${ZONE_GRID}×${ZONE_GRID} DENSE REALM (${(ZONE_GRID * ZONE_GRID).toLocaleString()} TILES)`;
+    trSub.textContent = ZONE_GRID >= 1400 ? 'EXPANDING 20K×50K EXPEDITION CORRIDOR (640×1,568 TILES)' : `EXPANDING ${ZONE_GRID}×${ZONE_GRID} DENSE REALM`;
     setTimeout(() => curtainEl.classList.add('active'), 140);
 
     setTimeout(() => {
@@ -4077,7 +4092,7 @@
       hudEl.classList.add('visible');
       modeBadge.textContent = reg.name.toUpperCase();
       hudBiome.textContent = reg.name;
-      hudZoneTag.textContent = `MAP ${ZONE_GRID}×${ZONE_GRID}`;
+      hudZoneTag.textContent = ZONE_GRID >= 1400 ? 'MAP 20K×50K (640×1568)' : `MAP ${ZONE_GRID}×${ZONE_GRID}`;
       refreshPoiUI();
       updateBagBadge();
 
@@ -4168,8 +4183,8 @@
       regionKey: 'SECRET_VOID',
       isSecretVoid: true,
       castleFloor: 4,
-      gx: 598,
-      gy: 594
+      gx: (window.SECRET_BOSS && window.SECRET_BOSS.SHRINE_POS) ? window.SECRET_BOSS.SHRINE_POS.gx : 1054,
+      gy: (window.SECRET_BOSS && window.SECRET_BOSS.SHRINE_POS) ? window.SECRET_BOSS.SHRINE_POS.gy : 1518
     };
     enterBuilding(secretEnt, 4);
   }
@@ -4259,7 +4274,7 @@
 
       modeBadge.textContent = surf.region.name.toUpperCase();
       hudBiome.textContent = surf.region.name;
-      hudZoneTag.textContent = `MAP ${ZONE_GRID}×${ZONE_GRID}`;
+      hudZoneTag.textContent = ZONE_GRID >= 1400 ? 'MAP 20K×50K (640×1568)' : `MAP ${ZONE_GRID}×${ZONE_GRID}`;
       refreshPoiUI();
       curtainEl.classList.remove('active');
       transitioning = false;
@@ -4587,6 +4602,9 @@
           return;
         }
         if (window.SURVIVAL_REBUILD && window.SURVIVAL_REBUILD.handleInteract(activeZone, hero, { showToast })) {
+          return;
+        }
+        if (window.WORLD_EVENTS && window.WORLD_EVENTS.handleInteract && window.WORLD_EVENTS.handleInteract(activeZone, hero)) {
           return;
         }
         if (window.WORLD_LIFE && window.WORLD_LIFE.handleInteract(activeZone, hero, { showToast, addItem: addItemToInventory })) {
@@ -4942,6 +4960,9 @@
       }
       if (window.ADVENTURE_WORLD && window.ADVENTURE_WORLD.update) {
         window.ADVENTURE_WORLD.update(dt, activeZone, hero);
+      }
+      if (window.WORLD_EVENTS && window.WORLD_EVENTS.update) {
+        window.WORLD_EVENTS.update(dt, activeZone, hero);
       }
       if (window.V25_OVERHAUL && window.V25_OVERHAUL.update) {
         window.V25_OVERHAUL.update(dt, activeZone, hero, true);
@@ -5308,8 +5329,8 @@
           const minZ = window.DEV_TOOLS ? window.DEV_TOOLS.getMinFullMapZoom(activeZone, canvas) : 0.055;
           const baseZ = Math.max(minZ, Math.min(2.2, cam.userBaseZoom || 1.05));
           if (baseZ < 0.14) {
-            const C = Math.floor(activeZone.size / 2);
-            const cPos = gridToWorld(C, C);
+            const ob = activeZone.bounds || { x0: 0, x1: activeZone.size, y0: 0, y1: activeZone.size };
+            const cPos = gridToWorld((ob.x0 + ob.x1) * 0.5, (ob.y0 + ob.y1) * 0.5);
             const blend = Math.max(0, Math.min(1, (0.14 - baseZ) / 0.08));
             cam.targetX = hw.wx + (cPos.wx - hw.wx) * blend;
             cam.targetY = hGroundY + ((cPos.wy - LAND_ELEV) - hGroundY) * blend;
@@ -5329,8 +5350,9 @@
         persistCurrentState();
       }
 
-      // 5) Cyber drones (bounded dynamically to ZONE_GRID)
-      const droneMax = activeZone.size - 55, droneMin = 55;
+      // 5) Cyber drones (bounded dynamically to rectangular bounds)
+      const drB = activeZone.bounds || { x0: 0, x1: activeZone.size, y0: 0, y1: activeZone.size };
+      const droneMax = drB.x1 - 55, droneMin = drB.x0 + 55;
       for (const dr of activeZone.globalDrones) {
         dr.pos += dr.dir * 16 * dt;
         if (dr.pos > droneMax) dr.dir = -1;
@@ -6068,6 +6090,9 @@
     }
     if (window.WORLD_BORDERS && window.WORLD_BORDERS.renderWorld) {
       window.WORLD_BORDERS.renderWorld(ctx, zone, hero, gridToWorld, getGroundScreenY, LAND_ELEV, now, { minVisGX, maxVisGX, minVisGY, maxVisGY });
+    }
+    if (window.WORLD_EVENTS && window.WORLD_EVENTS.renderWorld) {
+      window.WORLD_EVENTS.renderWorld(ctx, zone, hero, gridToWorld, getGroundScreenY, LAND_ELEV, now);
     }
     if (window.SURVIVAL_REBUILD && window.SURVIVAL_REBUILD.renderWorld) {
       window.SURVIVAL_REBUILD.renderWorld(ctx, zone, hero, gridToWorld, getGroundScreenY, LAND_ELEV, now);
@@ -6869,11 +6894,20 @@
       }
     }
 
-    const maxG = activeZone.size - 4;
-    let rx = Math.max(4, Math.min(maxG, Number(st.gx) || activeZone.spawn.gx));
-    let ry = Math.max(4, Math.min(maxG, Number(st.gy) || activeZone.spawn.gy));
+    const sb = (!activeZone.isCave && !activeZone.isInterior && activeZone.bounds)
+      ? activeZone.bounds
+      : { x0: 0, x1: activeZone.size, y0: 0, y1: activeZone.size };
+    const padS = (activeZone.isCave || activeZone.isInterior) ? 4 : 18;
+    let rx = Number(st.gx);
+    let ry = Number(st.gy);
+    const outOfRect = !Number.isFinite(rx) || !Number.isFinite(ry) ||
+      rx < sb.x0 + padS || rx >= sb.x1 - padS || ry < sb.y0 + padS || ry >= sb.y1 - padS;
+    if (outOfRect) {
+      rx = activeZone.spawn.gx;
+      ry = activeZone.spawn.gy;
+    }
     const rIdx = Math.round(rx) * activeZone.size + Math.round(ry);
-    // Safety guard: never spawn in VOID ocean if old save held interior/out-of-bounds coords!
+    // Safety guard: never spawn in VOID ocean if old save held v27/out-of-bounds coords!
     if (!activeZone.tiles || activeZone.tiles[rIdx] === T.VOID || (activeZone.flags && (activeZone.flags[rIdx] & 1) === 0)) {
       rx = activeZone.spawn.gx;
       ry = activeZone.spawn.gy;
@@ -6897,7 +6931,7 @@
     } else {
       modeBadge.textContent = activeZone.region.name.toUpperCase();
       hudBiome.textContent = activeZone.region.name;
-      hudZoneTag.textContent = `MAP ${ZONE_GRID}×${ZONE_GRID}`;
+      hudZoneTag.textContent = ZONE_GRID >= 1400 ? 'MAP 20K×50K (640×1568)' : `MAP ${ZONE_GRID}×${ZONE_GRID}`;
     }
     refreshPoiUI();
     showToast('Restored Position', `Đã khôi phục vị trí tại ${hudBiome.textContent}!`);
@@ -7113,6 +7147,12 @@
       showToast
     });
   }
+  if (window.WORLD_EVENTS && window.WORLD_EVENTS.registerHooks) {
+    window.WORLD_EVENTS.registerHooks({
+      addItem: (id, qty) => addItemToInventory(id, qty),
+      showToast
+    });
+  }
   if (window.V25_OVERHAUL) {
     window.V25_OVERHAUL.registerHooks({
       addItem: (id, qty) => addItemToInventory(id, qty),
@@ -7225,12 +7265,13 @@
         const avgMs = elapsed / frames;
         return { avgMs: +avgMs.toFixed(2), fps: Math.min(60, Math.round(1000 / Math.max(0.5, avgMs))), drawCount: (renderZone._renderList ? renderZone._renderList.length : 0) };
       };
-      const idle = runCase(320, 336, 0, 0, 12);
-      const forestSprint = runCase(412, 320, 0.35, 0.25, 12);
-      const nightForest = runCase(412, 320, 0.35, 0.25, 22);
-      // Full-Map Fit Overview LOD benchmark (zoom = minFullMapZoom ~ 0.05x)
-      const minZ = window.DEV_TOOLS ? window.DEV_TOOLS.getMinFullMapZoom(z, canvas) : 0.055;
-      const cPos = gridToWorld(320, 320);
+      const btc = z.townCenter || { gx: 784, gy: 1360 };
+      const idle = runCase(btc.gx, btc.gy + 16, 0, 0, 12);
+      const forestSprint = runCase(btc.gx, 780, 0.0, -0.45, 12);
+      const nightForest = runCase(btc.gx, 780, 0.0, -0.45, 22);
+      // Full-Map Fit Overview LOD benchmark
+      const minZ = window.DEV_TOOLS ? window.DEV_TOOLS.getMinFullMapZoom(z, canvas) : 0.032;
+      const cPos = gridToWorld(btc.gx, Math.floor(z.size / 2));
       cam.x = cPos.wx; cam.y = cPos.wy - LAND_ELEV; cam.zoom = minZ;
       renderZone(z, performance.now()); // warmup overview bake
       const tOv0 = performance.now();

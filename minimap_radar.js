@@ -307,6 +307,12 @@
           }
         }
       }
+      if (window.WORLD_EVENTS && window.WORLD_EVENTS.getEventDefs) {
+        const isEn = window.I18N && window.I18N.getLang && window.I18N.getLang() === 'en';
+        for (const ev of window.WORLD_EVENTS.getEventDefs(zone.regionKey || zone.key)) {
+          list.push({ id: ev.id, name: `${ev.icon} ${isEn ? ev.en : ev.vi}`, poiType: ev.kind === 'outpost' ? 'lodge' : 'shrine', gx: ev.gx, gy: ev.gy });
+        }
+      }
       if (window.TRAINING_DUMMY && window.TRAINING_DUMMY.getDummies) {
         const dummies = window.TRAINING_DUMMY.getDummies(zone);
         if (dummies && dummies.length) {
@@ -372,16 +378,22 @@
     ctx.fillStyle = FOG_COLOR;
     ctx.fillRect(0, 0, W, H);
 
-    // 2) Render explored tiles cleanly onto full map canvas (stride 4 on 640x640 keeps Full Map instant 60 FPS!)
-    const step = N > 500 ? 4 : (N > 240 ? 2 : 1);
-    const scaleX = W / N, scaleY = H / N;
-    const cellW = Math.ceil(scaleX * step);
-    const cellH = Math.ceil(scaleY * step);
+    // 2) Render explored tiles cleanly onto full map canvas (fits rectangular bounds cleanly!)
+    const b = (!zone.isCave && !zone.isInterior && zone.bounds) ? zone.bounds : { x0: 0, x1: N, y0: 0, y1: N };
+    const bw = Math.max(1, b.x1 - b.x0), bh = Math.max(1, b.y1 - b.y0);
+    const fitScale = Math.min(W / bw, H / bh);
+    const offX = (W - bw * fitScale) * 0.5;
+    const offY = (H - bh * fitScale) * 0.5;
+    const mapX = (gx) => offX + (gx - b.x0) * fitScale;
+    const mapY = (gy) => offY + (gy - b.y0) * fitScale;
+    const step = N > 1000 ? 5 : (N > 500 ? 4 : (N > 240 ? 2 : 1));
+    const cellW = Math.ceil(fitScale * step) + 1;
+    const cellH = Math.ceil(fitScale * step) + 1;
 
-    for (let gx = 0; gx < N; gx += step) {
+    for (let gx = b.x0; gx < b.x1; gx += step) {
       const row = gx * N;
-      const sx = Math.floor(gx * scaleX);
-      for (let gy = 0; gy < N; gy += step) {
+      const sx = Math.floor(mapX(gx));
+      for (let gy = b.y0; gy < b.y1; gy += step) {
         const idx = row + gy;
         if (!explored[idx]) continue; // Pitch-black #050408 Fog of War!
         const tid = zone.tiles[idx];
@@ -389,7 +401,7 @@
         const walkable = (zone.flags[idx] & 1) === 1;
         const elev = zone.elevMap ? zone.elevMap[idx] : 0;
         ctx.fillStyle = getTileRadarColor(tid, walkable, elev, T, pal);
-        ctx.fillRect(sx, Math.floor(gy * scaleY), cellW, cellH);
+        ctx.fillRect(sx, Math.floor(mapY(gy)), cellW, cellH);
       }
     }
 
@@ -413,6 +425,12 @@
           }
         }
       }
+      if (window.WORLD_EVENTS && window.WORLD_EVENTS.getEventDefs) {
+        const isEn = window.I18N && window.I18N.getLang && window.I18N.getLang() === 'en';
+        for (const ev of window.WORLD_EVENTS.getEventDefs(zone.regionKey || zone.key)) {
+          list.push({ id: ev.id, name: `${ev.icon} ${isEn ? ev.en : ev.vi}`, poiType: ev.kind === 'outpost' ? 'lodge' : 'shrine', gx: ev.gx, gy: ev.gy });
+        }
+      }
       if (window.TRAINING_DUMMY && window.TRAINING_DUMMY.getDummies) {
         const dummies = window.TRAINING_DUMMY.getDummies(zone);
         if (dummies && dummies.length) {
@@ -423,8 +441,8 @@
     }
 
     for (const e of list) {
-      const sx = e.gx * scaleX;
-      const sy = e.gy * scaleY;
+      const sx = mapX(e.gx);
+      const sy = mapY(e.gy);
       drawPoiIcon(ctx, e.poiType, sx, sy, 1.35);
       lastFullMapMarkers.push({ x: sx, y: sy, r: 12, item: e });
     }
@@ -432,8 +450,8 @@
     // 3b) Boss Sanctum Search Beacon on Full Map once Town Restoration reaches 3/3!
     const rk = zone.regionKey || zone.key;
     if (zone.bossSanctum && window.SURVIVAL_REBUILD && window.SURVIVAL_REBUILD.isBossBeaconActive(rk)) {
-      const bx = zone.bossSanctum.gx * scaleX;
-      const by = zone.bossSanctum.gy * scaleY;
+      const bx = mapX(zone.bossSanctum.gx);
+      const by = mapY(zone.bossSanctum.gy);
       const bp = 0.5 + 0.5 * Math.sin(now * 0.007);
       ctx.save();
       ctx.strokeStyle = zone.bossSanctum.col || '#ffe082';
@@ -451,14 +469,14 @@
     }
 
     // 4) Blinking Hero marker with pulsing sight circle
-    const hx = hero.gx * scaleX;
-    const hy = hero.gy * scaleY;
+    const hx = mapX(hero.gx);
+    const hy = mapY(hero.gy);
     const pulse = 0.5 + 0.5 * Math.sin(now * 0.008);
 
     ctx.strokeStyle = `rgba(255, 224, 102, ${(0.25 + 0.35 * pulse).toFixed(2)})`;
     ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.arc(hx, hy, Math.max(8, SIGHT_RADIUS * scaleX), 0, Math.PI * 2);
+    ctx.arc(hx, hy, Math.max(8, SIGHT_RADIUS * fitScale), 0, Math.PI * 2);
     ctx.stroke();
 
     ctx.fillStyle = '#07060d';
@@ -492,9 +510,15 @@
   }
 
   function fullMapPixelToGrid(mx, my, canvas, zone) {
+    const N = zone.size;
+    const b = (!zone.isCave && !zone.isInterior && zone.bounds) ? zone.bounds : { x0: 0, x1: N, y0: 0, y1: N };
+    const bw = Math.max(1, b.x1 - b.x0), bh = Math.max(1, b.y1 - b.y0);
+    const fitScale = Math.min(canvas.width / bw, canvas.height / bh);
+    const offX = (canvas.width - bw * fitScale) * 0.5;
+    const offY = (canvas.height - bh * fitScale) * 0.5;
     return {
-      gx: Math.max(0, Math.min(zone.size - 1, Math.floor((mx / canvas.width) * zone.size))),
-      gy: Math.max(0, Math.min(zone.size - 1, Math.floor((my / canvas.height) * zone.size)))
+      gx: Math.max(b.x0, Math.min(b.x1 - 1, Math.floor(b.x0 + (mx - offX) / fitScale))),
+      gy: Math.max(b.y0, Math.min(b.y1 - 1, Math.floor(b.y0 + (my - offY) / fitScale)))
     };
   }
 

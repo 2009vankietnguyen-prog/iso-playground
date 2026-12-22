@@ -524,9 +524,17 @@
   // =========================================================================
   // 3. FACILITY RESTORATION & TOWN HALL [F] INTERACTION
   // =========================================================================
+  function getTC(zone) {
+    if (zone && zone.townCenter) return zone.townCenter;
+    const N = (zone && zone.size) || 1568;
+    if (N >= 1400 && window.WORLD_BORDERS && window.WORLD_BORDERS.TOWN_CENTER) return window.WORLD_BORDERS.TOWN_CENTER;
+    return { gx: Math.floor(N / 2), gy: Math.floor(N / 2) };
+  }
+
   function findNearestWalkableCell(zone, gx, gy) {
     const N = zone.size;
-    const ok = (x, y) => x >= 18 && y >= 18 && x < N - 18 && y < N - 18 && ((zone.flags[x * N + y] & 1) === 1);
+    const b = (!zone.isCave && !zone.isInterior && zone.bounds) ? zone.bounds : { x0: 0, x1: N, y0: 0, y1: N };
+    const ok = (x, y) => x >= b.x0 + 18 && y >= b.y0 + 18 && x < b.x1 - 18 && y < b.y1 - 18 && ((zone.flags[x * N + y] & 1) === 1);
     if (ok(gx, gy)) return { gx, gy };
     for (let r = 1; r <= 10; r++) {
       for (let dx = -r; dx <= r; dx++) {
@@ -543,10 +551,10 @@
     if (!zone || zone.isCave || zone.isInterior) return [];
     if (zone._resolvedFacilities) return zone._resolvedFacilities;
     const rk = zone.regionKey || zone.key;
-    const C = Math.floor(zone.size / 2);
+    const tc = getTC(zone);
     const list = FACILITIES[rk] || [];
     zone._resolvedFacilities = list.map((f) => {
-      const pos = findNearestWalkableCell(zone, C + f.dx, C + f.dy);
+      const pos = findNearestWalkableCell(zone, tc.gx + f.dx, tc.gy + f.dy);
       return { ...f, gx: pos.gx, gy: pos.gy, rk };
     });
     return zone._resolvedFacilities;
@@ -617,9 +625,9 @@
     }
 
     // 2) Town Hall Boss Fast-Travel when 3/3 restored & Boss Sanctum already discovered
-    const C = Math.floor(zone.size / 2);
+    const tc = getTC(zone);
     if (isBossBeaconActive(rk) && state.bossDiscovered[rk] && zone.bossSanctum) {
-      if (Math.hypot(hero.gx - C, hero.gy - (C + 10)) <= 4.5) {
+      if (Math.hypot(hero.gx - tc.gx, hero.gy - (tc.gy + 10)) <= 4.5) {
         hero.gx = zone.bossSanctum.gx;
         hero.gy = zone.bossSanctum.gy + 4;
         if (window.AudioSFX) window.AudioSFX.play('door');
@@ -698,12 +706,12 @@
       }
     }
 
-    // Town Hall 0/3 -> 3/3 progress badge near center C
-    const C = Math.floor(zone.size / 2);
-    if (Math.hypot(hero.gx - C, hero.gy - (C + 8)) <= 16) {
+    // Town Hall 0/3 -> 3/3 progress badge near Town Center
+    const tc = getTC(zone);
+    if (Math.hypot(hero.gx - tc.gx, hero.gy - (tc.gy + 8)) <= 16) {
       const done = countRestored(rk);
-      const w = gridToWorld(C, C + 10);
-      const sy = getGroundScreenY(C, C + 10, LAND_ELEV, 0) - 42;
+      const w = gridToWorld(tc.gx, tc.gy + 10);
+      const sy = getGroundScreenY(tc.gx, tc.gy + 10, LAND_ELEV, 0) - 42;
       const lbl = lang() === 'en'
         ? `🏛 Town Restoration: ${done}/3 ${done >= 3 ? '★ BOSS BEACON ON' : ''}`
         : `🏛 Phục Hưng Thế Giới: ${done}/3 ${done >= 3 ? '★ LA BÀN BOSS BẬT' : ''}`;

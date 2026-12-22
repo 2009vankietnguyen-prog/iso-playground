@@ -20,6 +20,12 @@
       hash2, smoothNoise,
       spawn, portal, pois, npcs, enterables
     } = ctx;
+    const tc = ctx.townCenter || (N >= 1400 && window.WORLD_BORDERS && window.WORLD_BORDERS.TOWN_CENTER) || { gx: C, gy: C };
+    const CX = ctx.CX != null ? ctx.CX : tc.gx;
+    const CY = ctx.CY != null ? ctx.CY : tc.gy;
+    const rectB = ctx.bounds || (N >= 1400 && window.WORLD_BORDERS && window.WORLD_BORDERS.RECT_BOUNDS) || { x0: 0, x1: N, y0: 0, y1: N };
+    const bX0 = rectB.x0 + 18, bX1 = rectB.x1 - 18, bY0 = rectB.y0 + 18, bY1 = rectB.y1 - 18;
+    const getHwyX = (gy) => (window.WORLD_BORDERS && window.WORLD_BORDERS.getHighwayX) ? window.WORLD_BORDERS.getHighwayX(gy, 'MEADOW') : CX;
 
     const getMeadowSpr = (key, fallbackSpr) => {
       if (SPRITES.housesExtra && SPRITES.housesExtra[key]) return SPRITES.housesExtra[key];
@@ -38,7 +44,7 @@
     const roadMask = new Uint8Array(N * N);
 
     const lockRoadCell = (tx, ty, tileId) => {
-      if (tx < 18 || ty < 18 || tx >= N - 18 || ty >= N - 18) return;
+      if (tx < bX0 || ty < bY0 || tx >= bX1 || ty >= bY1) return;
       const cur = getTile(tx, ty);
       if (cur === T.VOID) return;
       const finalTile = (cur === T.WATER_CLEAR || cur === T.CYBER_WATER || cur === T.LAVA) ? bridgeTile : tileId;
@@ -65,7 +71,7 @@
     const safeFillRect = (x0, y0, w, h, tid, walk, elev) => {
       for (let x = x0; x < x0 + w; x++) {
         for (let y = y0; y < y0 + h; y++) {
-          if (x < 18 || y < 18 || x >= N - 18 || y >= N - 18) continue;
+          if (x < bX0 || y < bY0 || x >= bX1 || y >= bY1) continue;
           if (roadMask[x * N + y]) continue;
           setCell(x, y, tid, walk, elev);
         }
@@ -76,7 +82,7 @@
       const r2 = r * r;
       for (let x = cx - r; x <= cx + r; x++) {
         for (let y = cy - r; y <= cy + r; y++) {
-          if (x < 18 || y < 18 || x >= N - 18 || y >= N - 18) continue;
+          if (x < bX0 || y < bY0 || x >= bX1 || y >= bY1) continue;
           if ((x - cx) * (x - cx) + (y - cy) * (y - cy) > r2) continue;
           if (roadMask[x * N + y]) continue;
           setCell(x, y, tid, walk, elev);
@@ -121,7 +127,7 @@
           roadPad: opts.roadPad != null ? opts.roadPad : 3,
           bldgPad: opts.bldgPad != null ? opts.bldgPad : 5,
           getTile,
-          centerC: C,
+          centerX: CX, centerY: CY,
           maxRad: opts.maxRad || 48
         });
         if (!safe) return null; // NEVER place on top of roads or overlapping another building!
@@ -147,7 +153,7 @@
       for (let s = 0; s <= 1; s++) {
         const fx = baseDoorGx + ddx * s;
         const fy = baseDoorGy + ddy * s;
-        if (fx > 18 && fy > 18 && fx < N - 18 && fy < N - 18 && !roadMask[fx * N + fy]) {
+        if (fx > bX0 && fy > bY0 && fx < bX1 && fy < bY1 && !roadMask[fx * N + fy]) {
           setCell(fx, fy, opts.frontTile || roadTile, true, 2);
         }
       }
@@ -163,14 +169,14 @@
     // =========================================================================
     // STEP 0: CLEAR NATURAL WATER INSIDE TOWN + CARVE NW WATERMILL STREAM
     // =========================================================================
-    for (let x = C - 96; x <= C + 96; x++) {
-      for (let y = C - 96; y <= C + 96; y++) {
+    for (let x = CX - 96; x <= CX + 96; x++) {
+      for (let y = CY - 96; y <= CY + 96; y++) {
         if (getTile(x, y) === T.WATER_CLEAR) setCell(x, y, T.GRASS, true, 1);
       }
     }
     const streamPts = [
-      [C - 152, C - 88], [C - 132, C - 72], [C - 118, C - 61],
-      [C - 111, C - 53], [C - 114, C - 34], [C - 126, C - 16]
+      [CX - 152, CY - 88], [CX - 132, CY - 72], [CX - 118, CY - 61],
+      [CX - 111, CY - 53], [CX - 114, CY - 34], [CX - 126, CY - 16]
     ];
     for (let i = 0; i < streamPts.length - 1; i++) {
       const [x0, y0] = streamPts[i], [x1, y1] = streamPts[i + 1];
@@ -191,27 +197,27 @@
     // STEP 1 (ROAD-FIRST LOCK): LOCK FULL 360° RING ROAD, 4 AVENUES & BOSS ROYAL AVENUE
     // =========================================================================
     const rc = (window.WORLD_BORDERS && window.WORLD_BORDERS.ROYAL_CITADEL_POS && window.WORLD_BORDERS.ROYAL_CITADEL_POS.MEADOW)
-      || { gx: C, gy: 82 };
+      || { gx: CX, gy: 92 };
     const lmSpec = window.LANDMARK_FOOTPRINTS ? window.LANDMARK_FOOTPRINTS.getSpec(null, 'MEADOW') : null;
     const bossDoorGx = rc.gx + (lmSpec && lmSpec.door ? lmSpec.door.dx : -32);
     const bossDoorGy = rc.gy + (lmSpec && lmSpec.door ? lmSpec.door.dy : 13);
 
     // 1a) Central Plaza apron (not roadMask so center_meadow can sit cleanly inside, except avenues radiating out)
-    fillCircle(C, C, 20, T.STONE_PLAZA, true, 2);
+    fillCircle(CX, CY, 20, T.STONE_PLAZA, true, 2);
 
     // 1b) 4 Cardinal Main Avenues (5 tiles wide: halfW = 2) + Welcoming South Village Gate Entrance
-    drawLockedRoad(C, C + 14, C, C + rGate + 18, 2, roadTile); // South Entrance Avenue
-    drawLockedRoad(C, C - 14, C, C - rGate - 16, 2, roadTile); // North Avenue
-    drawLockedRoad(C + 14, C, C + rGate + 26, C, 2, roadTile); // East Avenue
-    drawLockedRoad(C - 14, C, C - rGate - 26, C, 2, roadTile); // West Avenue
+    drawLockedRoad(CX, CY + 14, CX, CY + rGate + 18, 2, roadTile); // South Entrance Avenue
+    drawLockedRoad(CX, CY - 14, CX, CY - rGate - 16, 2, roadTile); // North Avenue
+    drawLockedRoad(CX + 14, CY, CX + rGate + 26, CY, 2, roadTile); // East Avenue
+    drawLockedRoad(CX - 14, CY, CX - rGate - 26, CY, 2, roadTile); // West Avenue
     // Welcoming cobbled South Village Gate forecourt
-    safeFillCircle(C, C + 74, 9, T.STONE_PLAZA, true, 2);
+    safeFillCircle(CX, CY + 74, 9, T.STONE_PLAZA, true, 2);
 
     // 1c) Seamless 360° Closed Ring Road (deg step = 0.5° -> ZERO broken segments!)
     for (let deg = 0; deg < 360; deg += 0.5) {
       const rad = (deg * Math.PI) / 180;
-      const rx = Math.round(C + Math.cos(rad) * rRing);
-      const ry = Math.round(C + Math.sin(rad) * rRing);
+      const rx = Math.round(CX + Math.cos(rad) * rRing);
+      const ry = Math.round(CY + Math.sin(rad) * rRing);
       for (let ox = -2; ox <= 2; ox++) {
         for (let oy = -2; oy <= 2; oy++) {
           lockRoadCell(rx + ox, ry + oy, roadTile);
@@ -219,11 +225,15 @@
       }
     }
 
-    // 1d) 5-Tile-Wide Grand Royal Avenue from North Town Gate straight to Outer Boss Fortress SW Gate!
-    const elbowY = Math.round((C - rGate + bossDoorGy + 16) * 0.5);
-    drawLockedRoad(C, C - rGate, C, elbowY, 2, roadTile);
-    drawLockedRoad(C, elbowY, bossDoorGx, elbowY, 2, roadTile);
-    drawLockedRoad(bossDoorGx, elbowY, bossDoorGx, bossDoorGy + 3, 2, roadTile);
+    // 1d) Grand Royal Avenue approach (winding 1,100-tile Expedition Highway carved by WORLD_BORDERS when N>=1400!)
+    const elbowY = Math.round((CY - rGate + bossDoorGy + 16) * 0.5);
+    if (N < 1400) {
+      drawLockedRoad(CX, CY - rGate, CX, elbowY, 2, roadTile);
+      drawLockedRoad(CX, elbowY, bossDoorGx, elbowY, 2, roadTile);
+      drawLockedRoad(bossDoorGx, elbowY, bossDoorGx, bossDoorGy + 3, 2, roadTile);
+    } else {
+      drawLockedRoad(bossDoorGx, bossDoorGy + 24, bossDoorGx, bossDoorGy + 3, 2, roadTile);
+    }
 
     // =========================================================================
     // STEP 2: TOWN CENTER HALL (`center_meadow`) AT (C, C) + COLOSSAL BOSS FORTRESS AT NORTH EDGE
@@ -232,7 +242,7 @@
       ? window.LANDMARK_FOOTPRINTS.getBuildingSpec('center_meadow').box
       : { x0: -7, y0: -6, x1: 6, y1: 5 };
     const centerSpr = (SPRITES.centerHalls && SPRITES.centerHalls.MEADOW) || SPRITES.stoneCastle;
-    addProp(C, C, centerSpr, centerSpr._anchorOx || 280, centerSpr._anchorOy || 480, 7, {
+    addProp(CX, CY, centerSpr, centerSpr._anchorOx || 280, centerSpr._anchorOy || 480, 7, {
       buildingKey: 'center_meadow',
       isTownCenter: true,
       enterable: true,
@@ -240,17 +250,17 @@
       diamondCollision: true,
       force: true
     });
-    if (occ) occ.markBox(C, C, { x0: centerBox.x0 - 3, y0: centerBox.y0 - 3, x1: centerBox.x1 + 3, y1: centerBox.y1 + 3 }, 4);
-    const centerDoorX = C - 1, centerDoorY = C + 7;
+    if (occ) occ.markBox(CX, CY, { x0: centerBox.x0 - 3, y0: centerBox.y0 - 3, x1: centerBox.x1 + 3, y1: centerBox.y1 + 3 }, 4);
+    const centerDoorX = CX - 1, centerDoorY = CY + 7;
     registerEnterable('MEADOW_town_center', 'Trung Tâm Thảo Nguyên', 'town_center', centerDoorX, centerDoorY, centerDoorX, centerDoorY + 1, 'Sảnh quản lý thị trấn, khôi phục hạ tầng & nghỉ ngơi.');
-    placedBuildings.push({ district: 'Quảng trường Trung Tâm', key: 'center_meadow', gx: C, gy: C, footR: 7, enterable: true, poiType: 'town_center' });
+    placedBuildings.push({ district: 'Quảng trường Trung Tâm', key: 'center_meadow', gx: CX, gy: CY, footR: 7, enterable: true, poiType: 'town_center' });
 
-    for (const [cx, cy] of [[C - 16, C - 16], [C + 16, C - 16], [C - 16, C + 16], [C + 16, C + 16]]) {
+    for (const [cx, cy] of [[CX - 16, CY - 16], [CX + 16, CY - 16], [CX - 16, CY + 16], [CX + 16, CY + 16]]) {
       addLamp(cx, cy);
     }
 
     // SIGNATURE SPAWN ENTRANCE: South Village Gate Avenue lined with twin lantern rows -> Central Fountain Plaza!
-    spawn.gx = C; spawn.gy = C + 72;
+    spawn.gx = CX; spawn.gy = CY + 72;
     portal.gx = bossDoorGx; portal.gy = bossDoorGy;
 
     // Colossal Boss Fortress (2.5x scale) at North Frontier!
@@ -269,31 +279,43 @@
     placedBuildings.push({ district: 'Quảng Trường Boss Rìa Bắc', key: 'meadow_hub', gx: rc.gx, gy: rc.gy, footR: 26, enterable: true, poiType: 'landmark' });
     if (occ) occ.markLandmark(rc.gx, rc.gy, 'MEADOW');
 
-    // Twin lantern rows along South Entrance Avenue (C+76 -> C+22) & North Grand Royal Avenue to Boss Fortress
-    for (let gy = C - rGate - 10; gy >= elbowY + 8; gy -= 18) {
-      addLamp(C - 4, gy);
-      addLamp(C + 4, gy);
+    // Twin lantern rows along South Entrance Avenue & Grand Expedition Highway
+    if (N >= 1400) {
+      for (let gy = CY - rGate - 16; gy >= bossDoorGy + 32; gy -= 42) {
+        const hx = getHwyX(gy);
+        addLamp(hx - 4, gy);
+        addLamp(hx + 4, gy);
+      }
+    } else {
+      for (let gy = CY - rGate - 10; gy >= elbowY + 8; gy -= 18) {
+        addLamp(CX - 4, gy);
+        addLamp(CX + 4, gy);
+      }
+      for (let gy = elbowY - 8; gy >= bossDoorGy + 12; gy -= 18) {
+        addLamp(bossDoorGx - 4, gy);
+        addLamp(bossDoorGx + 4, gy);
+      }
     }
-    for (let gy = elbowY - 8; gy >= bossDoorGy + 12; gy -= 18) {
-      addLamp(bossDoorGx - 4, gy);
-      addLamp(bossDoorGx + 4, gy);
-    }
-    for (let gy = C + 22; gy <= C + 78; gy += 11) {
-      addLamp(C - 4, gy);
-      addLamp(C + 4, gy);
+    for (let gy = CY + 22; gy <= CY + 78; gy += 11) {
+      addLamp(CX - 4, gy);
+      addLamp(CX + 4, gy);
     }
 
-    spawnNpcAt(C - 6, C + 68, 0, 3);
-    spawnNpcAt(C + 6, C + 68, 1, 3);
+    spawnNpcAt(CX - 6, CY + 68, 0, 3);
+    spawnNpcAt(CX + 6, CY + 68, 1, 3);
 
     // =========================================================================
-    // STEP 2b: 4 FIXED WAYSTONE PADS (stone circle + 2 flanking street lamps!)
+    // STEP 2b: 6 FIXED WAYSTONE PADS (Town + Expedition Corridor + Boss Gate!)
     // =========================================================================
     const fixedWaystones = [
-      { id: 'MEADOW_ws_0', vi: 'Waystone Cổng Làng',           en: 'Village Gate Waystone',   gx: C - 9,        gy: C + 68,          defaultLit: true },
-      { id: 'MEADOW_ws_1', vi: 'Waystone Rừng Tây',           en: 'West Forest Waystone',    gx: C - rGate - 16, gy: C - 6,         defaultLit: false },
-      { id: 'MEADOW_ws_2', vi: 'Waystone Rừng Đông',          en: 'East Forest Waystone',    gx: C + rGate + 16, gy: C - 6,         defaultLit: false },
-      { id: 'MEADOW_ws_3', vi: 'Waystone Cổng Pháo Đài Boss', en: 'Boss Fortress Waystone',  gx: bossDoorGx + 8, gy: bossDoorGy + 16, defaultLit: false }
+      { id: 'MEADOW_ws_0', vi: 'Waystone Cổng Làng',            en: 'Village Gate Waystone',   gx: CX - 9,            gy: CY + 68,         defaultLit: true },
+      { id: 'MEADOW_ws_1', vi: 'Waystone Rừng Tây',            en: 'West Forest Waystone',    gx: CX - rGate - 16,   gy: CY - 6,          defaultLit: false },
+      { id: 'MEADOW_ws_2', vi: 'Waystone Rừng Đông',           en: 'East Forest Waystone',    gx: CX + rGate + 16,   gy: CY - 6,          defaultLit: false },
+      ...(N >= 1400 ? [
+        { id: 'MEADOW_ws_4', vi: 'Waystone Hành Lang Nam',     en: 'South Corridor Waystone', gx: getHwyX(1010) + 7, gy: 1010,            defaultLit: false },
+        { id: 'MEADOW_ws_5', vi: 'Waystone Hành Lang Bắc',     en: 'North Corridor Waystone', gx: getHwyX(540) - 7,  gy: 540,             defaultLit: false }
+      ] : []),
+      { id: 'MEADOW_ws_3', vi: 'Waystone Cổng Pháo Đài Boss',  en: 'Boss Fortress Waystone',  gx: bossDoorGx + 8,    gy: bossDoorGy + 16, defaultLit: false }
     ];
     for (const ws of fixedWaystones) {
       safeFillCircle(ws.gx, ws.gy, 4, T.STONE_PLAZA, true, 2);
@@ -306,114 +328,116 @@
     // STEP 3: 4 SPACIOUS TOWN DISTRICTS (spaced generously for exact 2:1 Iso hitboxes!)
     // =========================================================================
     // Gate Watchtowers cleanly outside road shoulders
-    placeBuilding('4 Cổng Thị Trấn', 'watchtower', C + 16, C - rGate + 6, 4, SPRITES.stoneCastle);
-    placeBuilding('4 Cổng Thị Trấn', 'watchtower', C - 16, C + rGate - 6, 4, SPRITES.stoneCastle);
-    placeBuilding('4 Cổng Thị Trấn', 'watchtower', C + rGate - 6, C - 16, 4, SPRITES.stoneCastle);
-    placeBuilding('4 Cổng Thị Trấn', 'watchtower', C - rGate + 6, C + 16, 4, SPRITES.stoneCastle);
+    placeBuilding('4 Cổng Thị Trấn', 'watchtower', CX + 16, CY - rGate + 6, 4, SPRITES.stoneCastle);
+    placeBuilding('4 Cổng Thị Trấn', 'watchtower', CX - 16, CY + rGate - 6, 4, SPRITES.stoneCastle);
+    placeBuilding('4 Cổng Thị Trấn', 'watchtower', CX + rGate - 6, CY - 16, 4, SPRITES.stoneCastle);
+    placeBuilding('4 Cổng Thị Trấn', 'watchtower', CX - rGate + 6, CY + 16, 4, SPRITES.stoneCastle);
 
     // Welcoming Entrance Pair: Meadow Bakery (West) & Meadow Apothecary (East) flanking the South Avenue!
-    placeBuilding('Đại Lộ Cổng Làng (Nam)', 'meadow_bakery', C - 28, C + 58, 5, SPRITES.cabin, {
+    placeBuilding('Đại Lộ Cổng Làng (Nam)', 'meadow_bakery', CX - 28, CY + 58, 5, SPRITES.cabin, {
       enterable: true, poiType: 'shop', label: 'Tiệm Bánh Thảo Nguyên', desc: 'Tiệm bánh mì nóng giòn thơm lừng đón khách ngay cổng làng.'
     });
-    placeBuilding('Đại Lộ Cổng Làng (Nam)', 'meadow_apothecary', C + 28, C + 58, 5, SPRITES.cabin, {
+    placeBuilding('Đại Lộ Cổng Làng (Nam)', 'meadow_apothecary', CX + 28, CY + 58, 5, SPRITES.cabin, {
       enterable: true, poiType: 'shop', label: 'Hiệu Thuốc Thảo Mộc', desc: 'Nhà thảo dược tươi mát nằm ngay đại lộ cổng làng.'
     });
 
     // v25 ROYAL TOWN SQUARE CENTERPIECES (Surrounding Center Meadow Hall!)
-    placeBuilding('Quảng Trường Hoàng Gia', 'meadow_royal_fountain', C + 22, C - 22, 4, SPRITES.fountain, { frontTile: T.STONE_PLAZA, roadPad: 2, bldgPad: 3 });
-    placeBuilding('Đấu Trường Vô Tận', 'prop_arena_statue', C + 22, C + 24, 3, SPRITES.fountain, { frontTile: T.STONE_PLAZA, roadPad: 2, bldgPad: 3 });
-    placeBuilding('Đe Rèn Tẩy Dòng', 'prop_open_forge', C - 22, C - 22, 4, SPRITES.steamTower, { frontTile: T.STONE_PLAZA, roadPad: 2, bldgPad: 3 });
-    placeBuilding('Bảng Truy Nã', 'prop_bounty_board', C - 12, C + 54, 2, SPRITES.cabin, { frontTile: T.STONE_PLAZA, roadPad: 2, bldgPad: 3 });
-    placeBuilding('Đài Dịch Chuyển', 'prop_teleport_gazebo', C + 16, C - 58, 3, SPRITES.fountain, { frontTile: T.STONE_PLAZA, roadPad: 2, bldgPad: 3 });
-    placeBuilding('Xe Thương Nhân', 'prop_merchant_wagon', C + 16, C + 56, 3, SPRITES.marketStall, { frontTile: T.STONE_PLAZA, roadPad: 2, bldgPad: 3 });
-    placeBuilding('Giếng Ước Thảo Nguyên', 'meadow_wishing_well', C - 16, C - 58, 2, SPRITES.fountain, { frontTile: T.FLOWER_GRASS, roadPad: 2, bldgPad: 3 });
+    placeBuilding('Quảng Trường Hoàng Gia', 'meadow_royal_fountain', CX + 22, CY - 22, 4, SPRITES.fountain, { frontTile: T.STONE_PLAZA, roadPad: 2, bldgPad: 3 });
+    placeBuilding('Đấu Trường Vô Tận', 'prop_arena_statue', CX + 22, CY + 24, 3, SPRITES.fountain, { frontTile: T.STONE_PLAZA, roadPad: 2, bldgPad: 3 });
+    placeBuilding('Đe Rèn Tẩy Dòng', 'prop_open_forge', CX - 22, CY - 22, 4, SPRITES.steamTower, { frontTile: T.STONE_PLAZA, roadPad: 2, bldgPad: 3 });
+    placeBuilding('Bảng Truy Nã', 'prop_bounty_board', CX - 12, CY + 54, 2, SPRITES.cabin, { frontTile: T.STONE_PLAZA, roadPad: 2, bldgPad: 3 });
+    placeBuilding('Đài Dịch Chuyển', 'prop_teleport_gazebo', CX + 16, CY - 58, 3, SPRITES.fountain, { frontTile: T.STONE_PLAZA, roadPad: 2, bldgPad: 3 });
+    placeBuilding('Xe Thương Nhân', 'prop_merchant_wagon', CX + 16, CY + 56, 3, SPRITES.marketStall, { frontTile: T.STONE_PLAZA, roadPad: 2, bldgPad: 3 });
+    placeBuilding('Giếng Ước Thảo Nguyên', 'meadow_wishing_well', CX - 16, CY - 58, 2, SPRITES.fountain, { frontTile: T.FLOWER_GRASS, roadPad: 2, bldgPad: 3 });
 
     // East Quarter: Royal Clocktower, Adventurers Guild Lodge & Stone Chapel (v25)
-    safeFillRect(C + 24, C - 68, 48, 48, T.STONE_PLAZA, true, 2);
-    placeBuilding('Khu Tháp Đồng Hồ & Hội Quán (Đông)', 'meadow_clocktower', C + 36, C - 54, 3, SPRITES.stoneCastle, {
+    safeFillRect(CX + 24, CY - 68, 48, 48, T.STONE_PLAZA, true, 2);
+    placeBuilding('Khu Tháp Đồng Hồ & Hội Quán (Đông)', 'meadow_clocktower', CX + 36, CY - 54, 3, SPRITES.stoneCastle, {
       enterable: true, poiType: 'civic', label: 'Tháp Đồng Hồ Hoàng Gia', desc: 'Biểu tượng thời gian uy nghi của Central Meadow.'
     });
-    placeBuilding('Khu Tháp Đồng Hồ & Hội Quán (Đông)', 'meadow_guild_lodge', C + 60, C - 32, 5, SPRITES.stoneCastle, {
+    placeBuilding('Khu Tháp Đồng Hồ & Hội Quán (Đông)', 'meadow_guild_lodge', CX + 60, CY - 32, 5, SPRITES.stoneCastle, {
       enterable: true, poiType: 'lodge', label: 'Hội Quán Mạo Hiểm Giả', desc: 'Nơi tụ họp thợ săn & nhận hợp đồng truy nã.'
     });
-    placeBuilding('Khu Tháp Đồng Hồ & Hội Quán (Đông)', 'stone_chapel', C + 58, C - 58, 5, SPRITES.stoneCastle, {
+    placeBuilding('Khu Tháp Đồng Hồ & Hội Quán (Đông)', 'stone_chapel', CX + 58, CY - 58, 5, SPRITES.stoneCastle, {
       enterable: true, poiType: 'shrine', label: 'Nhà Nguyện Đá'
     });
-    spawnNpcAt(C + 44, C - 34, 2, 3);
+    spawnNpcAt(CX + 44, CY - 34, 2, 3);
 
     // South-East Quarter: Grand Market Hall, Cozy Timber Inn & Glass Greenhouse (v25)
-    safeFillRect(C + 24, C + 22, 52, 52, T.STONE_PLAZA, true, 2);
-    placeBuilding('Khu Chợ & Quán Trọ (Đông Nam)', 'meadow_cozy_inn', C + 44, C + 34, 5, SPRITES.cabin, {
+    safeFillRect(CX + 24, CY + 22, 52, 52, T.STONE_PLAZA, true, 2);
+    placeBuilding('Khu Chợ & Quán Trọ (Đông Nam)', 'meadow_cozy_inn', CX + 44, CY + 34, 5, SPRITES.cabin, {
       enterable: true, poiType: 'lodge', label: 'Quán Trọ Gỗ Thảo Nguyên', desc: 'Quán trọ ấm áp ngập tràn hoa ban công & đèn vàng.'
     });
-    placeBuilding('Khu Chợ & Quán Trọ (Đông Nam)', 'meadow_grand_greenhouse', C + 62, C + 58, 5, SPRITES.cabin, {
+    placeBuilding('Khu Chợ & Quán Trọ (Đông Nam)', 'meadow_grand_greenhouse', CX + 62, CY + 58, 5, SPRITES.cabin, {
       enterable: true, poiType: 'shop', label: 'Nhà Kính Thảo Dược', desc: 'Vòm kính sắt nghệ thuật trồng thảo mộc phát sáng.'
     });
-    placeBuilding('Khu Chợ & Quán Trọ (Đông Nam)', 'market_hall', C + 40, C + 62, 5, SPRITES.marketStall, {
+    placeBuilding('Khu Chợ & Quán Trọ (Đông Nam)', 'market_hall', CX + 40, CY + 62, 5, SPRITES.marketStall, {
       enterable: true, poiType: 'shop', label: 'Grand Market Hall', desc: 'Nhà lồng chợ sầm uất ngay đại lộ Nam.'
     });
-    spawnNpcAt(C + 44, C + 42, 3, 3);
+    spawnNpcAt(CX + 44, CY + 42, 3, 3);
 
     // West Quarter: Blacksmith Forge, Farm Barn, Horse Stable & Windmill
-    safeFillRect(C - 70, C + 16, 52, 52, T.DIRT_PATH, true, 1);
-    placeBuilding('Khu Nông Trại & Lò Rèn (Tây)', 'blacksmith_forge', C - 30, C + 28, 5, SPRITES.steamTower, {
+    safeFillRect(CX - 70, CY + 16, 52, 52, T.DIRT_PATH, true, 1);
+    placeBuilding('Khu Nông Trại & Lò Rèn (Tây)', 'blacksmith_forge', CX - 30, CY + 28, 5, SPRITES.steamTower, {
       enterable: true, poiType: 'forge', label: 'Meadow Blacksmith Forge', desc: 'Lò rèn sát khu nông trại.'
     });
-    placeBuilding('Khu Nông Trại & Lò Rèn (Tây)', 'farm_barn', C - 58, C + 28, 6, SPRITES.cabin, { frontTile: T.DIRT_PATH });
-    placeBuilding('Khu Nông Trại & Lò Rèn (Tây)', 'horse_stable', C - 56, C + 54, 6, SPRITES.cabin, { frontTile: T.DIRT_PATH });
-    placeBuilding('Khu Nông Trại & Lò Rèn (Tây)', 'meadow_windmill', C - 56, C - 26, 4, SPRITES.windmillBody, { frontTile: T.DIRT_PATH });
-    addMover({ type: 'windmill', gx: C - 56, gy: C - 26, phase: 0.7 });
-    spawnNpcAt(C - 42, C + 40, 4, 3);
+    placeBuilding('Khu Nông Trại & Lò Rèn (Tây)', 'farm_barn', CX - 58, CY + 28, 6, SPRITES.cabin, { frontTile: T.DIRT_PATH });
+    placeBuilding('Khu Nông Trại & Lò Rèn (Tây)', 'horse_stable', CX - 56, CY + 54, 6, SPRITES.cabin, { frontTile: T.DIRT_PATH });
+    placeBuilding('Khu Nông Trại & Lò Rèn (Tây)', 'meadow_windmill', CX - 56, CY - 26, 4, SPRITES.windmillBody, { frontTile: T.DIRT_PATH });
+    addMover({ type: 'windmill', gx: CX - 56, gy: CY - 26, phase: 0.7 });
+    spawnNpcAt(CX - 42, CY + 40, 4, 3);
 
     // North-West Quarter: Carpenter Shed, Cottage & Farmhouse
-    safeFillCircle(C - 44, C - 44, 18, T.FLOWER_GRASS, true, 1);
-    placeBuilding('Khu Vườn Cổ & Xưởng Mộc (Bắc)', 'carpenter_shed', C - 32, C - 30, 5, SPRITES.cabin, { frontTile: T.DIRT_PATH });
-    placeBuilding('Khu Vườn Cổ & Xưởng Mộc (Bắc)', 'cabin', C - 30, C - 56, 4, SPRITES.cabin, { frontTile: T.DIRT_PATH });
-    placeBuilding('Khu Vườn Cổ & Xưởng Mộc (Bắc)', 'thatched_farmhouse', C - 58, C - 54, 5, SPRITES.cabin, { frontTile: T.DIRT_PATH });
+    safeFillCircle(CX - 44, CY - 44, 18, T.FLOWER_GRASS, true, 1);
+    placeBuilding('Khu Vườn Cổ & Xưởng Mộc (Bắc)', 'carpenter_shed', CX - 32, CY - 30, 5, SPRITES.cabin, { frontTile: T.DIRT_PATH });
+    placeBuilding('Khu Vườn Cổ & Xưởng Mộc (Bắc)', 'cabin', CX - 30, CY - 56, 4, SPRITES.cabin, { frontTile: T.DIRT_PATH });
+    placeBuilding('Khu Vườn Cổ & Xưởng Mộc (Bắc)', 'thatched_farmhouse', CX - 58, CY - 54, 5, SPRITES.cabin, { frontTile: T.DIRT_PATH });
 
     // =========================================================================
     // STEP 4: SECRET FOREST CLEARINGS (Ring 2)
     // =========================================================================
     const secretClearings = [
-      { gx: C + 74,  gy: C - 118, r: 10 },
-      { gx: C + 108, gy: C + 78,  r: 10 },
-      { gx: C - 114, gy: C - 54,  r: 10 },
-      { gx: C + 86,  gy: C - 84,  r: 9 }
+      { gx: CX + 74,  gy: CY - 118, r: 10 },
+      { gx: CX + 108, gy: CY + 78,  r: 10 },
+      { gx: CX - 114, gy: CY - 54,  r: 10 },
+      { gx: CX + 86,  gy: CY - 84,  r: 9 }
     ];
-    safeFillCircle(C + 74, C - 118, 8, T.FLOWER_GRASS, true, 1);
-    placeBuilding('Ẩn trong Rừng (Vòng 2)', 'observatory_library', C + 74, C - 118, 4, SPRITES.stoneCastle, {
+    safeFillCircle(CX + 74, CY - 118, 8, T.FLOWER_GRASS, true, 1);
+    placeBuilding('Ẩn trong Rừng (Vòng 2)', 'observatory_library', CX + 74, CY - 118, 4, SPRITES.stoneCastle, {
       enterable: true, poiType: 'shrine', label: 'Hidden Observatory', desc: 'Đài thiên văn bí mật ẩn trên đồi rừng phía Bắc.',
       frontTile: T.DIRT_PATH, hiddenInForest: true
     });
-    safeFillCircle(C + 108, C + 78, 8, T.FLOWER_GRASS, true, 1);
-    placeBuilding('Ẩn trong Rừng (Vòng 2)', 'apothecary_cottage', C + 108, C + 78, 4, SPRITES.cabin, {
+    safeFillCircle(CX + 108, CY + 78, 8, T.FLOWER_GRASS, true, 1);
+    placeBuilding('Ẩn trong Rừng (Vòng 2)', 'apothecary_cottage', CX + 108, CY + 78, 4, SPRITES.cabin, {
       enterable: true, poiType: 'shop', label: 'Forest Apothecary', desc: 'Nhà thuốc thảo mộc ẩn sâu giữa rừng Đông Nam.',
       frontTile: T.FLOWER_GRASS, hiddenInForest: true
     });
-    placeBuilding('Ẩn trong Rừng (Vòng 2)', 'watermill', C - 114, C - 54, 4, SPRITES.cabin, {
+    placeBuilding('Ẩn trong Rừng (Vòng 2)', 'watermill', CX - 114, CY - 54, 4, SPRITES.cabin, {
       frontTile: T.DIRT_PATH, hiddenInForest: true
     });
-    safeFillCircle(C + 86, C - 84, 7, T.FLOWER_GRASS, true, 1);
-    placeBuilding('Ẩn trong Rừng (Vòng 2)', 'greenhouse', C + 86, C - 84, 4, SPRITES.cabin, {
+    safeFillCircle(CX + 86, CY - 84, 7, T.FLOWER_GRASS, true, 1);
+    placeBuilding('Ẩn trong Rừng (Vòng 2)', 'greenhouse', CX + 86, CY - 84, 4, SPRITES.cabin, {
       frontTile: T.FLOWER_GRASS, hiddenInForest: true
     });
 
     // =========================================================================
     // STEP 5: OPTIMIZED LUSH CHOPPABLE FOREST (staggered step-5 grid: ~62% fewer draw calls, 1.3x lush canopies!)
     // =========================================================================
-    for (let x = 22, rowIdx = 0; x < N - 22; x += 5, rowIdx++) {
+    const fX0 = Math.max(bX0 + 4, CX - 220), fX1 = Math.min(bX1 - 4, CX + 220);
+    const fY0 = Math.max(bY0 + 4, CY - 220), fY1 = Math.min(bY1 - 4, CY + 200);
+    for (let x = fX0, rowIdx = 0; x < fX1; x += 5, rowIdx++) {
       const stagger = (rowIdx & 1) ? 2 : 0;
-      for (let y = 22 + stagger; y < N - 22; y += 5) {
+      for (let y = fY0 + stagger; y < fY1; y += 5) {
         const jx = Math.floor((hash2(x, y, 571) - 0.5) * 2);
         const jy = Math.floor((hash2(x, y, 577) - 0.5) * 2);
         const tx = x + jx;
         const ty = y + jy;
-        if (tx < 22 || ty < 22 || tx >= N - 22 || ty >= N - 22) continue;
+        if (tx < bX0 + 4 || ty < bY0 + 4 || tx >= bX1 - 4 || ty >= bY1 - 4) continue;
         if (!isWalk(tx, ty)) continue;
         if (roadMask[tx * N + ty]) continue;
         const tid = getTile(tx, ty);
         if (tid === T.VOID || tid === T.WATER_CLEAR) continue;
-        if (Math.hypot(tx - C, ty - C) < rGate + 4) continue;
+        if (Math.hypot(tx - CX, ty - CY) < rGate + 4) continue;
         if (Math.hypot(tx - rc.gx, ty - rc.gy) < 58) continue;
         if (Math.hypot(tx - bossDoorGx, ty - (bossDoorGy + 12)) < 22) continue;
         if (occ && !occ.canPlace(tx, ty, { x0: -1, y0: -1, x1: 1, y1: 1 }, 2, { checkRoads: true, roadPad: 2, bldgPad: 2, getTile })) continue;
@@ -429,7 +453,7 @@
         }
         if (nearWs) continue;
 
-        const wr = window.WORLD_RINGS ? window.WORLD_RINGS.getWarpedRatio(tx, ty, C, R_CONT, 4) : (Math.hypot(tx - C, ty - C) / R_CONT);
+        const wr = Math.hypot(tx - CX, ty - CY) / R_CONT;
         if (wr >= 0.86) continue;
         const fbm = smoothNoise(tx * 0.045, ty * 0.045, 51) * 0.65 + smoothNoise(tx * 0.11, ty * 0.11, 115) * 0.35;
         const r = hash2(tx, ty, 561);
@@ -448,7 +472,7 @@
       roadMask,
       fixedWaystones,
       fogClearZones: [
-        { gx: C, gy: C, r: 44 },
+        { gx: CX, gy: CY, r: 44 },
         { gx: rc.gx, gy: rc.gy, r: 36 }
       ]
     };

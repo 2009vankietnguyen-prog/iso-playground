@@ -47,10 +47,18 @@
   // =========================================================================
   // 1. INITIALIZE BIOME CRITTERS, FISHING RIPPLES & TOWN MICRO-SCENERY
   // =========================================================================
+  function getTC(zone) {
+    if (zone && zone.townCenter) return zone.townCenter;
+    const N = (zone && zone.size) || 1568;
+    if (N >= 1400 && window.WORLD_BORDERS && window.WORLD_BORDERS.TOWN_CENTER) return window.WORLD_BORDERS.TOWN_CENTER;
+    return { gx: Math.floor(N / 2), gy: Math.floor(N / 2) };
+  }
+
   function ensureZoneLife(zone) {
     if (!zone || zone.isCave || zone.isInterior) return;
     const rk = zone.regionKey || zone.key;
-    const C = Math.floor(zone.size / 2);
+    const tc = getTC(zone);
+    const CX = tc.gx, CY = tc.gy;
 
     if (!state.decor[rk]) {
       // Procedural signposts, H-fences, crates & campfires removed — 100% real PNG assets only!
@@ -89,10 +97,10 @@
           spriteKey: spec.spriteKey,
           size: spec.size,
           flying: spec.flying,
-          gx: C + Math.cos(ang) * r,
-          gy: C + Math.sin(ang) * r,
-          homeX: C + Math.cos(ang) * r,
-          homeY: C + Math.sin(ang) * r,
+          gx: CX + Math.cos(ang) * r,
+          gy: CY + Math.sin(ang) * r,
+          homeX: CX + Math.cos(ang) * r,
+          homeY: CY + Math.sin(ang) * r,
           vx: 0, vy: 0, facingLeft: (i % 2 === 1),
           waitT: 0.6 + i * 0.3, hopT: 0, phase: Math.random() * Math.PI * 2
         });
@@ -104,8 +112,8 @@
           kind: 'ambient',
           spriteKey: (rk === 'MEADOW' || rk === 'WOODS') ? 'ani_butterfly' : null,
           size: 20,
-          gx: C + (Math.random() - 0.5) * 70,
-          gy: C + (Math.random() - 0.5) * 70,
+          gx: CX + (Math.random() - 0.5) * 70,
+          gy: CY + (Math.random() - 0.5) * 70,
           facingLeft: (i % 2 === 0),
           phase: Math.random() * Math.PI * 2,
           col: rk === 'CYBER' ? '#38f8ff' : (rk === 'FROST' ? '#b8f0ff' : '#ffe484')
@@ -118,8 +126,8 @@
       // Place 3 fishable bubbling water spots (near water tiles if found, or scenic town fountain/oasis!)
       const spots = [];
       const N = zone.size;
-      for (let gx = C - 90; gx <= C + 90 && spots.length < 3; gx += 12) {
-        for (let gy = C - 90; gy <= C + 90 && spots.length < 3; gy += 12) {
+      for (let gx = CX - 90; gx <= CX + 90 && spots.length < 3; gx += 12) {
+        for (let gy = CY - 90; gy <= CY + 90 && spots.length < 3; gy += 12) {
           const tid = zone.tiles[gx * N + gy];
           if (tid === 11 || tid === 9) { // WATER_CLEAR or CYBER_WATER
             spots.push({ gx, gy, cd: 0 });
@@ -127,7 +135,7 @@
         }
       }
       if (!spots.length) {
-        spots.push({ gx: C, gy: C - 1, cd: 0 }); // Town square fountain wishes/fishing spot
+        spots.push({ gx: CX, gy: CY - 1, cd: 0 }); // Town square fountain wishes/fishing spot
       }
       state.ripples[rk] = spots;
     }
@@ -143,7 +151,8 @@
       if (qt) return qt;
     }
     const rk = zone.regionKey || zone.key;
-    const C = Math.floor(zone.size / 2);
+    const tc = getTC(zone);
+    const C = tc.gx, CY = tc.gy;
     const inv = state.hooks.getInventory ? state.hooks.getInventory() : null;
     const isEn = lang() === 'en';
 
@@ -169,7 +178,7 @@
     if (!hasAxe) {
       return {
         title: isEn ? '🪓 Gather 3 Sticks & Craft Axe' : '🪓 Phá bụi lấy 3 Que & Chế Rìu gỗ',
-        gx: C, gy: C + 10
+        gx: C, gy: CY + 10
       };
     }
     if (restored < 3 && window.SURVIVAL_REBUILD && window.SURVIVAL_REBUILD.getZoneFacilities) {
@@ -247,8 +256,8 @@
 
     ensureZoneLife(zone);
     const rk = zone.regionKey || zone.key;
-    const C = Math.floor(zone.size / 2);
-    const fireGx = C + 5, fireGy = C + 7;
+    const tc = getTC(zone);
+    const fireGx = tc.gx + 5, fireGy = tc.gy + 7;
     const night = isNight();
 
     // 1) Central Campfire safe-zone gentle heal at night
@@ -263,7 +272,7 @@
     if (zone.npcs && night) {
       for (let i = 0; i < Math.min(3, zone.npcs.length); i++) {
         const npc = zone.npcs[i];
-        const dHome = Math.hypot(npc.homeX - C, npc.homeY - C);
+        const dHome = Math.hypot(npc.homeX - tc.gx, npc.homeY - tc.gy);
         if (dHome < 45) {
           const targetX = fireGx + Math.cos(i * 2.1) * 3.2;
           const targetY = fireGy + Math.sin(i * 2.1) * 3.2;
@@ -379,7 +388,8 @@
     ensureZoneLife(zone);
 
     const rk = zone.regionKey || zone.key;
-    const C = Math.floor(zone.size / 2);
+    const tc = getTC(zone);
+    const C = tc.gx;
     const night = isNight();
 
     // 2) Town Micro-Scenery & Campfire procedural boxes REMOVED (zero procedural rectangles/fences/signposts!)

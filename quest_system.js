@@ -118,7 +118,8 @@
 
   function findNearestTarget(zone, kind) {
     if (!zone) return null;
-    const C = Math.floor((zone.size || 640) / 2);
+    const tc = zone.townCenter || (zone.size >= 1400 && window.WORLD_BORDERS && window.WORLD_BORDERS.TOWN_CENTER) || { gx: Math.floor((zone.size || 1568) / 2), gy: Math.floor((zone.size || 1568) / 2) };
+    const CX = tc.gx, CY = tc.gy;
     const rk = getRegionKey(zone);
 
     if (kind === 'castle') {
@@ -127,7 +128,7 @@
         return bossDef ? { gx: 32, gy: 9 } : { gx: 32, gy: 32 };
       }
       const lm = zone.enterables && zone.enterables.find((e) => e.poiType === 'landmark');
-      return lm ? { gx: lm.gx, gy: lm.gy } : { gx: C, gy: C + 12 };
+      return lm ? { gx: lm.gx, gy: lm.gy } : { gx: CX, gy: CY + 12 };
     }
     if (kind === 'facility') {
       if (window.SURVIVAL_REBUILD && window.SURVIVAL_REBUILD.getZoneFacilities) {
@@ -135,11 +136,11 @@
         const nextF = facs.find((f) => !window.SURVIVAL_REBUILD.state.restored[f.id]);
         if (nextF) return { gx: nextF.gx, gy: nextF.gy };
       }
-      return { gx: C, gy: C + 16 };
+      return { gx: CX, gy: CY + 16 };
     }
     if (kind === 'craft_house') {
       const h = zone.enterables && zone.enterables.find((e) => e.poiType !== 'landmark');
-      return h ? { gx: h.gx, gy: h.gy } : { gx: C - 10, gy: C + 18 };
+      return h ? { gx: h.gx, gy: h.gy } : { gx: CX - 10, gy: CY + 18 };
     }
     if (kind === 'monster') {
       const aw = window.ADVENTURE_WORLD && window.ADVENTURE_WORLD.state && window.ADVENTURE_WORLD.state.zones[rk];
@@ -152,7 +153,7 @@
         }
         return { gx: best.gx, gy: best.gy };
       }
-      return { gx: C + 36, gy: C + 28 };
+      return { gx: CX + 36, gy: CY + 28 };
     }
     if (kind === 'lair') {
       const aw = window.ADVENTURE_WORLD && window.ADVENTURE_WORLD.state && window.ADVENTURE_WORLD.state.zones[rk];
@@ -160,7 +161,7 @@
         const openLair = aw.lairs.find((l) => !window.ADVENTURE_WORLD.state.lairsOpened[l.id]) || aw.lairs[0];
         return { gx: openLair.gx, gy: openLair.gy };
       }
-      return { gx: C + 45, gy: C - 32 };
+      return { gx: CX + 45, gy: CY - 32 };
     }
     if (kind === 'waystone') {
       const aw = window.ADVENTURE_WORLD && window.ADVENTURE_WORLD.state && window.ADVENTURE_WORLD.state.zones[rk];
@@ -168,14 +169,30 @@
         const ws = aw.waystones.find((w) => !window.ADVENTURE_WORLD.state.waystonesLit[w.id]) || aw.waystones[0];
         return { gx: ws.gx, gy: ws.gy };
       }
-      return { gx: C - 44, gy: C + 12 };
+      return { gx: CX - 44, gy: CY + 12 };
+    }
+    if (kind === 'corridor_event') {
+      if (window.WORLD_EVENTS && window.WORLD_EVENTS.getEventDefs) {
+        const evs = window.WORLD_EVENTS.getEventDefs(rk);
+        const clearedMap = (window.WORLD_EVENTS.state && window.WORLD_EVENTS.state.cleared) || {};
+        const nextEv = evs.find((e) => !clearedMap[e.id] && e.kind !== 'outpost') || evs[0];
+        if (nextEv) return { gx: nextEv.gx, gy: nextEv.gy };
+      }
+      return { gx: 642, gy: 1140 };
+    }
+    if (kind === 'outpost') {
+      if (window.WORLD_EVENTS && window.WORLD_EVENTS.getEventDefs) {
+        const op = window.WORLD_EVENTS.getEventDefs(rk).find((e) => e.kind === 'outpost');
+        if (op) return { gx: op.gx, gy: op.gy };
+      }
+      return { gx: 784, gy: 268 };
     }
     if (kind === 'fish') {
       const wl = window.WORLD_LIFE && window.WORLD_LIFE.state && window.WORLD_LIFE.state.ripples[rk];
       if (wl && wl.length) return { gx: wl[0].gx, gy: wl[0].gy };
-      return { gx: C - 22, gy: C + 32 };
+      return { gx: CX - 22, gy: CY + 32 };
     }
-    return { gx: C, gy: C + 14 };
+    return { gx: CX, gy: CY + 14 };
   }
 
   // =========================================================================
@@ -199,6 +216,12 @@
     const waystonesCount = (window.ADVENTURE_WORLD && window.ADVENTURE_WORLD.state && window.ADVENTURE_WORLD.state.waystonesLit)
       ? Object.values(window.ADVENTURE_WORLD.state.waystonesLit).filter(Boolean).length : 0;
     const fishCount = state.counters.fishCaught;
+    const corridorClearedMap = (window.WORLD_EVENTS && window.WORLD_EVENTS.state && window.WORLD_EVENTS.state.cleared) || {};
+    const corridorCombatCleared = Math.max(
+      state.counters.corridorEventsDone || 0,
+      Object.entries(corridorClearedMap).filter(([k, v]) => v > 0 && !k.endsWith('_vanguard_outpost') && !k.endsWith('_ruins_market')).length
+    );
+    const outpostRested = (state.counters.outpostVisited || Object.entries(corridorClearedMap).some(([k, v]) => v > 0 && k.endsWith('_vanguard_outpost'))) ? 1 : 0;
 
     const list = [
       {
@@ -321,6 +344,40 @@
         ],
         targetKind: 'fish',
         rewards: { exp: 120, gold: 90, item: { id: 'forest_berry', qty: 4, sprite: 'assets/items/berries.png', nameVi: 'Quả Mọng', nameEn: 'Berries' } }
+      },
+      {
+        id: 's_corridor_expedition',
+        cat: 'side',
+        typeIcon: '⚔️',
+        titleKey: 'quest.s_corridor.title',
+        titleVi: 'Viễn Chinh Hành Lang 20K×50K',
+        titleEn: '20K×50K Corridor Expedition',
+        loreVi: 'Dọc đại lộ viễn chinh hướng Bắc có 6 khu vực sự kiện ẩn chứa quái biến dị, Huyết Đàn và kho báu cổ.',
+        loreEn: 'Six interactive world events line the northern expedition highway — clear them for relics & gold.',
+        howtoVi: 'Đi theo đại lộ chính về hướng Bắc, bấm [F] kích hoạt & dọn sạch 2 sự kiện chiến đấu trên hành lang.',
+        howtoEn: 'Follow the northern highway and press [F] to trigger and clear 2 combat corridor events.',
+        steps: [
+          { labelVi: 'Hoàn thành 2 Sự Kiện Chiến Đấu Hành Lang', labelEn: 'Clear 2 Corridor Combat Events', cur: Math.min(2, corridorCombatCleared), max: 2 }
+        ],
+        targetKind: 'corridor_event',
+        rewards: { exp: 1400, gold: 1200, item: { id: 'upgrade_stone', qty: 4, sprite: 'assets/items/iron_ingot.png', nameVi: 'Đá Cường Hóa', nameEn: 'Upgrade Stone' } }
+      },
+      {
+        id: 's_vanguard_outpost',
+        cat: 'side',
+        typeIcon: '🔥',
+        titleKey: 'quest.s_outpost.title',
+        titleVi: 'Chạm Tới Tiền Đồn Pháo Đài Boss',
+        titleEn: 'Reach the Boss Gate Vanguard Outpost',
+        loreVi: 'Tiền Đồn ở cực Bắc hành lang (784, 268) là trạm hồi phục 100% và buff +30% ATK trước khi xông vào Pháo Đài Boss.',
+        loreEn: 'The Vanguard Outpost at (784, 268) restores 100% vitals and grants +30% ATK before the Boss Fortress.',
+        howtoVi: 'Tiến dọc Đại Lộ Viễn Chinh tới tọa độ (784, 268) rồi bấm [F] bên lửa trại Tiền Đồn.',
+        howtoEn: 'Travel up the Expedition Highway to (784, 268) and press [F] at the Vanguard bonfire.',
+        steps: [
+          { labelVi: 'Nghỉ tại Lửa Trại Tiền Đồn Boss', labelEn: 'Rest at the Vanguard Outpost Bonfire', cur: outpostRested, max: 1 }
+        ],
+        targetKind: 'outpost',
+        rewards: { exp: 900, gold: 800, item: { id: 'starlight_dust', qty: 4, sprite: 'assets/items/astrolabe_shard.png', nameVi: 'Mảnh Ánh Sao', nameEn: 'Starlight Dust' } }
       }
     ];
 
@@ -429,12 +486,12 @@
     const catLbl = q.cat === 'main' ? tr('quest.badge_main') : tr('quest.badge_side');
     el.innerHTML = `
       <div class="qht-header">
-        <div class="qht-title">${q.typeIcon} ${tr(q.titleKey)}</div>
+        <div class="qht-title">${q.typeIcon} ${(q.titleVi ? (lang() === 'en' ? q.titleEn : q.titleVi) : tr(q.titleKey))}</div>
         <span class="qht-cat ${q.cat}">${catLbl}</span>
       </div>
       <div class="qht-howto-box">
         <div class="qht-howto-lbl">✦ ${tr('quest.howto_title')}</div>
-        <div class="qht-howto-text">${tr(q.howtoKey)}</div>
+        <div class="qht-howto-text">${(q.howtoVi ? (lang() === 'en' ? q.howtoEn : q.howtoVi) : tr(q.howtoKey))}</div>
       </div>
       <div class="qht-rewards">
         <span class="qht-rew-lbl">${tr('quest.rewards_title')}:</span>
@@ -558,7 +615,7 @@
           <div class="qtv2-row-title-wrap">
             <span class="qtv2-badge-ico">${badge}</span>
             <span class="qtv2-type-ico">${q.typeIcon}</span>
-            <span class="qtv2-title">${tr(q.titleKey)}</span>
+            <span class="qtv2-title">${(q.titleVi ? (lang() === 'en' ? q.titleEn : q.titleVi) : tr(q.titleKey))}</span>
           </div>
           <span class="qtv2-dist">${rightTxt}</span>
         </div>
@@ -658,7 +715,7 @@
     if (state.hooks.showToast) {
       state.hooks.showToast(
         `🏆 ${tr('quest.toast_claimed')}`,
-        `${tr(q.titleKey)} (+${r.exp || 0} EXP, +${r.gold || 0} G)`
+        `${(q.titleVi ? (lang() === 'en' ? q.titleEn : q.titleVi) : tr(q.titleKey))} (+${r.exp || 0} EXP, +${r.gold || 0} G)`
       );
     }
     renderModal();
@@ -681,7 +738,7 @@
     }
     if (window.AudioSFX) window.AudioSFX.play('pickup');
     if (state.hooks.showToast) {
-      state.hooks.showToast(`🧭 ${tr('quest.toast_tracked')}`, tr(q.titleKey));
+      state.hooks.showToast(`🧭 ${tr('quest.toast_tracked')}`, (q.titleVi ? (lang() === 'en' ? q.titleEn : q.titleVi) : tr(q.titleKey)));
     }
     renderModal();
     const z = getZone(), h = getHero();
@@ -743,7 +800,7 @@
           <div class="qj-item-top">
             <div class="qj-item-name">
               <span>${q.cat === 'main' ? '👑' : '🧭'}</span>
-              <span>${q.typeIcon} ${tr(q.titleKey)}</span>
+              <span>${q.typeIcon} ${(q.titleVi ? (lang() === 'en' ? q.titleEn : q.titleVi) : tr(q.titleKey))}</span>
             </div>
             ${isUnseen ? '<span class="qj-new-dot"></span>' : (isTracked ? `<span class="qj-item-tracked">★</span>` : '')}
           </div>
@@ -779,7 +836,7 @@
         <div class="qj-step ${cls}">
           <div class="qj-step-left">
             <span class="qj-step-check">${mark}</span>
-            <span>${tr(s.labelKey)}</span>
+            <span>${(s.labelVi ? (lang() === 'en' ? s.labelEn : s.labelVi) : tr(s.labelKey))}</span>
           </div>
           <span class="qj-step-count">${Math.min(s.cur, s.max)}/${s.max}</span>
         </div>
@@ -866,6 +923,18 @@
     state.counters.fishCaught++;
     save();
   }
+  function onCorridorEventCompleted(ev) {
+    if (!ev) return;
+    if (ev.kind === 'outpost') {
+      state.counters.outpostVisited = true;
+    } else if (ev.kind !== 'ruins') {
+      state.counters.corridorEventsDone = (state.counters.corridorEventsDone || 0) + 1;
+    }
+    save();
+    const z = getZone(), h = getHero();
+    if (z && h) renderHud(z, h);
+    if (state.open) renderModal();
+  }
 
   function update(dt, zone, hero) {
     if (!zone || !hero) return;
@@ -910,6 +979,7 @@
     onQSkillUsed,
     onCastleEntered,
     onFishCaught,
+    onCorridorEventCompleted,
     registerHooks(h) { state.hooks = Object.assign(state.hooks, h || {}); }
   };
 })();

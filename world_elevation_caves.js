@@ -388,17 +388,21 @@
    */
   function placeBiomeCavesAndTerrain(zone, regionKey, addProp, SPRITES, T) {
     const N = zone.size;
-    const C = Math.floor(N / 2);
+    const tc = zone.townCenter || (N >= 1400 && window.WORLD_BORDERS && window.WORLD_BORDERS.TOWN_CENTER) || { gx: Math.floor(N / 2), gy: Math.floor(N / 2) };
     const caves = [];
     const names = CAVE_NAMES[regionKey] || ['Ancient Cavern', 'Deep Hollow'];
     const assetKey = CAVE_ASSET_KEY[regionKey] || 'meadow';
 
-    // Two deep Vòng 3 (~82% R_CONT) cliffside cave entrances hidden behind the Ring 2 forest belt!
-    const r3 = Math.round(N * 0.36); // ~115 tiles from center (inside 72%-95% Ring 3)
-    const spots = [
-      { gx: C + Math.round(r3 * 0.78), gy: C + Math.round(r3 * 0.55), name: names[0], seed: 101 },
-      { gx: C - Math.round(r3 * 0.78), gy: C - Math.round(r3 * 0.55), name: names[1], seed: 202 }
-    ];
+    // Two deep cliffside cave entrances cleanly inside playable bounds (flanking the 20k×50k corridor!)
+    const spots = N >= 1400
+      ? [
+          { gx: 1016, gy: 1090, name: names[0], seed: 101 },
+          { gx: 548,  gy: 850,  name: names[1], seed: 202 }
+        ]
+      : [
+          { gx: tc.gx + Math.round(N * 0.28), gy: tc.gy + Math.round(N * 0.20), name: names[0], seed: 101 },
+          { gx: tc.gx - Math.round(N * 0.28), gy: tc.gy - Math.round(N * 0.20), name: names[1], seed: 202 }
+        ];
 
     const caveSprite = (SPRITES.caves && SPRITES.caves[assetKey]) || SPRITES.portalGate;
 
@@ -1107,8 +1111,12 @@
       }
     };
 
-    for (let x = 12; x < N - 12; x += 2) {
-      for (let y = 12; y < N - 12; y += 2) {
+    const sb = (!zone.isCave && !zone.isInterior && zone.bounds) ? zone.bounds : { x0: 0, x1: N, y0: 0, y1: N };
+    const stc = zone.townCenter || { gx: Math.floor(N / 2), gy: Math.floor(N / 2) };
+    const sx0 = Math.max(12, sb.x0 + 18), sx1 = Math.min(N - 12, sb.x1 - 18);
+    const sy0 = Math.max(12, sb.y0 + 18), sy1 = Math.min(N - 12, sb.y1 - 18);
+    for (let x = sx0; x < sx1; x += 2) {
+      for (let y = sy0; y < sy1; y += 2) {
         const idx = x * N + y;
         const tid = tiles[idx];
         if (isLiq(tid)) continue;
@@ -1130,8 +1138,8 @@
         const fbm = smoothNoise(x * 0.055, y * 0.055, 53) * 0.65 + smoothNoise(x * 0.13, y * 0.13, 97) * 0.35;
 
         // 1) Cluster rocks snugly at cliff bases in Vòng 2/3 only (never inside Vòng 0/1 town!)
-        const distFromC = Math.hypot(x - Math.floor(N / 2), y - Math.floor(N / 2));
-        if (distFromC > N * 0.19 && touchesCliff && !isRoadLike(tid) && !(zone.rampMap && zone.rampMap[idx]) && r > 0.72) {
+        const distFromC = Math.hypot(x - stc.gx, y - stc.gy);
+        if (distFromC > 118 && touchesCliff && !isRoadLike(tid) && !(zone.rampMap && zone.rampMap[idx]) && r > 0.72) {
           const bRocks = (SPRITES.BIOME_PROPS && SPRITES.BIOME_PROPS[regionKey] && SPRITES.BIOME_PROPS[regionKey].rock) || SPRITES.rock;
           const rockSpr = bRocks[r > 0.86 ? 1 : 0] || bRocks[0];
           if (rockSpr) addProp(x, y, rockSpr, 14, 17, -1, { organic: true, isBiomeRock: true, noShadow: true });
