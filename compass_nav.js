@@ -175,17 +175,23 @@
     return pins;
   }
 
+  let _cnRefs = null, _cnLastTrack = '', _cnLastName = '', _cnLastDir = '', _cnLastDist = '', _cnLastOff = null;
   function updateDom(zone, hero, now) {
     if (!zone || !hero) return;
-    if (now - lastDomMs < 55) return; // ~18 Hz crisp updates, zero DOM thrash
+    if (now - lastDomMs < 120) return; // ~8 Hz smooth updates, zero DOM thrash
     lastDomMs = now;
 
     const el = ensureDom();
-    const track = el.querySelector('#cmp-track');
-    const pill = el.querySelector('#cmp-subpill');
-    const nameEl = el.querySelector('#cmp-target-name');
-    const dirEl = el.querySelector('#cmp-target-dir');
-    const distEl = el.querySelector('#cmp-target-dist');
+    if (!_cnRefs) {
+      _cnRefs = {
+        track:  el.querySelector('#cmp-track'),
+        pill:   el.querySelector('#cmp-subpill'),
+        nameEl: el.querySelector('#cmp-target-name'),
+        dirEl:  el.querySelector('#cmp-target-dir'),
+        distEl: el.querySelector('#cmp-target-dist')
+      };
+    }
+    const { track, pill, nameEl, dirEl, distEl } = _cnRefs;
     if (!track) return;
 
     // Compass heading follows Hero facing direction (with smooth fallback to North = 0°)
@@ -232,21 +238,26 @@
       const dTxt = p.cls === 'quest' ? ` ${dist}m` : '';
       html += `<span class="cmp-pin ${p.cls}" style="left:${pct.toFixed(1)}%">${p.icon}${dTxt}</span>`;
     }
-    track.innerHTML = html;
+    if (html !== _cnLastTrack) { _cnLastTrack = html; track.innerHTML = html; }
 
-    if (pill) pill.classList.toggle('off', !state.guideEnabled);
+    const isOff = !state.guideEnabled;
+    if (pill && isOff !== _cnLastOff) { _cnLastOff = isOff; pill.classList.toggle('off', isOff); }
+    let nTxt, dTxt, rTxt;
     if (primary) {
       const dx = primary.gx - hero.gx, dy = primary.gy - hero.gy;
       const dist = Math.round(Math.hypot(dx, dy));
       const bDeg = gridDeltaToBearingDeg(dx, dy);
-      nameEl.textContent = `${primary.icon || '★'} ${primary.label}`;
-      dirEl.textContent = `• ${degToCardinal(bDeg)}`;
-      distEl.textContent = dist <= 3 ? tr('Tới nơi!', 'Arrived!') : `${dist}m`;
+      nTxt = `${primary.icon || '★'} ${primary.label}`;
+      dTxt = `• ${degToCardinal(bDeg)}`;
+      rTxt = dist <= 3 ? tr('Tới nơi!', 'Arrived!') : `${dist}m`;
     } else {
-      nameEl.textContent = tr('🧭 La Bàn Tự Do (Mở [L] chọn Nhiệm vụ)', '🧭 Free Compass ([L] Track Quest)');
-      dirEl.textContent = '';
-      distEl.textContent = '';
+      nTxt = tr('🧭 La Bàn Tự Do (Mở [L] chọn Nhiệm vụ)', '🧭 Free Compass ([L] Track Quest)');
+      dTxt = '';
+      rTxt = '';
     }
+    if (nTxt !== _cnLastName) { _cnLastName = nTxt; nameEl.textContent = nTxt; }
+    if (dTxt !== _cnLastDir)  { _cnLastDir = dTxt;  dirEl.textContent = dTxt; }
+    if (rTxt !== _cnLastDist) { _cnLastDist = rTxt; distEl.textContent = rTxt; }
   }
 
   // World-Space Orbiting Golden Waypoint Arrow + Arrival Beacon (60 FPS lightweight Canvas 2D)

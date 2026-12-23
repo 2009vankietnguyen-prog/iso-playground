@@ -57,7 +57,7 @@
       const H = img.naturalHeight || img.height;
       if (!W || !H) return { img, w: W, h: H };
 
-      const { c, ctx } = makeCanvas(W, H);
+      const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(W)); c.height = Math.max(1, Math.round(H)); const ctx = c.getContext('2d', { willReadFrequently: true }); ctx.imageSmoothingEnabled = false;
       ctx.drawImage(img, 0, 0);
       // Fast-path: check 4 corners first — pre-trimmed transparent RGBA bosses skip heavy BFS completely
       // and stay as native GPU-accelerated HTMLImageElements!
@@ -717,7 +717,8 @@
           // Auto-preload Phase 2 (_p2) + Floor 2/3 sprites for the 3 active biomes (avoids useless 404s!)
           if (!key.endsWith('_p2') && !key.endsWith('_f2') && !key.endsWith('_f3')) {
             const isActive3 = (key === 'boss_meadow' || key === 'boss_woods' || key === 'boss_desert');
-            const extraSuffixes = isActive3 ? ['_p2', '_f2', '_f3'] : ['_p2'];
+            if (!isActive3) continue; // v30: skip 404s for sealed biomes
+            const extraSuffixes = ['_p2', '_f2', '_f3'];
             for (const suf of extraSuffixes) {
               const exKey = key + suf;
               if (manifest.bosses[exKey]) continue;

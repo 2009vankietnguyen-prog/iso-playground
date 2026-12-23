@@ -198,7 +198,12 @@
   // =========================================================================
   // QUEST DEFINITIONS (5 Main Story Quests + 4 Side Quests, synced per biome)
   // =========================================================================
+  let _qCacheList = null, _qCacheMs = 0, _qCacheKey = '';
+  function invalidateQuestCache() { _qCacheMs = 0; _qCacheList = null; }
   function evaluateQuests(zone) {
+    const _now = performance.now();
+    const _rk = getRegionKey(zone) + (zone && zone.isInterior ? '_I' : '');
+    if (_qCacheList && _qCacheKey === _rk && (_now - _qCacheMs) < 650 && !state.open) return _qCacheList;
     const rk = getRegionKey(zone);
     const inv = state.hooks.getInventory ? state.hooks.getInventory() : null;
     const hasAxe = !!(window.CRAFTING && inv && window.CRAFTING.hasAxe(inv));
@@ -396,6 +401,7 @@
       q.readyToClaim = q.completed && !q.claimed;
       q.target = findNearestTarget(zone, q.targetKind);
     }
+    _qCacheList = list; _qCacheMs = _now; _qCacheKey = _rk;
     return list;
   }
 
@@ -585,9 +591,9 @@
     const { activeMain, activeSide } = getActiveHudQuests(zone);
     const rows = [activeMain, activeSide].filter(Boolean);
 
-    // Avoid destroying DOM if hovering a row (just update numbers/bars smoothly)
-    const isHoveringHud = currentHoverAnchor && el.contains(currentHoverAnchor);
-    if (isHoveringHud && body.children.length === rows.length) {
+    // Update DOM in-place when active quest IDs match (eliminates 3x/s innerHTML rebuilds & GC!)
+    const sameRows = body.children.length === rows.length && rows.every((q, i) => body.children[i].dataset.qid === q.id);
+    if (sameRows) {
       rows.forEach((q, i) => {
         const row = body.children[i];
         if (!row) return;
@@ -695,6 +701,7 @@
   }
 
   function claimQuest(q) {
+    invalidateQuestCache();
     if (!q || !q.readyToClaim) return;
     state.claimed[q.id] = true;
     state.seen[q.id] = true;
@@ -724,6 +731,7 @@
   }
 
   function trackQuest(q) {
+    invalidateQuestCache();
     if (!q) return;
     if (q.cat === 'main') state.trackedMainId = q.id;
     else state.trackedSideId = q.id;
@@ -902,28 +910,34 @@
   // EVENT HOOKS & UPDATE LOOP
   // =========================================================================
   function onBushChopped() {
+    invalidateQuestCache();
     state.counters.bushesChopped++;
     save();
   }
   function onMonsterKilled() {
+    invalidateQuestCache();
     state.counters.monstersKilled++;
     save();
   }
   function onQSkillUsed(rk) {
+    invalidateQuestCache();
     if (!rk) return;
     state.counters.qSkillByBiome[rk] = true;
     save();
   }
   function onCastleEntered(rk) {
+    invalidateQuestCache();
     if (!rk) return;
     state.counters.enteredCastleByBiome[rk] = true;
     save();
   }
   function onFishCaught() {
+    invalidateQuestCache();
     state.counters.fishCaught++;
     save();
   }
   function onCorridorEventCompleted(ev) {
+    invalidateQuestCache();
     if (!ev) return;
     if (ev.kind === 'outpost') {
       state.counters.outpostVisited = true;
@@ -946,7 +960,7 @@
       }
     }
     lastHudTick += dt;
-    if (lastHudTick >= 0.3) {
+    if (lastHudTick >= 0.5) {
       lastHudTick = 0;
       renderHud(zone, hero);
     }

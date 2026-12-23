@@ -250,48 +250,67 @@
     return hudEl;
   }
 
+  let _srRefs = null, _srFoodSig = '', _srLastDisp = '', _srLastSig = '';
   function refreshHud(inZone) {
     const el = ensureHud();
-    el.style.display = inZone ? 'flex' : 'none';
+    const disp = inZone ? 'flex' : 'none';
+    if (disp !== _srLastDisp) { _srLastDisp = disp; el.style.display = disp; }
     if (!inZone) return;
+    if (!_srRefs) {
+      _srRefs = {
+        hpFill: el.querySelector('#surv-hp-fill'),
+        hpVal:  el.querySelector('#surv-hp-val'),
+        mpFill: el.querySelector('#surv-mp-fill'),
+        mpVal:  el.querySelector('#surv-mp-val'),
+        staFill:el.querySelector('#surv-sta-fill'),
+        staVal: el.querySelector('#surv-sta-val'),
+        enFill: el.querySelector('#surv-en-fill'),
+        enVal:  el.querySelector('#surv-en-val'),
+        fWrap:  el.querySelector('#surv-foods')
+      };
+    }
 
     const maxHp = getMaxHp();
     const maxSta = getMaxStamina();
     state.hp = Math.min(maxHp, state.hp);
     state.stamina = Math.min(maxSta, state.stamina);
-    const hpPct = Math.max(0, Math.min(100, (state.hp / maxHp) * 100));
-    const staPct = Math.max(0, Math.min(100, (state.stamina / maxSta) * 100));
-    const enPct = Math.max(0, Math.min(100, state.energy));
-
-    el.querySelector('#surv-hp-fill').style.width = hpPct.toFixed(1) + '%';
-    el.querySelector('#surv-hp-val').textContent = `${Math.round(state.hp)}/${maxHp}`;
     const hs = window.HERO_SKILLS;
     const curMp = hs ? hs.state.mana : 100;
     const maxMp = hs ? hs.getMaxMana() : 100;
-    const mpPct = Math.max(0, Math.min(100, (curMp / Math.max(1, maxMp)) * 100));
-    const mpFill = el.querySelector('#surv-mp-fill');
-    const mpVal = el.querySelector('#surv-mp-val');
-    if (mpFill) mpFill.style.width = mpPct.toFixed(1) + '%';
-    if (mpVal) mpVal.textContent = (hs && hs.state.noCdInfMana) ? `∞/${maxMp}` : `${Math.round(curMp)}/${maxMp}`;
-    el.querySelector('#surv-sta-fill').style.width = staPct.toFixed(1) + '%';
-    el.querySelector('#surv-sta-val').textContent = `${Math.round(state.stamina)}/${maxSta}`;
-    if (window.LEVEL_SYSTEM && window.LEVEL_SYSTEM.refreshHud) window.LEVEL_SYSTEM.refreshHud();
-    el.querySelector('#surv-en-fill').style.width = enPct.toFixed(1) + '%';
-    el.querySelector('#surv-en-val').textContent = `${Math.round(state.energy)}%`;
+    const infMp = !!(hs && hs.state.noCdInfMana);
+    const hpR = Math.round(state.hp), mpR = Math.round(curMp), staR = Math.round(state.stamina), enR = Math.round(state.energy);
+    const vSig = `${hpR}/${maxHp}|${infMp ? 'I' : mpR}/${maxMp}|${staR}/${maxSta}|${enR}`;
+    if (vSig !== _srLastSig) {
+      _srLastSig = vSig;
+      _srRefs.hpFill.style.width = Math.max(0, Math.min(100, (state.hp / maxHp) * 100)).toFixed(1) + '%';
+      _srRefs.hpVal.textContent = `${hpR}/${maxHp}`;
+      if (_srRefs.mpFill) _srRefs.mpFill.style.width = Math.max(0, Math.min(100, (curMp / Math.max(1, maxMp)) * 100)).toFixed(1) + '%';
+      if (_srRefs.mpVal) _srRefs.mpVal.textContent = infMp ? `∞/${maxMp}` : `${mpR}/${maxMp}`;
+      _srRefs.staFill.style.width = Math.max(0, Math.min(100, (state.stamina / maxSta) * 100)).toFixed(1) + '%';
+      _srRefs.staVal.textContent = `${staR}/${maxSta}`;
+      _srRefs.enFill.style.width = Math.max(0, Math.min(100, state.energy)).toFixed(1) + '%';
+      _srRefs.enVal.textContent = `${enR}%`;
+      if (window.LEVEL_SYSTEM && window.LEVEL_SYSTEM.refreshHud) window.LEVEL_SYSTEM.refreshHud();
+    }
 
     const inv = state.hooks.getInventory ? state.hooks.getInventory() : null;
-    const fWrap = el.querySelector('#surv-foods');
-    if (fWrap) {
-      fWrap.innerHTML = FOOD_SLOTS.map((f, idx) => {
-        const qty = countInv(inv, f.id);
-        const name = lang() === 'en' ? f.en : f.vi;
-        return `<button class="surv-food-btn ${qty > 0 ? 'has' : ''}" data-eat="${idx}" title="[${f.key}] ${name} (+${f.enGain} EN, +${f.hpGain} HP)">
-          <span class="sf-k">${f.key}</span>${f.icon}<span class="sf-q">${qty}</span>
-        </button>`;
-      }).join('');
-      fWrap.querySelectorAll('[data-eat]').forEach((b) => {
-        b.onclick = (e) => { e.stopPropagation(); eatFood(Number(b.dataset.eat)); };
-      });
+    if (_srRefs.fWrap) {
+      const l = lang();
+      const qtys = FOOD_SLOTS.map((f) => countInv(inv, f.id));
+      const fSig = `${l}|${qtys.join(',')}`;
+      if (fSig !== _srFoodSig) {
+        _srFoodSig = fSig;
+        _srRefs.fWrap.innerHTML = FOOD_SLOTS.map((f, idx) => {
+          const qty = qtys[idx];
+          const name = l === 'en' ? f.en : f.vi;
+          return `<button class="surv-food-btn ${qty > 0 ? 'has' : ''}" data-eat="${idx}" title="[${f.key}] ${name} (+${f.enGain} EN, +${f.hpGain} HP)">
+            <span class="sf-k">${f.key}</span>${f.icon}<span class="sf-q">${qty}</span>
+          </button>`;
+        }).join('');
+        _srRefs.fWrap.querySelectorAll('[data-eat]').forEach((b) => {
+          b.onclick = (e) => { e.stopPropagation(); eatFood(Number(b.dataset.eat)); };
+        });
+      }
     }
   }
 
@@ -452,7 +471,7 @@
   function update(dt, zone, hero, input, hooks) {
     const inZone = !!(zone && !zone.isInterior);
     hudTick += dt;
-    if (hudTick >= 0.12) {
+    if (hudTick >= 0.20) {
       hudTick = 0;
       refreshHud(inZone);
     }

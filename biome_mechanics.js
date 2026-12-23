@@ -101,6 +101,7 @@
 
   let hudEl = null;
   let lastHudRk = '';
+  let _bmRefs = null, _bmLastDisp = '', _bmLastStateSig = '';
 
   function ensureSkillHud() {
     if (hudEl) return hudEl;
@@ -124,40 +125,37 @@
 
   function updateSkillHud(regionKey, inZone) {
     const el = ensureSkillHud();
-    if (!inZone || !SKILLS[regionKey]) {
-      el.style.display = 'none';
-      return;
+    if (!_bmRefs) {
+      _bmRefs = {
+        ico: document.getElementById('q-skill-icon'),
+        nm:  document.getElementById('q-skill-name'),
+        bar: document.getElementById('q-skill-bar'),
+        cd:  document.getElementById('q-skill-cd')
+      };
     }
-    el.style.display = 'inline-flex';
+    const show = !!(inZone && SKILLS[regionKey]);
+    const disp = show ? 'inline-flex' : 'none';
+    if (disp !== _bmLastDisp) { _bmLastDisp = disp; el.style.display = disp; }
+    if (!show) return;
     const sk = SKILLS[regionKey];
     if (lastHudRk !== regionKey) {
       lastHudRk = regionKey;
-      document.getElementById('q-skill-icon').textContent = sk.icon;
-      document.getElementById('q-skill-name').textContent = sk.name;
+      _bmRefs.ico.textContent = sk.icon;
+      _bmRefs.nm.textContent = sk.name;
       el.style.setProperty('--q-col', sk.color);
     }
     const cd = rt.cd[regionKey] || 0;
     const act = sk.toggle ? (rt.cyberVisionOn ? 1 : 0) : (rt.activeT[regionKey] || 0);
-    const barEl = document.getElementById('q-skill-bar');
-    const cdEl = document.getElementById('q-skill-cd');
-
-    if (act > 0) {
-      el.classList.add('is-active');
-      el.classList.remove('is-cd');
-      const pct = sk.toggle ? 100 : Math.min(100, (act / sk.duration) * 100);
-      barEl.style.width = pct.toFixed(0) + '%';
-      cdEl.textContent = sk.toggle ? 'ON' : `${act.toFixed(1)}s`;
-    } else if (cd > 0) {
-      el.classList.remove('is-active');
-      el.classList.add('is-cd');
-      const pct = Math.max(0, 100 - (cd / sk.cooldown) * 100);
-      barEl.style.width = pct.toFixed(0) + '%';
-      cdEl.textContent = `${cd.toFixed(1)}s`;
-    } else {
-      el.classList.remove('is-active', 'is-cd');
-      barEl.style.width = '100%';
-      cdEl.textContent = 'READY';
-    }
+    const mode = act > 0 ? 'A' : (cd > 0 ? 'C' : 'R');
+    const txt = act > 0 ? (sk.toggle ? 'ON' : `${act.toFixed(1)}s`) : (cd > 0 ? `${cd.toFixed(1)}s` : 'READY');
+    const pct = act > 0 ? (sk.toggle ? 100 : Math.min(100, (act / sk.duration) * 100)).toFixed(0) : (cd > 0 ? Math.max(0, 100 - (cd / sk.cooldown) * 100).toFixed(0) : '100');
+    const sig = `${regionKey}|${mode}|${txt}|${pct}`;
+    if (sig === _bmLastStateSig) return;
+    _bmLastStateSig = sig;
+    el.classList.toggle('is-active', mode === 'A');
+    el.classList.toggle('is-cd', mode === 'C');
+    _bmRefs.bar.style.width = pct + '%';
+    _bmRefs.cd.textContent = txt;
   }
 
   // =========================================================================
@@ -688,8 +686,7 @@
       if (isNight && nodes.nightPaths) {
         ctx.strokeStyle = `rgba(94, 248, 168, ${(0.35 + 0.25 * pulse).toFixed(2)})`;
         ctx.lineWidth = 3;
-        ctx.setLineDash([6, 6]);
-        for (const path of nodes.nightPaths) {
+                for (const path of nodes.nightPaths) {
           ctx.beginPath();
           path.forEach((pt, idx) => {
             const wp = gridToWorld(pt.gx, pt.gy);
@@ -698,8 +695,7 @@
           });
           ctx.stroke();
         }
-        ctx.setLineDash([]);
-      }
+              }
       if (rt.activeT.WOODS > 0 && rt.sonarOrigin) {
         const sp = gridToWorld(rt.sonarOrigin.gx, rt.sonarOrigin.gy);
         const sy = getGroundScreenY(rt.sonarOrigin.gx, rt.sonarOrigin.gy, LAND_ELEV, 0);
@@ -738,11 +734,9 @@
           const sy = getGroundScreenY(sub.gx, sub.gy, LAND_ELEV, 0);
           ctx.strokeStyle = prog.cyberSubstations[sub.idx] ? 'rgba(88, 242, 135, 0.8)' : `rgba(78, 242, 255, ${(0.55 + 0.35 * pulse).toFixed(2)})`;
           ctx.lineWidth = 2.5;
-          ctx.setLineDash([8, 4]);
-          ctx.beginPath(); ctx.moveTo(sp.wx, sy); ctx.lineTo(lgPos.wx, lgY); ctx.stroke();
+                    ctx.beginPath(); ctx.moveTo(sp.wx, sy); ctx.lineTo(lgPos.wx, lgY); ctx.stroke();
         }
-        ctx.setLineDash([]);
-      }
+              }
       if (!allHacked) {
         ctx.strokeStyle = `rgba(255, 70, 140, ${(0.65 + 0.3 * pulse).toFixed(2)})`;
         ctx.lineWidth = 4;

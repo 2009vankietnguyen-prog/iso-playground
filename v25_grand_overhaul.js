@@ -380,48 +380,70 @@
   // =========================================================================
   // 4. UPDATE & WORLD-SPACE PROMPTS (NO FLOATING PETS!)
   // =========================================================================
+  let _v25Dom = null, _v25LastInZone = null, _v25LastBlessSec = -1, _v25LastBhW = '', _v25ComboDomT = 0;
   function update(dt, zone, hero, inZone) {
-    ensureHudElements();
-    const qd = document.getElementById('v25-quick-dock');
-    if (qd) qd.classList.toggle('visible', !!inZone);
+    if (!_v25Dom) {
+      ensureHudElements();
+      _v25Dom = {
+        qd: document.getElementById('v25-quick-dock'),
+        zb: document.getElementById('v25-zone-banner'),
+        bp: document.getElementById('v25-blessing-pill'),
+        bhFill: null, bhTrail: null
+      };
+    }
+    const iz = !!inZone;
+    if (iz !== _v25LastInZone) {
+      _v25LastInZone = iz;
+      if (_v25Dom.qd) _v25Dom.qd.classList.toggle('visible', iz);
+    }
 
     if (state.zoneBannerT > 0) {
       state.zoneBannerT -= dt;
-      if (state.zoneBannerT <= 0) {
-        const zb = document.getElementById('v25-zone-banner');
-        if (zb) zb.classList.remove('show');
-      }
+      if (state.zoneBannerT <= 0 && _v25Dom.zb) _v25Dom.zb.classList.remove('show');
     }
 
     if (state.combo.timer > 0) {
       state.combo.timer -= dt;
-      if (state.combo.timer <= 0) { state.combo.hits = 0; state.combo.dmg = 0; }
-      updateComboDom();
+      _v25ComboDomT += dt;
+      if (state.combo.timer <= 0) {
+        state.combo.hits = 0; state.combo.dmg = 0; _v25ComboDomT = 0;
+        updateComboDom();
+      } else if (_v25ComboDomT >= 0.08) {
+        _v25ComboDomT = 0;
+        updateComboDom();
+      }
     }
 
     if (state.blessing.timer > 0) {
       state.blessing.timer = Math.max(0, state.blessing.timer - dt);
-      const bp = document.getElementById('v25-blessing-pill');
-      if (bp) {
-        if (state.blessing.timer > 0) {
-          bp.textContent = `✨ ${state.blessing.name} (+25% ATK • +18% SPD) • ⏳ ${Math.ceil(state.blessing.timer)}s`;
-          bp.classList.add('visible');
+      const sec = Math.ceil(state.blessing.timer);
+      if (_v25Dom.bp && sec !== _v25LastBlessSec) {
+        _v25LastBlessSec = sec;
+        if (sec > 0) {
+          _v25Dom.bp.textContent = `✨ ${state.blessing.name} (+25% ATK • +18% SPD) • ⏳ ${sec}s`;
+          _v25Dom.bp.classList.add('visible');
         } else {
-          bp.classList.remove('visible');
+          _v25Dom.bp.classList.remove('visible');
         }
       }
     }
 
-    const bhFill = document.getElementById('bh-fill');
-    if (bhFill && bhFill.parentElement) {
-      let bhTrail = document.getElementById('bh-trail');
-      if (!bhTrail) {
-        bhTrail = document.createElement('div');
-        bhTrail.id = 'bh-trail';
-        bhTrail.className = 'bh-trail';
-        bhFill.parentElement.insertBefore(bhTrail, bhFill);
+    if (!_v25Dom.bhFill || !_v25Dom.bhFill.isConnected) {
+      _v25Dom.bhFill = document.getElementById('bh-fill');
+      _v25Dom.bhTrail = null;
+    }
+    if (_v25Dom.bhFill && _v25Dom.bhFill.parentElement) {
+      if (!_v25Dom.bhTrail || !_v25Dom.bhTrail.isConnected) {
+        _v25Dom.bhTrail = document.getElementById('bh-trail');
+        if (!_v25Dom.bhTrail) {
+          _v25Dom.bhTrail = document.createElement('div');
+          _v25Dom.bhTrail.id = 'bh-trail';
+          _v25Dom.bhTrail.className = 'bh-trail';
+          _v25Dom.bhFill.parentElement.insertBefore(_v25Dom.bhTrail, _v25Dom.bhFill);
+        }
       }
-      bhTrail.style.width = bhFill.style.width || '100%';
+      const nw = _v25Dom.bhFill.style.width || '100%';
+      if (nw !== _v25LastBhW) { _v25LastBhW = nw; _v25Dom.bhTrail.style.width = nw; }
     }
 
     if (!inZone || !zone || !hero) return;

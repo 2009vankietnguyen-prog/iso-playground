@@ -460,13 +460,18 @@
     });
   }
 
+  let _hbLastDisp = '', _hbPollT = 0;
   function update(dt, inZone) {
     if (state.bannerBrightT > 0) {
       state.bannerBrightT = Math.max(0, state.bannerBrightT - dt);
     }
     const el = ensureBanner();
-    if (el) el.style.display = inZone ? 'inline-flex' : 'none';
-    if (inZone) {
+    const disp = inZone ? 'inline-flex' : 'none';
+    if (el && disp !== _hbLastDisp) { _hbLastDisp = disp; el.style.display = disp; }
+    if (!inZone) return;
+    _hbPollT += dt;
+    if (_hbPollT >= 0.14) {
+      _hbPollT = 0;
       renderDockHotbar(false);
       renderBanner(false);
     }

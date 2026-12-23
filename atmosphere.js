@@ -415,17 +415,22 @@
       // Smooth atmospheric horizon haze + drifting micro-motes (no hard white ovals!)
       const rgb = wId === 'neon_fog' ? '94, 215, 255' :
                   wId === 'steam'    ? '235, 205, 185' : '218, 236, 255';
-      const botGrad = ctx.createLinearGradient(0, H * 0.52, 0, H);
-      botGrad.addColorStop(0.0, `rgba(${rgb}, 0.0)`);
-      botGrad.addColorStop(0.65, `rgba(${rgb}, 0.055)`);
-      botGrad.addColorStop(1.0, `rgba(${rgb}, 0.115)`);
-      ctx.fillStyle = botGrad;
+      const gKey = `${wId}_${H}`;
+      const gCache = render._mistGrads || (render._mistGrads = Object.create(null));
+      let pair = gCache[gKey];
+      if (!pair) {
+        const bg = ctx.createLinearGradient(0, H * 0.52, 0, H);
+        bg.addColorStop(0.0, `rgba(${rgb}, 0.0)`);
+        bg.addColorStop(0.65, `rgba(${rgb}, 0.055)`);
+        bg.addColorStop(1.0, `rgba(${rgb}, 0.115)`);
+        const tg = ctx.createLinearGradient(0, 0, 0, H * 0.28);
+        tg.addColorStop(0.0, `rgba(${rgb}, 0.065)`);
+        tg.addColorStop(1.0, `rgba(${rgb}, 0.0)`);
+        pair = gCache[gKey] = { bg, tg };
+      }
+      ctx.fillStyle = pair.bg;
       ctx.fillRect(0, H * 0.52, W, H * 0.48);
-
-      const topGrad = ctx.createLinearGradient(0, 0, 0, H * 0.28);
-      topGrad.addColorStop(0.0, `rgba(${rgb}, 0.065)`);
-      topGrad.addColorStop(1.0, `rgba(${rgb}, 0.0)`);
-      ctx.fillStyle = topGrad;
+      ctx.fillStyle = pair.tg;
       ctx.fillRect(0, 0, W, H * 0.28);
 
       // Gentle floating mist motes

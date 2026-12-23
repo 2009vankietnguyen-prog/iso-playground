@@ -86,34 +86,51 @@
     d.querySelector('#dock-set').title = tr('Cài đặt [O]', 'Settings [O]');
   }
 
+  let _dkRefs = null, _dkLastMs = 0, _dkLastQ = '', _dkLastBag = -1;
   function updateDock(zone, inventory) {
-    const d = ensureDock();
     if (!zone) return;
+    const nowMs = performance.now();
+    if (nowMs - _dkLastMs < 180) return;
+    _dkLastMs = nowMs;
+    const d = ensureDock();
+    if (!_dkRefs) {
+      _dkRefs = {
+        qBtn:  d.querySelector('#dock-q'),
+        qIco:  d.querySelector('#dock-q-ico'),
+        qName: d.querySelector('#dock-q-name'),
+        qCd:   d.querySelector('#dock-q-cd'),
+        bagQ:  d.querySelector('#dock-bag-q')
+      };
+    }
 
-    // 1) Sync 8-slot Hotbar inside dock
     if (window.HOTBAR_SYSTEM && window.HOTBAR_SYSTEM.renderDockHotbar) {
       window.HOTBAR_SYSTEM.renderDockHotbar(false);
     }
 
-    // 2) Biome [Q] Skill
     const rk = zone.regionKey || zone.key;
     const bm = window.BIOME_MECHANICS;
     const sk = bm && bm.SKILLS && bm.SKILLS[rk];
     if (sk) {
-      d.querySelector('#dock-q-ico').textContent = sk.icon;
-      d.querySelector('#dock-q-name').textContent = sk.name;
       const cd = (bm.rt && bm.rt.cd && bm.rt.cd[rk]) || 0;
-      const qBtn = d.querySelector('#dock-q');
-      qBtn.classList.toggle('is-cd', cd > 0);
-      d.querySelector('#dock-q-cd').textContent = cd > 0 ? `${cd.toFixed(1)}s` : 'READY';
+      const cdTxt = cd > 0 ? `${cd.toFixed(1)}s` : 'READY';
+      const qSig = `${rk}|${cdTxt}`;
+      if (qSig !== _dkLastQ) {
+        _dkLastQ = qSig;
+        _dkRefs.qIco.textContent = sk.icon;
+        _dkRefs.qName.textContent = sk.name;
+        _dkRefs.qBtn.classList.toggle('is-cd', cd > 0);
+        _dkRefs.qCd.textContent = cdTxt;
+      }
     }
 
-    // 4) Bag Count
     let used = 0;
     if (inventory && Array.isArray(inventory.slots)) {
-      for (const s of inventory.slots) { if (s && s.qty > 0) used++; }
+      for (let i = 0; i < inventory.slots.length; i++) {
+        const s = inventory.slots[i];
+        if (s && s.qty > 0) used++;
+      }
     }
-    d.querySelector('#dock-bag-q').textContent = used;
+    if (used !== _dkLastBag) { _dkLastBag = used; _dkRefs.bagQ.textContent = used; }
   }
 
   // =========================================================================

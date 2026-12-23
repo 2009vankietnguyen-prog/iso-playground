@@ -136,9 +136,11 @@
     } catch (_) {}
   }
 
+  const _evDefsCache = Object.create(null);
   function getEventDefs(rk) {
     const key = rk || 'MEADOW';
-    return BASE_EVENTS.map((e) => {
+    if (_evDefsCache[key]) return _evDefsCache[key];
+    const out = BASE_EVENTS.map((e) => {
       const nm = e.names[key] || e.names.MEADOW;
       return {
         ...e,
@@ -147,6 +149,8 @@
         en: nm.en
       };
     });
+    _evDefsCache[key] = out;
+    return out;
   }
 
   function isInSafeOutpost(zone, gx, gy, extraPad = 0) {

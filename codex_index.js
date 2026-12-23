@@ -484,7 +484,10 @@
     else dock.appendChild(btn);
   }
 
-  setInterval(injectDockButton, 900);
+  const _cdxDockTimer = setInterval(() => {
+    injectDockButton();
+    if (document.getElementById('dock-codex')) clearInterval(_cdxDockTimer);
+  }, 900);
   window.addEventListener('DOMContentLoaded', () => setTimeout(injectDockButton, 400));
 
   window.CODEX_INDEX = {

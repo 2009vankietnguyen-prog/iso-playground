@@ -6,7 +6,7 @@
   }, window.GAME_SETTINGS || {});
 
   const CELL_STRIDE = 5; // 5x5 tiles per fog cell (640/5 = 128x128 grid -> <0.25ms/frame!)
-  const SCALE = 0.34;    // Low-res offscreen fog canvas for buttery 60 FPS feathered clouds
+  const SCALE = 0.24;    // Low-res offscreen fog canvas for buttery 60 FPS feathered clouds
 
   const BIOME_FOG = {
     MEADOW:  { base: [232, 240, 248], hi: [250, 248, 236], shadow: [188, 206, 224] },
@@ -167,6 +167,12 @@
       fogCtx = fogCanvas.getContext('2d');
     }
 
+    const camSig = `${Math.round(cam.x)}|${Math.round(cam.y)}|${cam.zoom.toFixed(2)}|${rk}|${fw}x${fh}`;
+    if (fogCanvas._lastSig === camSig && (now - (fogCanvas._lastDrawMs || 0)) < 110 && !fogCanvas._hadFade) {
+      if (fogCanvas._drewAny) { ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(fogCanvas, 0, 0, W, H); ctx.restore(); }
+      return;
+    }
+    fogCanvas._lastSig = camSig; fogCanvas._lastDrawMs = now;
     fogCtx.clearRect(0, 0, fw, fh);
 
     // Compute visible world bounds with generous cloud puff padding
@@ -210,6 +216,7 @@
     const driftY2 = Math.sin(now * 0.00019 + 0.7) * 14 * cam.zoom * SCALE;
 
     let drewAny = false;
+    fogCanvas._hadFade = false;
     const halfW = W * 0.5, halfH = H * 0.5;
 
     for (let cx = minCx; cx <= maxCx; cx++) {
@@ -225,6 +232,7 @@
         let target = getClearTargetAlpha(zone, gx, gy, tc.gx, tc.gy, clearR);
         if (target > 0.0 && (window.MINIMAP_RADAR && window.MINIMAP_RADAR.isExplored ? window.MINIMAP_RADAR.isExplored(zone, gx, gy) : (explored && explored[gx * N + gy]))) target = 0.0;
         if (Math.abs(a - target) > 0.005) {
+          fogCanvas._hadFade = true;
           a += (target - a) * fadeStep;
           if (Math.abs(a - target) <= 0.008) a = target;
           alphaGrid[cIdx] = a;
@@ -257,6 +265,7 @@
       }
     }
 
+    fogCanvas._drewAny = drewAny;
     if (drewAny) {
       ctx.save();
       ctx.imageSmoothingEnabled = true;

@@ -327,8 +327,15 @@
   // =========================================================================
   // 6. MAIN UPDATE & WORLD OVERLAY RENDERER
   // =========================================================================
+  let _v24BestiaryT = 99, _v24LastKills = -1, _v24HpFill = null, _v24HpTrail = null, _v24LastTrailW = '';
   function update(dt, zone, hero) {
-    recalcBestiaryBuffs();
+    const totK = (window.COMBAT_VFX && window.COMBAT_VFX.state) ? (window.COMBAT_VFX.state.totalKills || 0) : 0;
+    _v24BestiaryT += dt;
+    if (_v24BestiaryT >= 2.0 || totK !== _v24LastKills) {
+      _v24BestiaryT = 0;
+      _v24LastKills = totK;
+      recalcBestiaryBuffs();
+    }
 
     // Update Event timer & Meteor Star Shards
     if (state.event.type) {
@@ -384,17 +391,23 @@
       }
     }
 
-    // Delayed HP Trail Bar sync
-    const hpFill = document.getElementById('surv-hp-fill');
-    if (hpFill && hpFill.parentElement) {
-      let trail = document.getElementById('surv-hp-trail');
-      if (!trail) {
-        trail = document.createElement('div');
-        trail.id = 'surv-hp-trail';
-        trail.className = 'surv-fill hp-trail';
-        hpFill.parentElement.insertBefore(trail, hpFill);
+    // Delayed HP Trail Bar sync (cached DOM refs + dirty guard!)
+    if (!_v24HpFill || !_v24HpFill.isConnected) {
+      _v24HpFill = document.getElementById('surv-hp-fill');
+      _v24HpTrail = null;
+    }
+    if (_v24HpFill && _v24HpFill.parentElement) {
+      if (!_v24HpTrail || !_v24HpTrail.isConnected) {
+        _v24HpTrail = document.getElementById('surv-hp-trail');
+        if (!_v24HpTrail) {
+          _v24HpTrail = document.createElement('div');
+          _v24HpTrail.id = 'surv-hp-trail';
+          _v24HpTrail.className = 'surv-fill hp-trail';
+          _v24HpFill.parentElement.insertBefore(_v24HpTrail, _v24HpFill);
+        }
       }
-      trail.style.width = hpFill.style.width || '100%';
+      const nextW = _v24HpFill.style.width || '100%';
+      if (nextW !== _v24LastTrailW) { _v24LastTrailW = nextW; _v24HpTrail.style.width = nextW; }
     }
   }
 

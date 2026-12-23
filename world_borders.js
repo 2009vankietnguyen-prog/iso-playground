@@ -557,7 +557,8 @@
     const seed = biomeSeed(rk);
     const step = 5;
     const targetW = 248;
-    const seen = new Set();
+    const seen = collectBorderDrawables._seen || (collectBorderDrawables._seen = new Set());
+    seen.clear();
 
     const pushStamp = (gx, gy, depthRow) => {
       const k = `${gx},${gy}`;

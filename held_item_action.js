@@ -183,10 +183,12 @@
     return barEl;
   }
 
+  let _hiaBarRemoved = false;
   function refreshBar() {
-    // Legacy 5-slot floating hotbar permanently removed — unified 8-slot Hotbar lives in #rpg-action-dock!
-    const old = (typeof document !== 'undefined') ? document.getElementById('held-item-hotbar') : null;
+    if (_hiaBarRemoved || typeof document === 'undefined') return;
+    const old = document.getElementById('held-item-hotbar');
     if (old) old.remove();
+    _hiaBarRemoved = true;
   }
 
   // =========================================================================

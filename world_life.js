@@ -231,15 +231,24 @@
     return trackerEl;
   }
 
+  let _wlRefs = null, _wlSig = '';
   function updateTrackerHud(zone, hero) {
     const el = ensureTrackerHud();
     if (!zone || !hero) return;
+    if (!_wlRefs) {
+      _wlRefs = { lbl: el.querySelector('#qt-label'), body: el.querySelector('#qt-body'), dist: el.querySelector('#qt-dist') };
+    }
     const obj = getActiveObjective(zone);
     if (!obj) return;
     const dist = Math.round(Math.hypot(obj.gx - hero.gx, obj.gy - hero.gy));
-    el.querySelector('#qt-label').textContent = lang() === 'en' ? '🎯 OBJECTIVE' : '🎯 MỤC TIÊU';
-    el.querySelector('#qt-body').textContent = obj.title;
-    el.querySelector('#qt-dist').textContent = dist > 3 ? `${dist}m` : '★';
+    const lblT = lang() === 'en' ? '🎯 OBJECTIVE' : '🎯 MỤC TIÊU';
+    const dT = dist > 3 ? `${dist}m` : '★';
+    const sig = `${lblT}|${obj.title}|${dT}`;
+    if (sig === _wlSig) return;
+    _wlSig = sig;
+    _wlRefs.lbl.textContent = lblT;
+    _wlRefs.body.textContent = obj.title;
+    _wlRefs.dist.textContent = dT;
   }
 
   // =========================================================================
@@ -248,7 +257,7 @@
   function update(dt, zone, hero) {
     if (!zone || !hero) return;
     lastHudTick += dt;
-    if (lastHudTick >= 0.25) {
+    if (lastHudTick >= 0.55) {
       lastHudTick = 0;
       updateTrackerHud(zone, hero);
     }
