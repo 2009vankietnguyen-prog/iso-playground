@@ -837,7 +837,8 @@
   function spawnBreakableBushes(zone, SPRITES, T, CHUNK_SIZE, hash2) {
     if (!zone || zone.isCave || zone.isInterior) return 0;
     const N = zone.size;
-    const C = Math.floor(N / 2);
+    const tc = zone.townCenter || (N >= 1400 && window.WORLD_BORDERS && window.WORLD_BORDERS.TOWN_CENTER) || { gx: Math.floor(N / 2), gy: Math.floor(N / 2) };
+    const CX = tc.gx, CY = tc.gy;
     const rk = zone.regionKey || zone.key || 'MEADOW';
     const biomeList = (SPRITES.biomeBushes && SPRITES.biomeBushes[rk] && SPRITES.biomeBushes[rk].length)
       ? SPRITES.biomeBushes[rk]
@@ -897,7 +898,7 @@
       [-6, 13], [6, 13], [-8, 17], [8, 17], [-11, 9], [11, 9]
     ];
     for (const [ox, oy] of starterOffsets) {
-      placeBush(C + ox, C + oy);
+      placeBush(CX + ox, CY + oy);
     }
 
     // 2) ~28 more bushes along Vòng 1 roadsides & near Ring 2 forest gates
@@ -906,8 +907,8 @@
       attempts++;
       const ang = hash2(attempts, 11, 5) * Math.PI * 2;
       const rad = 18 + hash2(attempts, 23, 9) * 58; // r = 18..76
-      const gx = Math.round(C + Math.cos(ang) * rad);
-      const gy = Math.round(C + Math.sin(ang) * rad);
+      const gx = Math.round(CX + Math.cos(ang) * rad);
+      const gy = Math.round(CY + Math.sin(ang) * rad);
       if (placeBush(gx, gy)) continue;
     }
     return count;

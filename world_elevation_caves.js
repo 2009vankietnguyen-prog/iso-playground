@@ -463,16 +463,16 @@
     if (regionKey === 'PYRAMID' && SPRITES.terrainDesert) {
       const td = SPRITES.terrainDesert;
       const placements = [
-        { key: 'desert_mesa',    gx: C - 32, gy: C + 10, rad: 3 },
-        { key: 'desert_mesa',    gx: C + 36, gy: C - 18, rad: 3 },
-        { key: 'desert_boulder', gx: C - 22, gy: C + 22, rad: 2 },
-        { key: 'desert_boulder', gx: C + 28, gy: C + 24, rad: 2 },
-        { key: 'desert_stairs',  gx: C - 26, gy: C + 14, rad: -1 },
-        { key: 'desert_oasis',   gx: C + 30, gy: C - 6,  rad: 2 },
-        { key: 'desert_bridge',  gx: C + 24, gy: C - 6,  rad: -1 },
-        { key: 'desert_scatter', gx: C - 12, gy: C + 20, rad: -1 },
-        { key: 'desert_scatter', gx: C + 14, gy: C + 18, rad: -1 },
-        { key: 'desert_scatter', gx: C - 20, gy: C - 14, rad: -1 }
+        { key: 'desert_mesa',    gx: tc.gx - 32, gy: tc.gy + 10, rad: 3 },
+        { key: 'desert_mesa',    gx: tc.gx + 36, gy: tc.gy - 18, rad: 3 },
+        { key: 'desert_boulder', gx: tc.gx - 22, gy: tc.gy + 22, rad: 2 },
+        { key: 'desert_boulder', gx: tc.gx + 28, gy: tc.gy + 24, rad: 2 },
+        { key: 'desert_stairs',  gx: tc.gx - 26, gy: tc.gy + 14, rad: -1 },
+        { key: 'desert_oasis',   gx: tc.gx + 30, gy: tc.gy - 6,  rad: 2 },
+        { key: 'desert_bridge',  gx: tc.gx + 24, gy: tc.gy - 6,  rad: -1 },
+        { key: 'desert_scatter', gx: tc.gx - 12, gy: tc.gy + 20, rad: -1 },
+        { key: 'desert_scatter', gx: tc.gx + 14, gy: tc.gy + 18, rad: -1 },
+        { key: 'desert_scatter', gx: tc.gx - 20, gy: tc.gy - 14, rad: -1 }
       ];
       for (const pl of placements) {
         if (td[pl.key]) {

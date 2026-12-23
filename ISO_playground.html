@@ -559,7 +559,7 @@
 </div>
 
 <script src="asset_loader.js?v=29"></script>
-<script src="world_elevation_caves.js?v=29"></script>
+<script src="world_elevation_caves.js?v=29b"></script>
 <script src="world_rings_gen.js?v=13"></script>
 <script src="meadow_town_layout.js?v=28"></script>
 <script src="biome_layouts.js?v=28"></script>
@@ -577,16 +577,16 @@
 <script src="secret_boss.js?v=28"></script>
 <script src="boss_system.js?v=29"></script>
 <script src="world_life.js?v=28"></script>
-<script src="adventure_world.js?v=28"></script>
+<script src="adventure_world.js?v=29b"></script>
 <script src="quest_system.js?v=28"></script>
 <script src="relics_system.js"></script>
 <script src="keybinds.js?v=6"></script>
-<script src="hotbar_system.js?v=24"></script>
+<script src="hotbar_system.js?v=29b"></script>
 <script src="inventory_relics_ui.js?v=11"></script>
 <script src="tree_guard.js?v=16"></script>
 <script src="minimap_radar.js?v=29"></script>
-<script src="fullmap_system.js?v=28"></script>
-<script src="dev_tools.js?v=28"></script>
+<script src="fullmap_system.js?v=29b"></script>
+<script src="dev_tools.js?v=29b"></script>
 <script src="training_dummy.js?v=12"></script>
 <script src="hero_skills_system.js?v=26"></script>
 <script src="title_screen.js"></script>
@@ -598,12 +598,12 @@
 <script src="buildings_geometry.js?v=25"></script>
 <script src="landmark_footprints.js?v=28"></script>
 <script src="atmosphere.js?v=24"></script>
-<script src="fog_of_war.js?v=29"></script>
+<script src="fog_of_war.js?v=29b"></script>
 <script src="ui_settings.js?v=11"></script>
 <script src="house_interiors_data.js?v=29"></script>
 <script src="interiors.js?v=25"></script>
 <script src="castle_interiors.js?v=21"></script>
-<script src="crafting.js?v=29"></script>
+<script src="crafting.js?v=29b"></script>
 <script src="held_item_action.js?v=29"></script>
 <script src="compass_nav.js?v=28"></script>
 <script src="tutorial_system.js?v=29"></script>
@@ -6223,14 +6223,22 @@
     }
   }
 
+  let _lastLoopErrMs = 0;
   function loop(now) {
-    const dt = Math.min(0.05, (now - lastTime) / 1000);
-    lastTime = now;
-    update(dt);
-    ctx.imageSmoothingEnabled = false;
-    if (scene === 'ZONE' && activeZone) renderZone(activeZone, now);
-    else renderOverworld(now);
     requestAnimationFrame(loop);
+    try {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      update(dt);
+      ctx.imageSmoothingEnabled = false;
+      if (scene === 'ZONE' && activeZone) renderZone(activeZone, now);
+      else renderOverworld(now);
+    } catch (err) {
+      if (now - _lastLoopErrMs > 2500) {
+        _lastLoopErrMs = now;
+        console.error('[ISO loop recovered]', err);
+      }
+    }
   }
 
   function applyExternalAssets(assets) {
@@ -6845,8 +6853,12 @@
       }
       if (window.CRAFTING) {
         window.CRAFTING.applyItemSprites(assets, ITEM_ICONS);
-        window.CRAFTING.updateHud(inventory, ITEM_ICONS);
+        window.CRAFTING.updateHud(inventory, ITEM_ICONS, true);
         if (inventory.open) renderInventoryUI();
+      }
+      if (window.HOTBAR_SYSTEM) {
+        window.HOTBAR_SYSTEM.renderDockHotbar(true);
+        window.HOTBAR_SYSTEM.renderBanner(true);
       }
     }
     // Pre-bake 3 subtle offscreen color-tinted variants for organic trees, mushrooms, rocks & bushes

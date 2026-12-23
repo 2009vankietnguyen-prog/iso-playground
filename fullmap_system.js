@@ -275,7 +275,7 @@
       for (let py = 0; py < ch; py++) {
         const gy = Math.min(N - 1, Math.floor(b.y0 + py * stepY));
         const idx = row + gy;
-        if (explored && !explored[idx]) continue;
+        if (explored && !(window.MINIMAP_RADAR && window.MINIMAP_RADAR.isExplored ? window.MINIMAP_RADAR.isExplored(zone, gx, gy) : explored[idx])) continue;
         const tid = zone.tiles[idx];
         if (tid === T.VOID) continue;
         if (gx < b.x0 + 16 || gy < b.y0 + 16 || gx >= b.x1 - 16 || gy >= b.y1 - 16) g.fillStyle = '#231e36';

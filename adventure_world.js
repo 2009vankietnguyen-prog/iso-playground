@@ -1271,7 +1271,7 @@
         continue;
       }
 
-      const heroInSafe = !zone.isCave && !m.isDevSpawn && (Math.hypot(hero.gx - fireGx, hero.gy - fireGy) < 12 || Math.hypot(hero.gx - C, hero.gy - C) < (night ? (rRing - 8) : (rRing - 2)));
+      const heroInSafe = !zone.isCave && !m.isDevSpawn && (Math.hypot(hero.gx - fireGx, hero.gy - fireGy) < 12 || Math.hypot(hero.gx - CX, hero.gy - CY) < (night ? (rRing - 8) : (rRing - 2)));
       const isAggro = (distH <= aggroR || (m.aggroLock > 0 && distH <= aggroR + 12)) && !heroInSafe;
       if (isAggro) {
         if (!m.aggroLock) {

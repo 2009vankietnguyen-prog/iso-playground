@@ -223,7 +223,7 @@
         let a = alphaGrid[cIdx];
         if (zone.tiles[gx * N + gy] === 0) continue;
         let target = getClearTargetAlpha(zone, gx, gy, tc.gx, tc.gy, clearR);
-        if (target > 0.0 && explored && explored[gx * N + gy]) target = 0.0;
+        if (target > 0.0 && (window.MINIMAP_RADAR && window.MINIMAP_RADAR.isExplored ? window.MINIMAP_RADAR.isExplored(zone, gx, gy) : (explored && explored[gx * N + gy]))) target = 0.0;
         if (Math.abs(a - target) > 0.005) {
           a += (target - a) * fadeStep;
           if (Math.abs(a - target) <= 0.008) a = target;

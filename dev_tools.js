@@ -984,7 +984,7 @@
         const exp = window.MINIMAP_RADAR.ensureExplored(zone);
         if (exp) {
           exp.fill(1);
-          window.MINIMAP_RADAR.saveExplored(zone);
+          window.MINIMAP_RADAR.saveExplored(zone, true);
           if (state.hooks.showToast) state.hooks.showToast('☀ Đã Xóa Sương Mù 100%', tr('Toàn bộ bản đồ hiện tại đã sáng rõ!', 'Entire map revealed!'));
         }
       }

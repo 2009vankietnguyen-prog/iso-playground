@@ -422,10 +422,13 @@
 
     const sigParts = [state.activeIndex, lang()];
     const slotData = [];
+    const assetsReady = !!(window.GAME_ASSETS && window.GAME_ASSETS.ready);
+    sigParts.push(assetsReady ? '1' : '0');
     for (let i = 0; i < SLOT_COUNT; i++) {
       const id = state.slots[i];
       const qty = id ? countInv(inv, id) : 0;
-      sigParts.push(`${id || ''}:${qty}`);
+      const spf = id ? (getItemSpriteInfo(id).file || '') : '';
+      sigParts.push(`${id || ''}:${qty}:${spf}`);
       slotData.push({ i, id: qty > 0 ? id : null, qty });
     }
     const sig = sigParts.join('|');
