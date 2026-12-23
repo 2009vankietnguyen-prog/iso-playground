@@ -584,14 +584,17 @@
   function performAttack(zone, hero, aimAngle, opts) {
     if (!zone || !hero || state.attackCd > 0) return false;
     state.attackCd = 0.24;
-    const dmgMul = (opts && Number.isFinite(opts.dmgMul)) ? opts.dmgMul : 1.0;
+    const activeObj = (window.HOTBAR_SYSTEM && window.HOTBAR_SYSTEM.getActiveItem) ? window.HOTBAR_SYSTEM.getActiveItem() : null;
+    const heldId = (opts && 'weaponId' in opts) ? opts.weaponId : (activeObj ? activeObj.id : null);
+    const attackKind = (opts && opts.attackKind) ? opts.attackKind : (activeObj ? (activeObj.kind === 'material' ? 'bare' : activeObj.kind) : (heldId ? 'weapon' : 'bare'));
+    const isBare = (attackKind === 'bare' || !heldId);
+    const dmgMul = (opts && Number.isFinite(opts.dmgMul)) ? opts.dmgMul : (isBare ? 0.55 : 1.0);
     const step = state.comboStep;
     state.comboStep = (state.comboStep + 1) % 3;
     state.comboResetT = 1.15;
-    const isSpin = (step === 2 && dmgMul >= 0.9);
+    const isSpin = (!isBare && attackKind === 'weapon' && step === 2 && dmgMul >= 0.9);
 
     const ang = (aimAngle != null) ? aimAngle : (hero.facingAngle || 0);
-    const heldId = (window.HOTBAR_SYSTEM && window.HOTBAR_SYSTEM.getActiveItemId) ? window.HOTBAR_SYSTEM.getActiveItemId() : null;
     const WEAPON_PASSIVES = {
       emerald_glaive:    { col: '#4ef59b', reach: 1.0,  critAdd: 0.04, status: null },
       verdant_reaper:    { col: '#6eff5e', reach: 0.8,  critAdd: 0.06, lifesteal: 0.045 },
@@ -640,9 +643,15 @@
       if (window.RELICS_SYSTEM) window.RELICS_SYSTEM.triggerHitStop(35);
     }
 
-    const slashCol = wp ? (crit ? '#ffe082' : wp.col) : (crit ? '#ffe082' : (isSpin ? '#38f8ff' : '#d8f6ff'));
+    const slashCol = isBare ? '#e8f1fa' : (wp ? (crit ? '#ffe082' : wp.col) : (crit ? '#ffe082' : (isSpin ? '#38f8ff' : '#d8f6ff')));
     if (window.COMBAT_VFX && window.COMBAT_VFX.spawnSlash) {
-      window.COMBAT_VFX.spawnSlash(hero.gx, hero.gy, ang, { isSpin, step, color: slashCol, reach: isSpin ? 54 : 44 });
+      window.COMBAT_VFX.spawnSlash(hero.gx, hero.gy, ang, {
+        isSpin, step, crit,
+        weaponId: heldId,
+        attackKind,
+        color: slashCol,
+        reach: isBare ? 26 : (isSpin ? 54 : 44)
+      });
     } else {
       state.slashes.push({ gx: hero.gx, gy: hero.gy, ang, isSpin, step, life: isSpin ? 0.28 : 0.21, maxLife: isSpin ? 0.28 : 0.21, col: slashCol });
     }

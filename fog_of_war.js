@@ -113,7 +113,7 @@
         const baseA = getClearTargetAlpha(zone, gx, gy, tc.gx, tc.gy, clearR);
         if (baseA <= 0.0) {
           alpha[cx * gridW + cy] = 0.0;
-        } else if (explored && explored[gx * N + gy]) {
+        } else if (window.MINIMAP_RADAR && window.MINIMAP_RADAR.isExplored ? window.MINIMAP_RADAR.isExplored(zone, gx, gy) : (explored && explored[gx * N + gy])) {
           alpha[cx * gridW + cy] = 0.0;
         } else {
           alpha[cx * gridW + cy] = baseA;

@@ -534,6 +534,39 @@
       x.fillStyle = '#ff9d42'; x.fillRect(6, 3, 4, 10); x.fillRect(4, 6, 8, 4);
       x.fillStyle = '#fff5c0'; x.fillRect(7, 5, 2, 4);
     });
+
+    // v29 FIX: Explicitly register ALL 14 Expansion / Boss F3 / Cosmic Weapons so Crafting NEVER drops items!
+    const v29Weapons = [
+      ['wind_twinblades',      'Song Đao Gió',             '#7ce8ff', '#e8fbff', 'Song đao nhẹ như gió (+210 ATK, +12% Crit).'],
+      ['moss_greatmaul',       'Đại Chùy Đá Rêu',          '#80ed99', '#e9ffe8', 'Chùy đá khắc rune cổ (+340 ATK), đập choáng diện rộng.'],
+      ['elder_vinebow',        'Cung Dây Leo Cổ Thụ',      '#52d669', '#d8ffe0', 'Bắn tên năng lượng xanh (+9.5K ATK) tầm xa.'],
+      ['spore_staff',          'Trượng Nấm Bào Tử',        '#c77dff', '#fae8ff', 'Bắn cầu độc bào tử (+18K ATK) & hút máu nhẹ.'],
+      ['anubis_spear',         'Thương Hoàng Kim Anubis',  '#ffd166', '#fff9d6', 'Thương sa mạc đâm xuyên tầm xa (+2.6M ATK).'],
+      ['desert_chakram',       'Song Luân Sa Mạc',         '#ff8533', '#fff5d1', 'Đĩa lửa mặt trời boomerang (+5.2M ATK).'],
+      ['aetherion_blades',     'Song Kiếm Aetherion',      '#5ef2ff', '#ffe066', 'Song kiếm sấm sét Boss Tầng 3 Meadow (+880 ATK).'],
+      ['yggdrathor_scepter',   'Quyền Trượng Yggdrathor',  '#6eff5e', '#f5cb5c', 'Quyền trượng Đại Thụ hồi máu liên tục (+48K ATK).'],
+      ['ra_amon_scythe',       'Tử Đao Ra-Amon',           '#ffae38', '#fff8cc', 'Lưỡi hái hỏa diễm Boss Tầng 3 Pyramid (+12M ATK).'],
+      ['starlight_greatsword', 'Đại Đao Tinh Quang',       '#8ecae6', '#ffffff', 'Thần binh Vũ Trụ I (+15Qa ATK) chém sóng tinh quang.'],
+      ['nebula_scythe',        'Lưỡi Hái Tinh Vân',        '#c77dff', '#48bfe3', 'Thần binh Vũ Trụ II (+600Qi ATK) gặt linh hồn tinh vân.'],
+      ['blackhole_lance',      'Thương Hố Đen',            '#9d4edd', '#ff8a3d', 'Thần binh Vũ Trụ III (+28Sx ATK) tạo hố đen mini.'],
+      ['celestial_claymore',   'Cự Kiếm Thiên Thể',        '#ffd166', '#6c2bd9', 'Thần binh Vũ Trụ IV (+190Sx ATK) thiên thạch hắc diện thạch.'],
+      ['aeternus_eclipse',     'Thần Khí AETERNUS ECLIPSE','#ff3b7f', '#ffd166', 'Thần khí tối thượng mạnh nhất vũ trụ (+950Sx ATK)!']
+    ];
+    for (const [id, name, c1, c2, desc] of v29Weapons) {
+      ITEM_DEFS[id] = { id, name, category: 'Weapon', wood: false, desc };
+      if (!ITEM_ICONS[id]) ITEM_ICONS[id] = makeSwordIcon(c1, c2);
+    }
+
+    // Safety net: GUARANTEE every single recipe in RECIPES exists in ITEM_DEFS & ITEM_ICONS!
+    for (const rec of RECIPES) {
+      if (!ITEM_DEFS[rec.id]) {
+        const catMap = { weapon: 'Weapon', tool: 'Tool', armor: 'Armor', food: 'Food' };
+        ITEM_DEFS[rec.id] = { id: rec.id, name: rec.name, category: catMap[rec.cat] || 'Item', wood: false, desc: rec.desc || rec.tag || '' };
+      }
+      if (!ITEM_ICONS[rec.id]) {
+        ITEM_ICONS[rec.id] = makeSwordIcon('#d6a25e', '#fff2c2');
+      }
+    }
   }
 
   function applyItemSprites(assets, ITEM_ICONS) {
@@ -1070,8 +1103,17 @@
   function doCraft(rec, times = 1) {
     const inv = state.hooks.getInventory();
     const ITEM_DEFS = state.hooks.getItemDefs();
+    if (!inv || !ITEM_DEFS) return;
+    // Last-line defense: guarantee recipe item is registered in ITEM_DEFS before adding!
+    if (!ITEM_DEFS[rec.id]) {
+      const catMap = { weapon: 'Weapon', tool: 'Tool', armor: 'Armor', food: 'Food' };
+      ITEM_DEFS[rec.id] = { id: rec.id, name: rec.name, category: catMap[rec.cat] || 'Item', wood: false, desc: rec.desc || '' };
+    }
     const n = Math.min(Math.max(1, Math.floor(times || 1)), maxCraftableCount(rec, inv, ITEM_DEFS));
     if (n <= 0) return;
+
+    // Snapshot inventory slots so if bag is full & addItem fails, materials are 100% rolled back!
+    const snapshot = inv.slots.map(s => (s ? { id: s.id, qty: s.qty } : null));
 
     for (const ing of rec.ingredients) {
       const need = ing.qty * n;
@@ -1079,23 +1121,39 @@
       else if (ing.anyStone) consumeItems(inv, s => s.id === 'stone' || s.id === 'iron_ore', need);
       else consumeItems(inv, s => s.id === ing.id, need);
     }
-    if (state.hooks.addItem) state.hooks.addItem(rec.id, n);
+
+    const added = state.hooks.addItem ? state.hooks.addItem(rec.id, n) : false;
+    if (added === false) {
+      // Rollback consumed ingredients cleanly!
+      for (let i = 0; i < inv.slots.length; i++) inv.slots[i] = snapshot[i];
+      if (state.hooks.showToast) {
+        state.hooks.showToast('🎒 Túi đồ đã đầy!', 'Không còn ô trống để nhận ' + rec.name + '. Hãy cất bớt đồ hoặc mở rộng túi!');
+      }
+      renderModal();
+      return;
+    }
+
     playCraftSfx();
     if (rec.id === 'wooden_axe' && !state.questDoneAt) {
       state.questDoneAt = performance.now();
     }
     saveProgress(inv);
-    updateHud(inv, state.hooks.getItemIcons());
+    updateHud(inv, state.hooks.getItemIcons(), true);
     if (state.hooks.onCrafted) state.hooks.onCrafted(rec);
     renderModal();
   }
 
-  function updateHud(inv, ITEM_ICONS) {
+  let _lastHudSig = '';
+  function updateHud(inv, ITEM_ICONS, force = false) {
     if (!inv) return;
     const tool = getEquippedTool(inv);
+    const hasT = hasTorch(inv);
+    const sig = `${tool.id}|${hasT ? 1 : 0}|${state.questDismissed ? 1 : 0}`;
+    if (!force && sig === _lastHudSig) return;
+    _lastHudSig = sig;
     const lbl = document.getElementById('tool-hud-label');
     const cv = document.getElementById('tool-hud-icon');
-    const torchTag = hasTorch(inv) ? ' • 🔥' : '';
+    const torchTag = hasT ? ' • 🔥' : '';
     if (lbl) lbl.textContent = (tool.id === 'hand' ? '✋ ' : '') + tool.label + torchTag;
     if (cv) {
       const cctx = cv.getContext('2d');

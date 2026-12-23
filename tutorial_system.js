@@ -203,12 +203,19 @@
 
     if (step.id === 'gather_sticks' && !zone.isInterior && zone.propChunks) {
       let best = null, bestD = 999;
-      for (const ch of zone.propChunks) {
-        if (!ch) continue;
-        for (const p of ch) {
-          if (p && p.isBush && !p.chopped && !p._removed) {
-            const d = Math.hypot(p.gx - hero.gx, p.gy - hero.gy);
-            if (d < bestD) { bestD = d; best = p; }
+      const zChunks = zone.chunkCount || Math.ceil((zone.size || 1568) / 16);
+      const hcx = (hero.gx / 16) | 0, hcy = (hero.gy / 16) | 0;
+      for (let dx = -3; dx <= 3; dx++) {
+        for (let dy = -3; dy <= 3; dy++) {
+          const cx = hcx + dx, cy = hcy + dy;
+          if (cx < 0 || cy < 0 || cx >= zChunks || cy >= zChunks) continue;
+          const ch = zone.propChunks[cx * zChunks + cy];
+          if (!ch) continue;
+          for (const p of ch) {
+            if (p && p.isBush && !p.chopped && !p._removed) {
+              const d = Math.hypot(p.gx - hero.gx, p.gy - hero.gy);
+              if (d < bestD) { bestD = d; best = p; }
+            }
           }
         }
       }

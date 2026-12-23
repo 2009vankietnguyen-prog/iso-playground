@@ -348,6 +348,7 @@
     const cy0 = Math.max(Math.floor(b.y0 / CHUNK_SIZE), cMinY - 2);
     const cy1 = Math.min(Math.ceil(b.y1 / CHUNK_SIZE) - 1, cMaxY + 2);
 
+    if (zone._exitGraceFrames > 0) zone._exitGraceFrames--;
     let generatedThisFrame = 0;
     for (let cx = cx0; cx <= cx1; cx++) {
       for (let cy = cy0; cy <= cy1; cy++) {
@@ -363,7 +364,8 @@
           streamed.set(cIdx, val);
           continue;
         }
-        if (generatedThisFrame >= 5) continue;
+        const frameCap = (zone._exitGraceFrames && zone._exitGraceFrames > 0) ? 2 : 5;
+        if (generatedThisFrame >= frameCap) continue;
         generatedThisFrame++;
 
         const list = [];

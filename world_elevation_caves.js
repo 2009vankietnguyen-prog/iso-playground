@@ -1461,6 +1461,10 @@
   const FOOT_RADIUS = 0.28;
 
   function canFootStandAt(zone, curGx, curGy, fx, fy, zoneWalkable) {
+    // v29: True 2.5D Perspective Sub-Tile Collision inside House Interiors (192x108 foot mask!)
+    if (zone && zone.isHouseInterior && window.HOUSE_INTERIORS && window.HOUSE_INTERIORS.canStandAt) {
+      return window.HOUSE_INTERIORS.canStandAt(zone, fx, fy);
+    }
     const r = FOOT_RADIUS;
     const probes = [
       [Math.round(fx), Math.round(fy)],
@@ -1570,8 +1574,11 @@
    */
   function ensureHeroUnstuck(zone, hero, zoneWalkable) {
     if (!zone || !hero) return false;
+    if (zone.isHouseInterior && window.HOUSE_INTERIORS && window.HOUSE_INTERIORS.canStandAt) {
+      if (window.HOUSE_INTERIORS.canStandAt(zone, hero.gx, hero.gy)) return false;
+    }
     const sx = Math.round(hero.gx), sy = Math.round(hero.gy);
-    if (zoneWalkable(zone, sx, sy)) return false;
+    if (!zone.isHouseInterior && zoneWalkable(zone, sx, sy)) return false;
 
     const baseE = getElev(zone, sx, sy);
     let best = null, bestScore = 1e9;

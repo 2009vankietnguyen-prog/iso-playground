@@ -50,38 +50,57 @@
     return arr;
   }
 
-  function fogStorageKey(zone) {
-    const rk = zone.isCave && zone.caveMeta ? `cave_${zone.caveMeta.id}` : (zone.regionKey || zone.key || 'MEADOW');
-    return `iso_fog_v2_${rk}_${zone.size}`;
+  function fogStrideFor(zone) {
+    return (zone && zone.size >= 512 && !zone.isInterior) ? 4 : 1;
   }
 
-  function saveExplored(zone) {
+  function fogStorageKey(zone) {
+    const rk = zone.isCave && zone.caveMeta ? `cave_${zone.caveMeta.id}` : (zone.regionKey || zone.key || 'MEADOW');
+    const st = fogStrideFor(zone);
+    return `iso_fog_v3_${rk}_${zone.size}_s${st}`;
+  }
+
+  function saveExplored(zone, force = false) {
     if (!zone || !zone.explored || zone.isInterior) return;
+    if (!force && !zone._fogDirty) return; // v29 FIX: NEVER stall main thread re-encoding unchanged fog!
     try {
       localStorage.setItem(fogStorageKey(zone), encodeRLE(zone.explored));
       zone._fogDirty = false;
+      zone._fogSaveT = 0;
     } catch (_) {}
   }
 
   function ensureExplored(zone) {
     if (!zone) return null;
     const N = zone.size;
-    if (!zone.explored || zone.explored.length !== N * N) {
+    const st = fogStrideFor(zone);
+    const W = Math.ceil(N / st);
+    const total = W * W;
+    if (!zone.explored || zone.explored.length !== total || zone._fogStride !== st) {
+      zone._fogStride = st;
+      zone._fogGridW = W;
       if (zone.isInterior) {
-        zone.explored = new Uint8Array(N * N);
+        zone.explored = new Uint8Array(total);
         zone.explored.fill(1);
       } else {
         let loaded = null;
         try {
           const raw = localStorage.getItem(fogStorageKey(zone));
-          if (raw) loaded = decodeRLE(raw, N * N);
+          if (raw) loaded = decodeRLE(raw, total);
         } catch (_) {}
-        zone.explored = loaded || new Uint8Array(N * N);
+        zone.explored = loaded || new Uint8Array(total);
       }
-      // Count non-VOID land tiles once for accurate Explored %
+      // Count non-VOID coarse cells once (16x faster than scanning 2.46M tiles!)
       let landTotal = 0;
       if (zone.tiles) {
-        for (let i = 0; i < zone.tiles.length; i++) if (zone.tiles[i] !== 0) landTotal++;
+        for (let cx = 0; cx < W; cx++) {
+          const gx = Math.min(N - 1, cx * st);
+          const row = gx * N;
+          for (let cy = 0; cy < W; cy++) {
+            const gy = Math.min(N - 1, cy * st);
+            if (zone.tiles[row + gy] !== 0) landTotal++;
+          }
+        }
       }
       zone._landTotal = Math.max(1, landTotal);
       zone._fogDirty = false;
@@ -93,15 +112,20 @@
   function revealFog(zone, gx, gy, radius = SIGHT_RADIUS) {
     const explored = ensureExplored(zone);
     if (!explored) return;
+    if (zone.isInterior) return;
     const N = zone.size;
-    const cx = Math.round(gx), cy = Math.round(gy);
-    const r2 = radius * radius;
-    const x0 = Math.max(0, cx - radius), x1 = Math.min(N - 1, cx + radius);
-    const y0 = Math.max(0, cy - radius), y1 = Math.min(N - 1, cy + radius);
+    const st = zone._fogStride || 1;
+    const W = zone._fogGridW || N;
+    const cx = Math.floor(Math.round(gx) / st);
+    const cy = Math.floor(Math.round(gy) / st);
+    const rC = Math.ceil(radius / st);
+    const r2 = rC * rC;
+    const x0 = Math.max(0, cx - rC), x1 = Math.min(W - 1, cx + rC);
+    const y0 = Math.max(0, cy - rC), y1 = Math.min(W - 1, cy + rC);
     let changed = false;
     for (let x = x0; x <= x1; x++) {
       const dx2 = (x - cx) * (x - cx);
-      const row = x * N;
+      const row = x * W;
       for (let y = y0; y <= y1; y++) {
         if (dx2 + (y - cy) * (y - cy) <= r2) {
           if (explored[row + y] === 0) {
@@ -114,8 +138,9 @@
     if (changed) zone._fogDirty = true;
 
     if (zone.enterables) {
+      const rgx = Math.round(gx), rgy = Math.round(gy);
       for (const e of zone.enterables) {
-        if (!e.discovered && Math.hypot(e.gx - cx, e.gy - cy) <= radius + 2) {
+        if (!e.discovered && Math.hypot(e.gx - rgx, e.gy - rgy) <= radius + 2) {
           e.discovered = true;
         }
       }
@@ -123,28 +148,42 @@
   }
 
   function tickFogSave(zone, dt) {
-    if (!zone || !zone._fogDirty) return;
+    if (!zone || !zone._fogDirty || zone.isInterior) return;
     zone._fogSaveT = (zone._fogSaveT || 0) + dt;
-    if (zone._fogSaveT >= 2.5) {
+    if (zone._fogSaveT >= 9.0) {
       zone._fogSaveT = 0;
-      saveExplored(zone);
+      saveExplored(zone, false);
     }
   }
 
   function isExplored(zone, gx, gy) {
-    if (!zone || !zone.explored) return false;
+    if (!zone) return false;
+    if (zone.isInterior) return true;
+    const explored = zone.explored;
+    if (!explored) return false;
     const N = zone.size;
-    const x = Math.round(gx), y = Math.round(gy);
-    if (x < 0 || y < 0 || x >= N || y >= N) return false;
-    return zone.explored[x * N + y] === 1;
+    const st = zone._fogStride || 1;
+    const W = zone._fogGridW || N;
+    const x = Math.floor(Math.round(gx) / st);
+    const y = Math.floor(Math.round(gy) / st);
+    if (x < 0 || y < 0 || x >= W || y >= W) return false;
+    return explored[x * W + y] === 1;
   }
 
   function getExploredPercent(zone) {
     const explored = ensureExplored(zone);
     if (!explored || !zone.tiles) return 0;
+    const N = zone.size;
+    const st = zone._fogStride || 1;
+    const W = zone._fogGridW || N;
     let count = 0;
-    for (let i = 0; i < explored.length; i++) {
-      if (explored[i] === 1 && zone.tiles[i] !== 0) count++;
+    for (let cx = 0; cx < W; cx++) {
+      const gx = Math.min(N - 1, cx * st);
+      const tRow = gx * N;
+      const eRow = cx * W;
+      for (let cy = 0; cy < W; cy++) {
+        if (explored[eRow + cy] === 1 && zone.tiles[tRow + Math.min(N - 1, cy * st)] !== 0) count++;
+      }
     }
     return Math.min(100, Math.round((count / (zone._landTotal || 1)) * 100));
   }
@@ -257,12 +296,15 @@
     const yStart = Math.max(0, Math.floor(hgy - VIEW_RADIUS));
     const yEnd   = Math.min(N - 1, Math.ceil(hgy + VIEW_RADIUS));
 
+    const fSt = zone._fogStride || 1;
+    const fW = zone._fogGridW || N;
     for (let gx = xStart; gx <= xEnd; gx++) {
       const sx = half + (gx - hgx) * cellPx;
       const row = gx * N;
+      const eRow = ((gx / fSt) | 0) * fW;
       for (let gy = yStart; gy <= yEnd; gy++) {
+        if (!zone.isInterior && !explored[eRow + ((gy / fSt) | 0)]) continue;
         const idx = row + gy;
-        if (!explored[idx]) continue;
         const tid = zone.tiles[idx];
         if (tid === T.VOID) continue;
         const sy = half + (gy - hgy) * cellPx;
@@ -390,12 +432,15 @@
     const cellW = Math.ceil(fitScale * step) + 1;
     const cellH = Math.ceil(fitScale * step) + 1;
 
+    const fSt = zone._fogStride || 1;
+    const fW = zone._fogGridW || N;
     for (let gx = b.x0; gx < b.x1; gx += step) {
       const row = gx * N;
+      const eRow = ((gx / fSt) | 0) * fW;
       const sx = Math.floor(mapX(gx));
       for (let gy = b.y0; gy < b.y1; gy += step) {
+        if (!zone.isInterior && !explored[eRow + ((gy / fSt) | 0)]) continue; // Pitch-black #050408 Fog of War!
         const idx = row + gy;
-        if (!explored[idx]) continue; // Pitch-black #050408 Fog of War!
         const tid = zone.tiles[idx];
         if (tid === T.VOID) continue;
         const walkable = (zone.flags[idx] & 1) === 1;

@@ -27,6 +27,9 @@
     image-rendering: crisp-edges;
     cursor: crosshair;
   }
+  body.in-house-hd canvas#game {
+    image-rendering: auto;
+  }
 
   /* Top bar */
   .top-bar {
@@ -555,12 +558,12 @@
   </div>
 </div>
 
-<script src="asset_loader.js?v=27"></script>
-<script src="world_elevation_caves.js?v=28"></script>
+<script src="asset_loader.js?v=29"></script>
+<script src="world_elevation_caves.js?v=29"></script>
 <script src="world_rings_gen.js?v=13"></script>
 <script src="meadow_town_layout.js?v=28"></script>
 <script src="biome_layouts.js?v=28"></script>
-<script src="world_borders.js?v=28"></script>
+<script src="world_borders.js?v=29"></script>
 <script src="world_events_corridor.js?v=28"></script>
 <script src="biome_mechanics.js?v=28"></script>
 <script src="rpg_systems.js?v=18"></script>
@@ -572,7 +575,7 @@
 <script src="level_system.js?v=16"></script>
 <script src="survival_rebuild.js?v=28"></script>
 <script src="secret_boss.js?v=28"></script>
-<script src="boss_system.js?v=28"></script>
+<script src="boss_system.js?v=29"></script>
 <script src="world_life.js?v=28"></script>
 <script src="adventure_world.js?v=28"></script>
 <script src="quest_system.js?v=28"></script>
@@ -581,7 +584,7 @@
 <script src="hotbar_system.js?v=24"></script>
 <script src="inventory_relics_ui.js?v=11"></script>
 <script src="tree_guard.js?v=16"></script>
-<script src="minimap_radar.js?v=28"></script>
+<script src="minimap_radar.js?v=29"></script>
 <script src="fullmap_system.js?v=28"></script>
 <script src="dev_tools.js?v=28"></script>
 <script src="training_dummy.js?v=12"></script>
@@ -595,16 +598,16 @@
 <script src="buildings_geometry.js?v=25"></script>
 <script src="landmark_footprints.js?v=28"></script>
 <script src="atmosphere.js?v=24"></script>
-<script src="fog_of_war.js?v=28"></script>
+<script src="fog_of_war.js?v=29"></script>
 <script src="ui_settings.js?v=11"></script>
-<script src="house_interiors_data.js?v=27"></script>
+<script src="house_interiors_data.js?v=29"></script>
 <script src="interiors.js?v=25"></script>
 <script src="castle_interiors.js?v=21"></script>
-<script src="crafting.js?v=24"></script>
-<script src="held_item_action.js?v=24"></script>
+<script src="crafting.js?v=29"></script>
+<script src="held_item_action.js?v=29"></script>
 <script src="compass_nav.js?v=28"></script>
-<script src="tutorial_system.js?v=28"></script>
-<script src="vfx_combat_juice.js?v=26"></script>
+<script src="tutorial_system.js?v=29"></script>
+<script src="vfx_combat_juice.js?v=29"></script>
 <script src="codex_index.js?v=24"></script>
 <script src="talent_tree.js?v=16"></script>
 <script src="v24_systems.js?v=25"></script>
@@ -4143,33 +4146,47 @@
         }
       }
       const rz = caveCache[cacheKey];
-      rz.surfaceZone = surfZone;
-      activeZone = rz;
-      hero.gx = rz.spawn.gx; hero.gy = rz.spawn.gy;
-      hero.smoothElev = 0;
-      hero.path = []; hero.pendingAction = null; hero.portalCooldown = 1.4;
-      const hw = gridToWorld(hero.gx, hero.gy);
-      cam.x = cam.targetX = hw.wx;
-      cam.y = cam.targetY = getGroundScreenY(hero.gx, hero.gy, LAND_ELEV, 0) - 20;
-      const recZoom = rz.isCastleInterior
-        ? (window.CASTLE_INTERIORS && window.CASTLE_INTERIORS.getRecommendedZoom ? window.CASTLE_INTERIORS.getRecommendedZoom(rz, hero) : 1.28)
-        : (rz.isHouseInterior && window.HOUSE_INTERIORS ? window.HOUSE_INTERIORS.HOUSE_ZOOM : 1.65);
-      cam.zoom = cam.targetZoom = recZoom;
-      cam.followHero = true;
+      const finishEnter = () => {
+        rz.surfaceZone = surfZone;
+        activeZone = rz;
+        document.body.classList.toggle('in-house-hd', !!rz.isHouseInterior);
+        hero.gx = rz.spawn.gx; hero.gy = rz.spawn.gy;
+        hero.smoothElev = 0;
+        hero.path = []; hero.pendingAction = null; hero.portalCooldown = 1.4;
+        saveTimer = -2.5; // Prevent immediate save stall during transition
+        const hw = gridToWorld(hero.gx, hero.gy);
+        cam.x = cam.targetX = hw.wx;
+        cam.y = cam.targetY = getGroundScreenY(hero.gx, hero.gy, LAND_ELEV, 0) - 20;
+        const recZoom = rz.isCastleInterior
+          ? (window.CASTLE_INTERIORS && window.CASTLE_INTERIORS.getRecommendedZoom ? window.CASTLE_INTERIORS.getRecommendedZoom(rz, hero) : 1.28)
+          : (rz.isHouseInterior && window.HOUSE_INTERIORS ? window.HOUSE_INTERIORS.HOUSE_ZOOM : 1.65);
+        cam.zoom = cam.targetZoom = recZoom;
+        cam.followHero = true;
 
-      modeBadge.textContent = isSecretVoid ? '🌌 SECRET BOSS • 999Sx HP' : ((rz.isCastleInterior ? `CITADEL T${floor}/3 • ` : 'INTERIOR • ') + entMeta.name.toUpperCase());
-      hudBiome.textContent = isCastle ? floorTitle : entMeta.name;
-      hudZoneTag.textContent = rz.roomLabel || 'NỘI THẤT 14×10';
-      refreshPoiUI();
-      curtainEl.classList.remove('active');
-      transitioning = false;
-      showToast(
-        isCastle ? `👑 ${floorTitle}` : ('Đã vào ' + entMeta.name),
-        isCastle
-          ? (floor === 3 ? 'Đấu trường Tầng 3 KHỔNG LỒ! Tiến vào trung tâm đối đầu Boss Tối Thượng!' : `Tiến vào trung tâm đấu Boss Tầng ${floor} để mở đường lên Tầng ${floor + 1}!`)
-          : 'Bấm [F] nói chuyện hoặc bước ra thảm cửa phía Nam để ra ngoài.'
-      );
-    }, 280);
+        modeBadge.textContent = isSecretVoid ? '🌌 SECRET BOSS • 999Sx HP' : ((rz.isCastleInterior ? `CITADEL T${floor}/3 • ` : 'INTERIOR • ') + entMeta.name.toUpperCase());
+        hudBiome.textContent = isCastle ? floorTitle : entMeta.name;
+        hudZoneTag.textContent = rz.roomLabel || 'NỘI THẤT 14×10';
+        refreshPoiUI();
+        curtainEl.classList.remove('active');
+        transitioning = false;
+        showToast(
+          isCastle ? `👑 ${floorTitle}` : ('Đã vào ' + entMeta.name),
+          isCastle
+            ? (floor === 3 ? 'Đấu trường Tầng 3 KHỔNG LỒ! Tiến vào trung tâm đối đầu Boss Tối Thượng!' : `Tiến vào trung tâm đấu Boss Tầng ${floor} để mở đường lên Tầng ${floor + 1}!`)
+            : 'Bấm [F] nói chuyện hoặc bước ra thảm cửa phía Nam để ra ngoài.'
+        );
+      };
+
+      // v29 PERF FIX: Decode HD WebP interior texture off-thread BEFORE lifting curtain (1.8s timeout failsafe)!
+      if (rz.isHouseInterior && window.HOUSE_INTERIORS && window.HOUSE_INTERIORS.ensureInteriorLoaded) {
+        let done = false;
+        const safeFinish = () => { if (!done) { done = true; finishEnter(); } };
+        setTimeout(safeFinish, 1800);
+        window.HOUSE_INTERIORS.ensureInteriorLoaded(rz.houseKey).then(safeFinish).catch(safeFinish);
+      } else {
+        finishEnter();
+      }
+    }, 220);
   }
 
   function enterSecretBossDimension() {
@@ -4256,7 +4273,10 @@
     curtainEl.classList.add('active');
 
     setTimeout(() => {
+      document.body.classList.remove('in-house-hd');
       activeZone = surf;
+      surf._exitGraceFrames = 14;
+      saveTimer = -3.5; // v29 PERF FIX: Never fire synchronous localStorage save on exact exit frame!
       hero.gx = cm.exitGx != null ? cm.exitGx : cm.gx;
       hero.gy = cm.exitGy != null ? cm.exitGy : cm.gy;
       if (window.WORLD_EXT && window.WORLD_EXT.ensureHeroUnstuck) {
@@ -4297,7 +4317,7 @@
       floatTexts.length = 0;
       closeFullMap();
       scene = 'OVERWORLD';
-      document.body.classList.remove('in-zone');
+      document.body.classList.remove('in-zone', 'in-house-hd');
       activeZone = null;
       smokes.length = 0; footDust.length = 0; chopChips.length = 0; floatTexts.length = 0;
       hoveredRegionKey = null;
@@ -4952,16 +4972,16 @@
       if (window.BOSS_SYSTEM && window.BOSS_SYSTEM.update) {
         window.BOSS_SYSTEM.update(dt, activeZone, hero);
       }
-      if (window.WORLD_LIFE && window.WORLD_LIFE.update) {
+      if (!activeZone.isHouseInterior && window.WORLD_LIFE && window.WORLD_LIFE.update) {
         window.WORLD_LIFE.update(dt, activeZone, hero);
       }
       if (window.RELICS_SYSTEM && window.RELICS_SYSTEM.update(dt, activeZone, hero)) {
         return; // Brief 35ms Crit Hit-Stop freeze frame!
       }
-      if (window.ADVENTURE_WORLD && window.ADVENTURE_WORLD.update) {
+      if (!activeZone.isHouseInterior && window.ADVENTURE_WORLD && window.ADVENTURE_WORLD.update) {
         window.ADVENTURE_WORLD.update(dt, activeZone, hero);
       }
-      if (window.WORLD_EVENTS && window.WORLD_EVENTS.update) {
+      if (!activeZone.isHouseInterior && window.WORLD_EVENTS && window.WORLD_EVENTS.update) {
         window.WORLD_EVENTS.update(dt, activeZone, hero);
       }
       if (window.V25_OVERHAUL && window.V25_OVERHAUL.update) {
@@ -5956,11 +5976,17 @@
     if (window.ADVENTURE_WORLD && window.ADVENTURE_WORLD.collectMonsterDrawables) {
       window.ADVENTURE_WORLD.collectMonsterDrawables(drawList, ctx, zone, hero, gridToWorld, getGroundScreenY, LAND_ELEV, now);
     }
+    // v29: True 2.5D Foreground Occlusion inside House Interiors (tables, counters, doorframe lintels sort cleanly over Hero!)
+    if (zone.isHouseInterior && window.HOUSE_INTERIORS && window.HOUSE_INTERIORS.collectForegroundOccluders) {
+      window.HOUSE_INTERIORS.collectForegroundOccluders(drawList, ctx, zone, hero, gridToWorld, getGroundScreenY, LAND_ELEV);
+    }
     drawList.sort((a, b) => a.depth - b.depth);
     for (let i = 0; i < drawList.length; i++) drawList[i].draw();
 
-    // Draw F3 building footprints, yellow P_bottom pins & green 2-tile DOORs ON TOP of buildings for 100% visibility!
-    if (debugCollision && window.BUILDINGS_GEOMETRY) {
+    // Draw F3 building footprints (or 2.5D house floor & occluder overlay inside houses!)
+    if (debugCollision && zone.isHouseInterior && window.HOUSE_INTERIORS && window.HOUSE_INTERIORS.renderF3HouseDebug) {
+      window.HOUSE_INTERIORS.renderF3HouseDebug(ctx, zone);
+    } else if (debugCollision && window.BUILDINGS_GEOMETRY) {
       window.BUILDINGS_GEOMETRY.renderF3Overlay(ctx, zone, gridToWorld, getGroundScreenY, LAND_ELEV, minWX, maxWX, minWY, maxWY);
     }
 
@@ -6847,7 +6873,9 @@
   function persistCurrentState() {
     if (!window.WORLD_EXT) return;
     if (scene === 'ZONE' && activeZone) {
-      if (window.MINIMAP_RADAR) window.MINIMAP_RADAR.saveExplored(activeZone);
+      if (window.MINIMAP_RADAR && activeZone._fogDirty && !activeZone.isInterior) {
+        window.MINIMAP_RADAR.saveExplored(activeZone, false);
+      }
       const isInt = !!activeZone.isInterior;
       const saveGx = (isInt && activeZone.caveMeta) ? (activeZone.caveMeta.exitGx ?? activeZone.caveMeta.gx) : hero.gx;
       const saveGy = (isInt && activeZone.caveMeta) ? (activeZone.caveMeta.exitGy ?? activeZone.caveMeta.gy) : hero.gy;

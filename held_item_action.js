@@ -338,43 +338,49 @@
     state.swingAimAng = state.aimScreenAng;
     state.swingKind = item.kind;
 
-    // 1) WEAPON: Full 3-hit combo slash against Wild Monsters & Boss!
+    // 1) WEAPON: Full 3-hit combo with weapon-specific VFX & reach!
     if (item.kind === 'weapon') {
       if (window.BOSS_SYSTEM && window.BOSS_SYSTEM.performAttack) {
-        window.BOSS_SYSTEM.performAttack(zone, hero, state.aimAngle, { dmgMul: 1.0 });
+        window.BOSS_SYSTEM.performAttack(zone, hero, state.aimAngle, { dmgMul: 1.0, weaponId: item.id, attackKind: 'weapon' });
       }
       return true;
     }
 
-    // 2) AXE: Chop Tree / Bush in aim cone; also damages Monsters/Boss (0.75x)
+    // 2) AXE: Chop Tree / Bush in aim cone; also damages Monsters/Boss (0.75x) with axe cleave VFX!
     if (item.kind === 'axe') {
       const target = findChoppableInAim(zone, hero, state.aimAngle, null, 4.4);
       if (target && chopProp) {
         chopProp(target);
+        if (window.COMBAT_VFX && window.COMBAT_VFX.spawnSlash) {
+          window.COMBAT_VFX.spawnSlash(hero.gx, hero.gy, state.aimAngle, { weaponId: item.id, attackKind: 'axe', step: state.swingDir > 0 ? 0 : 1 });
+        }
       } else if (window.BOSS_SYSTEM && window.BOSS_SYSTEM.performAttack) {
-        window.BOSS_SYSTEM.performAttack(zone, hero, state.aimAngle, { dmgMul: 0.75 });
+        window.BOSS_SYSTEM.performAttack(zone, hero, state.aimAngle, { dmgMul: 0.75, weaponId: item.id, attackKind: 'axe' });
       }
       return true;
     }
 
-    // 3) PICKAXE: Mine Stone / Ore / Crystal / Crate in aim cone; fallback blunt hit (0.70x)
+    // 3) PICKAXE: Mine Stone / Ore / Crystal / Crate in aim cone; fallback pickaxe strike (0.70x)!
     if (item.kind === 'pickaxe') {
       const target = findChoppableInAim(zone, hero, state.aimAngle, isOreOrRockProp, 4.4)
         || findChoppableInAim(zone, hero, state.aimAngle, null, 3.8);
       if (target && chopProp) {
         chopProp(target);
+        if (window.COMBAT_VFX && window.COMBAT_VFX.spawnSlash) {
+          window.COMBAT_VFX.spawnSlash(hero.gx, hero.gy, state.aimAngle, { weaponId: item.id, attackKind: 'pickaxe', step: 0 });
+        }
       } else if (window.BOSS_SYSTEM && window.BOSS_SYSTEM.performAttack) {
-        window.BOSS_SYSTEM.performAttack(zone, hero, state.aimAngle, { dmgMul: 0.70 });
+        window.BOSS_SYSTEM.performAttack(zone, hero, state.aimAngle, { dmgMul: 0.70, weaponId: item.id, attackKind: 'pickaxe' });
       }
       return true;
     }
 
-    // 4) BARE HAND: Break nearby Bush for sticks/berries, or light punch (0.55x)!
+    // 4) BARE HAND: Break nearby Bush, or clean air-jab punch (0.55x — ZERO fire!)
     const bush = findChoppableInAim(zone, hero, state.aimAngle, (p) => !!p.isBush, 3.8);
     if (bush && chopProp) {
       chopProp(bush);
     } else if (window.BOSS_SYSTEM && window.BOSS_SYSTEM.performAttack) {
-      window.BOSS_SYSTEM.performAttack(zone, hero, state.aimAngle, { dmgMul: 0.55 });
+      window.BOSS_SYSTEM.performAttack(zone, hero, state.aimAngle, { dmgMul: 0.55, weaponId: null, attackKind: 'bare' });
     }
     return true;
   }
