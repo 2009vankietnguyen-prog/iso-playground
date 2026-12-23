@@ -379,17 +379,40 @@
    * Always-on natural ground cues for ALL enterable doors in viewport (no F3 required!).
    */
   function drawVisibleDoorCues(ctx, zone, hero, gridToWorld, getGroundScreenY, LAND_ELEV, minWX, maxWX, minWY, maxWY, now, activeDoor) {
-    if (!zone || zone.isCave || zone.isInterior || !zone.enterables) return;
-    for (let i = 0; i < zone.enterables.length; i++) {
-      const ent = zone.enterables[i];
-      if (ent.poiType === 'portal' || ent.poiType === 'cave') continue;
-      const pos = gridToWorld(ent.gx, ent.gy);
-      if (pos.wx < minWX - 48 || pos.wx > maxWX + 48 || pos.wy < minWY - 48 || pos.wy > maxWY + 48) continue;
-      const d = hero ? Math.hypot(hero.gx - ent.gx, hero.gy - ent.gy) : 99;
-      const isActive = (ent === activeDoor);
-      const isNear = isActive || (d <= 2.8);
-      drawDoorstepGlow(ctx, ent, gridToWorld, getGroundScreenY, LAND_ELEV, zone, now, isActive, isNear);
+    if (!zone || zone.isCave || zone.isInterior || !zone.enterables || !hero) return;
+    if (window.PERF_PROFILER && !window.PERF_PROFILER.toggles.doors) return;
+    // v31: Only draw warm doorstep cue on the SINGLE nearest door within 4.5 tiles (not 20 doors across viewport!)
+    let best = (activeDoor && activeDoor.poiType !== 'portal' && activeDoor.poiType !== 'cave') ? activeDoor : null;
+    let bestD2 = best ? 0 : 20.25; // 4.5^2
+    if (!best) {
+      const hgx = hero.gx, hgy = hero.gy;
+      for (let i = 0; i < zone.enterables.length; i++) {
+        const ent = zone.enterables[i];
+        if (ent.poiType === 'portal' || ent.poiType === 'cave') continue;
+        const dx = hgx - ent.gx, dy = hgy - ent.gy;
+        const d2 = dx * dx + dy * dy;
+        if (d2 <= bestD2) { bestD2 = d2; best = ent; }
+      }
     }
+    if (!best) return;
+    const isActive = (best === activeDoor);
+    const isNear = isActive || (bestD2 <= 7.84);
+    const tiles = (Array.isArray(best.doorTiles) && best.doorTiles.length >= 2) ? best.doorTiles : null;
+    const midGx = tiles ? (tiles[0].gx + tiles[1].gx) * 0.5 : best.gx;
+    const midGy = tiles ? (tiles[0].gy + tiles[1].gy) * 0.5 : best.gy;
+    const wx = (midGx - midGy) * 16;
+    const gy = (midGx + midGy) * 8 - LAND_ELEV;
+    const pulse = 0.5 + 0.5 * Math.sin(now * 0.0045);
+    const spr = getDoorAmberSpr();
+    const rw = isActive ? 54 : 42, rh = Math.round(rw * 0.55);
+    ctx.globalAlpha = Math.min(0.75, (isActive ? 0.52 : 0.30) + 0.1 * pulse);
+    ctx.drawImage(spr, Math.round(wx - rw * 0.5), Math.round(gy - rh * 0.5), rw, rh);
+    ctx.globalAlpha = isActive ? 0.65 : 0.38;
+    ctx.fillStyle = '#e5b368';
+    ctx.beginPath();
+    ctx.moveTo(wx, gy - 4.5); ctx.lineTo(wx + 9, gy); ctx.lineTo(wx, gy + 4.5); ctx.lineTo(wx - 9, gy);
+    ctx.closePath(); ctx.fill();
+    ctx.globalAlpha = 1;
   }
 
   /**

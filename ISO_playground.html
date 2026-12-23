@@ -15,7 +15,7 @@
     --gold: #ffe066;
     --green: #7be856;
   }
-  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
   html, body {
     margin: 0; padding: 0; width: 100%; height: 100%;
     overflow: hidden; background: #0e3a78;
@@ -553,7 +553,7 @@
 </div>
 
 <script src="asset_loader.js?v=30"></script>
-<script src="world_elevation_caves.js?v=30"></script>
+<script src="world_elevation_caves.js?v=31"></script>
 <script src="world_rings_gen.js?v=13"></script>
 <script src="meadow_town_layout.js?v=28"></script>
 <script src="biome_layouts.js?v=28"></script>
@@ -570,8 +570,8 @@
 <script src="survival_rebuild.js?v=30"></script>
 <script src="secret_boss.js?v=28"></script>
 <script src="boss_system.js?v=29"></script>
-<script src="world_life.js?v=30"></script>
-<script src="adventure_world.js?v=30"></script>
+<script src="world_life.js?v=31"></script>
+<script src="adventure_world.js?v=31"></script>
 <script src="quest_system.js?v=30"></script>
 <script src="relics_system.js"></script>
 <script src="keybinds.js?v=6"></script>
@@ -582,7 +582,7 @@
 <script src="fullmap_system.js?v=30"></script>
 <script src="dev_tools.js?v=30"></script>
 <script src="training_dummy.js?v=12"></script>
-<script src="hero_skills_system.js?v=26"></script>
+<script src="hero_skills_system.js?v=31"></script>
 <script src="title_screen.js"></script>
 <script src="world_hub.js?v=15"></script>
 <script src="ground_renderer.js?v=3"></script>
@@ -592,10 +592,10 @@
 <script src="buildings_geometry.js?v=25"></script>
 <script src="landmark_footprints.js?v=28"></script>
 <script src="atmosphere.js?v=30"></script>
-<script src="fog_of_war.js?v=30"></script>
+<script src="fog_of_war.js?v=31"></script>
 <script src="ui_settings.js?v=11"></script>
 <script src="house_interiors_data.js?v=30"></script>
-<script src="interiors.js?v=25"></script>
+<script src="interiors.js?v=31"></script>
 <script src="castle_interiors.js?v=21"></script>
 <script src="crafting.js?v=30"></script>
 <script src="held_item_action.js?v=30"></script>
@@ -606,6 +606,7 @@
 <script src="talent_tree.js?v=16"></script>
 <script src="v24_systems.js?v=30"></script>
 <script src="v25_grand_overhaul.js?v=30"></script>
+<script src="perf_profiler.js?v=31"></script>
 <script>
 (() => {
   'use strict';
@@ -796,7 +797,7 @@
   function makeCanvas(w, h) {
     const c = document.createElement('canvas');
     c.width = w; c.height = h;
-    const ctx = c.getContext('2d', { willReadFrequently: true });
+    const ctx = c.getContext('2d');
     ctx.imageSmoothingEnabled = false;
     return { c, ctx };
   }
@@ -828,8 +829,11 @@
   }
   function applyOutline(canvas, outlineHex = OUTLINE) {
     const w = canvas.width, h = canvas.height;
-    const ctx = canvas.getContext('2d', { willReadFrequently: true });
-    const img = ctx.getImageData(0, 0, w, h);
+    const tmp = document.createElement('canvas'); tmp.width = w; tmp.height = h;
+    const tctx = tmp.getContext('2d', { willReadFrequently: true });
+    tctx.drawImage(canvas, 0, 0);
+    const ctx = canvas.getContext('2d', { alpha: false });
+    const img = tctx.getImageData(0, 0, w, h);
     const d = img.data;
     const out = new Uint8ClampedArray(d);
     const rO = parseInt(outlineHex.slice(1, 3), 16);
@@ -3343,7 +3347,6 @@
     if (window.WORLD_EXT) {
       window.WORLD_EXT.buildElevationAndRamps(zoneObj, regionKey, T, smoothNoise);
       window.WORLD_EXT.placeBiomeCavesAndTerrain(zoneObj, regionKey, addProp, SPRITES, T);
-      window.WORLD_EXT.buildScatterAndCliffRocks(zoneObj, regionKey, T, SPRITES, addProp, smoothNoise, hash2, CHUNK_SIZE);
     }
     if (window.INTERIORS) {
       window.INTERIORS.autoRegisterAllBuildings(zoneObj, SPRITES);
@@ -4751,10 +4754,11 @@
 
   let dragging = false, dragMoved = 0, lastMx = 0, lastMy = 0;
 
+  let _resScale = 1.0;
   function screenToWorld(sx, sy) {
     return {
-      wx: (sx - canvas.width / 2) / cam.zoom + cam.x,
-      wy: (sy - canvas.height / 2) / cam.zoom + cam.y
+      wx: (sx * _resScale - canvas.width / 2) / cam.zoom + cam.x,
+      wy: (sy * _resScale - canvas.height / 2) / cam.zoom + cam.y
     };
   }
 
@@ -4903,10 +4907,14 @@
   }, { passive: false });
 
   function resize() {
-    canvas.width = window.innerWidth;
-    canvas.height = window.innerHeight;
+    canvas.width = Math.max(320, Math.round(window.innerWidth * _resScale));
+    canvas.height = Math.max(200, Math.round(window.innerHeight * _resScale));
     if (scene !== 'ZONE') applyOverworldCamera();
   }
+  window.__PERF_SET_RES_SCALE = (sc) => {
+    _resScale = Math.max(0.5, Math.min(1.0, Number(sc) || 1.0));
+    resize();
+  };
   window.addEventListener('resize', resize);
 
   // =========================================================================
@@ -5110,7 +5118,7 @@
       }
 
       // Foot dust
-      if (hero.moving && (keys.shift || curMul > 1.4) && Math.random() < dt * 18) {
+      if (footDust.length < 12 && hero.moving && (keys.shift || curMul > 1.4) && Math.random() < dt * 12) {
         const hw = gridToWorld(hero.gx, hero.gy);
         footDust.push({ wx: hw.wx + (Math.random() - 0.5) * 6, wy: hw.wy - LAND_ELEV, life: 0.45, col: curMul > 1.4 ? '#b8f4ff' : '#ffffff' });
       }
@@ -5357,7 +5365,7 @@
 
       // Throttled localStorage persistence (~every 1.5s)
       saveTimer += dt;
-      if (saveTimer >= 1.5) {
+      if (saveTimer >= 12.0) {
         saveTimer = 0;
         persistCurrentState();
       }
@@ -5395,7 +5403,7 @@
 
   function spawnSmokeFromList(list, dt, cameraRef) {
     if (!list.length) return;
-    if (Math.random() < dt * Math.min(14, list.length * 3)) {
+    if (smokes.length < 14 && Math.random() < dt * Math.min(8, list.length * 2)) {
       const ch = list[Math.floor(Math.random() * list.length)];
       if (cameraRef && Math.hypot(ch.wx - cameraRef.x, ch.wy - cameraRef.y) > 950) return;
       smokes.push({
@@ -5451,14 +5459,8 @@
       return;
     }
     const reg = zone.region;
-    const gKey = `${zone.key}_${H}`;
-    let g = _skyGradCache[gKey];
-    if (!g) {
-      g = ctx.createLinearGradient(0, 0, 0, H);
-      g.addColorStop(0, reg.skyTop); g.addColorStop(0.55, reg.skyBot); g.addColorStop(1, reg.bgSolid);
-      _skyGradCache[gKey] = g;
-    }
-    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = reg.bgSolid || '#16132b';
+    ctx.fillRect(0, 0, W, H);
 
     if (zone.key === 'FROST') {
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
@@ -5577,6 +5579,9 @@
 
     const shimmer = Math.sin(now * 0.005);
 
+    const _pp = window.PERF_PROFILER;
+    const _tog = _pp ? _pp.toggles : null;
+    if (_pp) _pp.markStart('ground');
     // PASS 1: Castle Interior Banana Painting OR Seamless 16x16 Chunk-Cached Terrain
     let minVisGX = N, maxVisGX = 0, minVisGY = N, maxVisGY = 0;
     if (zone.isCastleInterior && window.CASTLE_INTERIORS && window.CASTLE_INTERIORS.renderBackground) {
@@ -5624,9 +5629,12 @@
       }
     }
 
+    if (_pp) _pp.markEnd('ground');
+    if (_pp) _pp.markStart('border');
     if (window.WORLD_BORDERS && window.WORLD_BORDERS.renderBorderBase) {
       window.WORLD_BORDERS.renderBorderBase(ctx, zone, gridToWorld, getGroundScreenY, LAND_ELEV, { minVisGX, maxVisGX, minVisGY, maxVisGY });
     }
+    if (_pp) _pp.markEnd('border');
     // Strict Spatial Chunk Culling (±2 Chunk buffer for tall buildings; Mega Landmarks have their own list)
     const zChunks = zone.chunkCount || CHUNK_COUNT;
     const cMinX = Math.max(0, ((minVisGX / CHUNK_SIZE) | 0) - 2);
@@ -5710,26 +5718,33 @@
     }
     ctx.globalAlpha = 1;
 
-    // Ground Scatter Layer (non-colliding tufts, flowers, pebbles, cracks, desert_scatter)
-    if (zone.scatterChunks && window.WORLD_EXT) {
-      for (let cx = cMinX; cx <= cMaxX; cx++) {
-        for (let cy = cMinY; cy <= cMaxY; cy++) {
-          window.WORLD_EXT.drawScatterChunk(
-            ctx, zone.scatterChunks[cx * zChunks + cy],
-            zone, getGroundScreenY, LAND_ELEV, minWX, maxWX, minWY, maxWY
-          );
-        }
-      }
-    }
-
-    // Natural always-visible doorstep thresholds & warm golden lamplight glow at every visible door (no F3 needed!)
-    if (!zone.isCave && !zone.isInterior && window.INTERIORS && window.INTERIORS.drawVisibleDoorCues) {
+    // v31: Ground scatter layer deleted for clean look & 60+ FPS!
+    if (_pp) _pp.markStart('doors');
+    if (!zone.isCave && !zone.isInterior && window.INTERIORS && window.INTERIORS.drawVisibleDoorCues && (!_tog || _tog.doors)) {
       window.INTERIORS.drawVisibleDoorCues(ctx, zone, hero, gridToWorld, getGroundScreenY, LAND_ELEV, minWX, maxWX, minWY, maxWY, now, nearestEnterable);
     }
+    if (_pp) _pp.markEnd('doors');
 
-    // PASS 2: Collect Visible Chunk Props + Dedicated Mega Landmarks + NPCs + Hero & Depth-Sort (reusable renderList -> zero GC!)
+    // PASS 2: Pooled zero-closure Draw List + Batched Night-Only Glows!
+    if (_pp) _pp.markStart('propsPrep');
     const drawList = renderZone._renderList || (renderZone._renderList = []);
     drawList.length = 0;
+    const entryPool = renderZone._entryPool || (renderZone._entryPool = []);
+    let poolIdx = 0;
+    const allocEntry = () => {
+      let e = entryPool[poolIdx++];
+      if (!e) { e = { type: 0, depth: 0, p: null, wx: 0, groundY: 0, drawSpr: null, sc: 1, draw: null }; entryPool[poolIdx - 1] = e; }
+      e.draw = null;
+      return e;
+    };
+    const lampBatch = renderZone._lampBatch || (renderZone._lampBatch = []);
+    lampBatch.length = 0;
+    const neonBatch = renderZone._neonBatch || (renderZone._neonBatch = []);
+    neonBatch.length = 0;
+    const _nightStr = (window.ATMOSPHERE && window.ATMOSPHERE.getNightStrength) ? window.ATMOSPHERE.getNightStrength() : 0;
+    const _drawLamps = (zone.isCave || zone.isInterior || _nightStr > 0.12) && (!_tog || _tog.lamps);
+    const _drawShadows = !!(_tog && _tog.shadows); // v31: OFF by default for static props!
+    const _doOcc = window.OCCLUSION_FADE && (!_tog || _tog.occlusion);
     const hPos = gridToWorld(hero.gx, hero.gy);
     const hGroundY = getGroundScreenY(hero.gx, hero.gy, LAND_ELEV, hero.smoothElev || 0);
     const heroFootDepth = (hero.gx + hero.gy) * (TH / 2) + 2.0 + (hero.smoothElev || 0) * 0.5;
@@ -5742,101 +5757,30 @@
     renderZone._lastOccNow = now;
     let heroOccluded = false;
 
+    const rkCur = zone.regionKey || zone.key;
     const pushPropDraw = (p, wx, wy) => {
       if (!p || p._removed) return;
       if (window.TREE_GUARD && (!p.sprite || !(p.sprite.width > 0))) {
-        window.TREE_GUARD.ensureDrawableSprite(p, zone.regionKey || zone.key, SPRITES);
+        window.TREE_GUARD.ensureDrawableSprite(p, rkCur, SPRITES);
       }
       if (!p.sprite || !(p.sprite.width > 0)) return;
-      const tElev = window.WORLD_EXT ? window.WORLD_EXT.getElev(zone, p.gx, p.gy) : 0;
       const jx = p.jx || 0, jy = p.jy || 0;
-      const groundY = getGroundScreenY(p.gx, p.gy, LAND_ELEV, tElev) + jy;
-      let footDepth = (p.gx + p.gy) * (TH / 2) + (p.depthOffset || 0) * (TH / 2) + jy * 0.25 + tElev * 0.5;
+      const groundY = wy - LAND_ELEV + jy;
+      let footDepth = wy + (p.depthOffset || 0) * 8 + jy * 0.25;
       if (p.isMegaLandmark && window.LANDMARK_FOOTPRINTS) {
         const behindFn = window.LANDMARK_FOOTPRINTS.isHeroBehindForSort || window.LANDMARK_FOOTPRINTS.isHeroBehindLandmark;
-        const behind = behindFn(p, hero, zone.regionKey || zone.key);
-        footDepth = behind ? Math.max(footDepth, heroFootDepth + 4) : Math.min(footDepth, heroFootDepth - 2);
+        footDepth = behindFn(p, hero, rkCur) ? Math.max(footDepth, heroFootDepth + 4) : Math.min(footDepth, heroFootDepth - 2);
       } else if (!p.organic && window.BUILDINGS_GEOMETRY && window.BUILDINGS_GEOMETRY.isHeroBehindBuilding) {
         const behindBldg = window.BUILDINGS_GEOMETRY.isHeroBehindBuilding(p, hero);
         if (behindBldg !== null) {
           footDepth = behindBldg ? Math.max(footDepth, heroFootDepth + 4) : Math.min(footDepth, heroFootDepth - 2);
         }
       }
-      drawList.push({
-        depth: footDepth,
-        draw: () => {
-          const shakeX = p.shakeT > 0 ? Math.round(Math.sin(p.shakeT * 62) * 3.5) : 0;
-          const drawWx = wx + jx;
-          const sc = p.organic ? (p.vScale || 1) : 1;
-          const drawSpr = (p.organic && p.sprite && p.sprite._toneVariants)
-            ? (p.sprite._toneVariants[p.toneIdx || 0] || p.sprite)
-            : p.sprite;
-
-          let propAlpha = 1.0;
-          if (window.OCCLUSION_FADE) {
-            const occ = window.OCCLUSION_FADE.isOccludingHero(p, footDepth, heroFootDepth, drawWx, groundY, drawSpr, sc, heroBox, hero, zone.regionKey || zone.key);
-            if (occ) heroOccluded = true;
-            propAlpha = window.OCCLUSION_FADE.updatePropAlpha(p, occ, occDt);
-          }
-
-          // Ground shadows: ZERO detached ellipses under ANY building, watchtower, chapel, barn, portal, cave or landmark!
-          // Only organic foliage / small props keep a subtle ground shadow (Hero & NPCs draw their own tiny foot oval).
-          const isStructure = !!(p.isMegaLandmark || p._isBuilding || p.meadowKey || p.buildingKey || p.enterable || p.isPortal || p.isCaveEntrance || p.isBush || p.noShadow);
-          if (!isStructure) {
-            ctx.fillStyle = 'rgba(10, 12, 30, 0.28)';
-            ctx.beginPath();
-            ctx.ellipse(drawWx, groundY + 2, p.shadowRx * sc * 0.85, p.shadowRy * sc * 0.85, 0, 0, Math.PI * 2);
-            ctx.fill();
-          }
-
-          ctx.save();
-          ctx.imageSmoothingEnabled = false;
-          if (propAlpha < 0.995) ctx.globalAlpha = propAlpha;
-          const bDraw = (!p.organic && !p.isMegaLandmark && window.BUILDINGS_GEOMETRY && window.BUILDINGS_GEOMETRY.computeBuildingDrawPos)
-            ? window.BUILDINGS_GEOMETRY.computeBuildingDrawPos(p, drawSpr, drawWx, groundY)
-            : null;
-          if (bDraw) {
-            ctx.drawImage(drawSpr, Math.round(bDraw.drawX + shakeX), Math.round(bDraw.drawY), bDraw.drawW, bDraw.drawH);
-          } else if (p.organic && (p.flipX || sc !== 1)) {
-            ctx.translate(Math.round(drawWx + shakeX), Math.round(groundY));
-            ctx.scale(p.flipX ? -sc : sc, sc);
-            ctx.drawImage(drawSpr, -p.ox, -p.oy);
-          } else if (drawSpr._drawW && drawSpr._drawH) {
-            ctx.drawImage(drawSpr, Math.round(drawWx - p.ox + shakeX), Math.round(groundY - p.oy), drawSpr._drawW, drawSpr._drawH);
-          } else {
-            ctx.drawImage(drawSpr, Math.round(drawWx - p.ox + shakeX), Math.round(groundY - p.oy));
-          }
-          ctx.restore();
-
-          if (p.neonRect) {
-            const pulse = 0.20 + 0.14 * shimmer;
-            ctx.save(); ctx.globalCompositeOperation = 'lighter';
-            ctx.fillStyle = `rgba(255, 79, 216, ${pulse})`;
-            ctx.fillRect(Math.round(wx + p.neonRect.x), Math.round(groundY + p.neonRect.y), p.neonRect.w, p.neonRect.h);
-            ctx.restore();
-          }
-          if (p.lampGlow) {
-            const gSpr = window.ATMOSPHERE && window.ATMOSPHERE.GLOW_SPRITES && window.ATMOSPHERE.GLOW_SPRITES.warm;
-            if (gSpr) {
-              const r = 18 + shimmer * 1.5;
-              ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.72;
-              ctx.drawImage(gSpr, Math.round(wx - r), Math.round(groundY - 30 - r), Math.round(r * 2), Math.round(r * 2));
-              ctx.restore();
-            }
-          }
-
-          // Mini HP bar when damaged
-          if (p.choppable && !p.chopped && p.hp < p.maxHp) {
-            const barW = 24, barX = Math.round(wx - barW / 2), barY = Math.round(groundY - p.oy - 7);
-            ctx.fillStyle = 'rgba(14, 16, 36, 0.88)';
-            ctx.fillRect(barX - 1, barY - 1, barW + 2, 5);
-            ctx.fillStyle = '#363c59';
-            ctx.fillRect(barX, barY, barW, 3);
-            ctx.fillStyle = '#7be856';
-            ctx.fillRect(barX, barY, Math.round(barW * (p.hp / p.maxHp)), 3);
-          }
-        }
-      });
+      const e = allocEntry();
+      e.type = 1; e.depth = footDepth; e.p = p; e.wx = wx; e.groundY = groundY;
+      e.drawSpr = (p.organic && p.sprite._toneVariants) ? (p.sprite._toneVariants[p.toneIdx || 0] || p.sprite) : p.sprite;
+      e.sc = p.organic ? (p.vScale || 1) : 1;
+      drawList.push(e);
     };
 
     for (let cx = cMinX; cx <= cMaxX; cx++) {
@@ -5973,7 +5917,92 @@
       window.HOUSE_INTERIORS.collectForegroundOccluders(drawList, ctx, zone, hero, gridToWorld, getGroundScreenY, LAND_ELEV);
     }
     drawList.sort((a, b) => a.depth - b.depth);
-    for (let i = 0; i < drawList.length; i++) drawList[i].draw();
+    if (_pp) _pp.markEnd('propsPrep');
+    if (_pp) _pp.markStart('propsDraw');
+    ctx.imageSmoothingEnabled = false;
+    const _bgCompute = window.BUILDINGS_GEOMETRY && window.BUILDINGS_GEOMETRY.computeBuildingDrawPos;
+    const _dlLen = drawList.length;
+    for (let i = 0; i < _dlLen; i++) {
+      const it = drawList[i];
+      if (it.draw) { it.draw(); continue; }
+      const p = it.p;
+      const drawWx = it.wx + (p.jx || 0);
+      const groundY = it.groundY;
+      const drawSpr = it.drawSpr;
+      const sc = it.sc;
+      const shakeX = p.shakeT > 0 ? Math.round(Math.sin(p.shakeT * 62) * 3.5) : 0;
+
+      let propAlpha = 1.0;
+      if (_doOcc) {
+        const occ = window.OCCLUSION_FADE.isOccludingHero(p, it.depth, heroFootDepth, drawWx, groundY, drawSpr, sc, heroBox, hero, rkCur);
+        if (occ) heroOccluded = true;
+        propAlpha = window.OCCLUSION_FADE.updatePropAlpha(p, occ, occDt);
+      }
+
+      if (_drawShadows) {
+        let isStr = p._isStruct;
+        if (isStr === undefined) {
+          isStr = p._isStruct = !!(p.isMegaLandmark || p._isBuilding || p.meadowKey || p.buildingKey || p.enterable || p.isPortal || p.isCaveEntrance || p.isBush || p.noShadow);
+        }
+        if (!isStr) {
+          ctx.fillStyle = 'rgba(10, 12, 30, 0.28)';
+          ctx.beginPath();
+          ctx.ellipse(drawWx, groundY + 2, p.shadowRx * sc * 0.85, p.shadowRy * sc * 0.85, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      if (propAlpha < 0.995) ctx.globalAlpha = propAlpha;
+      const bDraw = (!p.organic && !p.isMegaLandmark && _bgCompute) ? _bgCompute(p, drawSpr, drawWx, groundY) : null;
+      if (bDraw) {
+        ctx.drawImage(drawSpr, Math.round(bDraw.drawX + shakeX), Math.round(bDraw.drawY), bDraw.drawW, bDraw.drawH);
+      } else if (p.organic && (p.flipX || sc !== 1)) {
+        ctx.save();
+        ctx.translate(Math.round(drawWx + shakeX), Math.round(groundY));
+        ctx.scale(p.flipX ? -sc : sc, sc);
+        ctx.drawImage(drawSpr, -p.ox, -p.oy);
+        ctx.restore();
+      } else if (drawSpr._drawW && drawSpr._drawH) {
+        ctx.drawImage(drawSpr, Math.round(drawWx - p.ox + shakeX), Math.round(groundY - p.oy), drawSpr._drawW, drawSpr._drawH);
+      } else {
+        ctx.drawImage(drawSpr, Math.round(drawWx - p.ox + shakeX), Math.round(groundY - p.oy));
+      }
+      if (propAlpha < 0.995) ctx.globalAlpha = 1;
+
+      if (p.neonRect && _drawLamps) neonBatch.push(it.wx + p.neonRect.x, groundY + p.neonRect.y, p.neonRect.w, p.neonRect.h);
+      if (p.lampGlow && _drawLamps) lampBatch.push(it.wx, groundY - 30);
+
+      if (p.choppable && !p.chopped && p.hp < p.maxHp) {
+        const barW = 24, barX = Math.round(it.wx - 12), barY = Math.round(groundY - p.oy - 7);
+        ctx.fillStyle = 'rgba(14, 16, 36, 0.88)'; ctx.fillRect(barX - 1, barY - 1, barW + 2, 5);
+        ctx.fillStyle = '#363c59'; ctx.fillRect(barX, barY, barW, 3);
+        ctx.fillStyle = '#7be856'; ctx.fillRect(barX, barY, Math.round(barW * (p.hp / p.maxHp)), 3);
+      }
+    }
+    if (_pp) _pp.markEnd('propsDraw');
+
+    // Single batched additive pass for ALL night/cave lamps & neon signs (ZERO mid-loop GPU flushes!)
+    if (_pp) _pp.markStart('glow');
+    if (lampBatch.length || neonBatch.length) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      if (neonBatch.length) {
+        ctx.fillStyle = `rgba(255, 79, 216, ${(0.20 + 0.14 * shimmer).toFixed(3)})`;
+        for (let i = 0; i < neonBatch.length; i += 4) {
+          ctx.fillRect(Math.round(neonBatch[i]), Math.round(neonBatch[i + 1]), neonBatch[i + 2], neonBatch[i + 3]);
+        }
+      }
+      const gSpr = lampBatch.length && window.ATMOSPHERE && window.ATMOSPHERE.GLOW_SPRITES && window.ATMOSPHERE.GLOW_SPRITES.warm;
+      if (gSpr) {
+        const r = 18 + shimmer * 1.5, d = Math.round(r * 2);
+        ctx.globalAlpha = 0.72;
+        for (let i = 0; i < lampBatch.length; i += 2) {
+          ctx.drawImage(gSpr, Math.round(lampBatch[i] - r), Math.round(lampBatch[i + 1] - r), d, d);
+        }
+      }
+      ctx.restore();
+    }
+    if (_pp) _pp.markEnd('glow');
 
     // Draw F3 building footprints (or 2.5D house floor & occluder overlay inside houses!)
     if (debugCollision && zone.isHouseInterior && window.HOUSE_INTERIORS && window.HOUSE_INTERIORS.renderF3HouseDebug) {
@@ -6102,8 +6131,9 @@
     }
     ctx.globalAlpha = 1;
 
+    if (_pp) _pp.markStart('worldFx');
     // World-space Biome Mechanics (Core Pedestal, Sonar, Cables, Obelisk Beams, Braziers, Valves)
-    if (window.BIOME_MECHANICS && window.BIOME_MECHANICS.renderWorld) {
+    if ((!_tog || _tog.worldFx) && window.BIOME_MECHANICS && window.BIOME_MECHANICS.renderWorld) {
       window.BIOME_MECHANICS.renderWorld(ctx, zone, hero, gridToWorld, getGroundScreenY, LAND_ELEV, now);
     }
     if (window.WORLD_BORDERS && window.WORLD_BORDERS.renderWorld) {
@@ -6115,7 +6145,7 @@
     if (!zone.isHouseInterior && window.SURVIVAL_REBUILD && window.SURVIVAL_REBUILD.renderWorld) {
       window.SURVIVAL_REBUILD.renderWorld(ctx, zone, hero, gridToWorld, getGroundScreenY, LAND_ELEV, now);
     }
-    if (window.BOSS_SYSTEM && window.BOSS_SYSTEM.renderWorld) {
+    if ((!_tog || _tog.worldFx) && window.BOSS_SYSTEM && window.BOSS_SYSTEM.renderWorld && (zone.isCastleInterior || rkCur === 'MEADOW' || window.BOSS_SYSTEM.isActive())) {
       window.BOSS_SYSTEM.renderWorld(ctx, zone, hero, gridToWorld, getGroundScreenY, LAND_ELEV, now);
     }
     if (!zone.isHouseInterior && window.WORLD_LIFE && window.WORLD_LIFE.renderWorld) {
@@ -6149,6 +6179,7 @@
       window.COMPASS_NAV.renderWorld(ctx, zone, hero, gridToWorld, getGroundScreenY, LAND_ELEV, now);
     }
 
+    if (_pp) _pp.markEnd('worldFx');
     // Chimney Smokes
     for (const s of smokes) {
       ctx.fillStyle = `rgba(235, 242, 255, ${s.life * 0.82})`;
@@ -6172,17 +6203,20 @@
       });
     }
 
-    // World-Space Cloud Fog of War for unexplored Ring 2 & Ring 3 (auto-hidden during F3 Debug)
-    if (!zone.isInterior && !zone.isCave && window.WORLD_FOG) {
+    // World-Space Cloud Fog of War (OFF by default in v31; toggleable in [F9]/[O])
+    if (_pp) _pp.markStart('fog');
+    if (!zone.isInterior && !zone.isCave && window.WORLD_FOG && (!_tog || _tog.fog)) {
       window.WORLD_FOG.render(ctx, canvas, zone, hero, cam, gridToWorld, getGroundScreenY, LAND_ELEV, now, occDt, debugCollision);
     }
+    if (_pp) _pp.markEnd('fog');
 
     // Dynamic Day/Night Lighting (0.5x offscreen) + Per-Biome Weather (skipped inside caves)
-    if (window.ATMOSPHERE) {
+    if (_pp) _pp.markStart('atmo');
+    if (window.ATMOSPHERE && (!_tog || _tog.atmo)) {
       window.ATMOSPHERE.render(ctx, canvas, zone, hero, cam, gridToWorld, getGroundScreenY, LAND_ELEV, now);
     }
+    if (_pp) _pp.markEnd('atmo');
 
-    if (!zone.isInterior) drawScreenParticles(zone, now);
     if (!zone.isInterior && window.BIOME_MECHANICS && window.BIOME_MECHANICS.renderScreen) {
       window.BIOME_MECHANICS.renderScreen(ctx, canvas, zone, now);
     }
@@ -6194,15 +6228,10 @@
     }
 
     // Update Clock & Weather Widget + F3 FPS Debug Badge
+    if (_pp) _pp.markStart('ui');
     if (window.UI_SETTINGS) window.UI_SETTINGS.tickWidget(zone, now);
     if (debugCollision && window.GROUND_RENDERER && window.GROUND_RENDERER.drawFpsDebugBadge) {
       window.GROUND_RENDERER.drawFpsDebugBadge(ctx, canvas, now);
-    }
-
-    // Update Local Radar Minimap (~15Hz throttle -> saves ~75% CPU, zero visual difference!) + Full Map Pro
-    if (window.MINIMAP_RADAR && (!renderZone._lastMmNow || (now - renderZone._lastMmNow) >= 110)) {
-      renderZone._lastMmNow = now;
-      window.MINIMAP_RADAR.renderRadar(mmCtx, zone, hero, T, now);
     }
     if (window.FULLMAP_SYSTEM) {
       window.FULLMAP_SYSTEM.updateDock(zone, inventory);
@@ -6213,18 +6242,33 @@
         fullMapOpen = false;
       }
     }
+    if (_pp) _pp.markEnd('ui');
+
+    // Update Local Radar Minimap (~6.6Hz throttle, toggleable via F9)
+    if (_pp) _pp.markStart('radar');
+    if (window.MINIMAP_RADAR && (!_tog || _tog.radar) && (!renderZone._lastMmNow || (now - renderZone._lastMmNow) >= 150)) {
+      renderZone._lastMmNow = now;
+      window.MINIMAP_RADAR.renderRadar(mmCtx, zone, hero, T, now);
+    }
+    if (_pp) _pp.markEnd('radar');
+    renderZone._lastDrawCount = _dlLen;
   }
 
   let _lastLoopErrMs = 0;
   function loop(now) {
     requestAnimationFrame(loop);
+    const _pp = window.PERF_PROFILER;
+    const _fT0 = (_pp && _pp.enabled) ? performance.now() : 0;
     try {
       const dt = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
+      if (_pp) _pp.markStart('update');
       update(dt);
+      if (_pp) _pp.markEnd('update');
       ctx.imageSmoothingEnabled = false;
       if (scene === 'ZONE' && activeZone) renderZone(activeZone, now);
       else renderOverworld(now);
+      if (_pp && _pp.enabled) _pp.endFrame(now, performance.now() - _fT0, renderZone._lastDrawCount || 0);
     } catch (err) {
       if (now - _lastLoopErrMs > 2500) {
         _lastLoopErrMs = now;

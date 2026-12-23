@@ -2862,10 +2862,13 @@
     return barEl;
   }
 
+  let _hsSlotRefs = null, _hsDevPill = null, _hsLastDisp = '';
   function buildSkillBarSlots() {
     if (!barEl) return;
     const host = barEl.querySelector('#hs-bar-inner');
     if (!host) return;
+    _hsSlotRefs = null;
+    _hsDevPill = barEl.querySelector('#hs-dev-pill');
     host.innerHTML = state.loadout.map((id, idx) => {
       const sk = SKILL_MAP[id] || SKILLS[idx];
       const keyLbl = getSlotKeyLabel(idx);
@@ -2887,42 +2890,55 @@
     const inZone = document.body.classList.contains('in-zone')
       && !document.body.classList.contains('on-title')
       && !document.body.classList.contains('ui-hidden');
-    el.style.display = inZone ? 'flex' : 'none';
+    const _d = inZone ? 'flex' : 'none';
+    if (_d !== _hsLastDisp) { _hsLastDisp = _d; el.style.display = _d; }
     if (!inZone) {
       if (tooltipEl) tooltipEl.style.display = 'none';
       return;
     }
 
-    if (rebuild) buildSkillBarSlots();
+    if (rebuild || !_hsSlotRefs) {
+      if (rebuild) buildSkillBarSlots();
+      _hsDevPill = el.querySelector('#hs-dev-pill');
+      _hsSlotRefs = [];
+      for (let i = 0; i < 5; i++) {
+        const btn = el.querySelector(`[data-hs-slot="${i}"]`);
+        _hsSlotRefs.push(btn ? {
+          btn,
+          keyEl: btn.querySelector('.hs-key'),
+          mask:  btn.querySelector(`#hs-cd-mask-${i}`),
+          txt:   btn.querySelector(`#hs-cd-txt-${i}`),
+          sig:   ''
+        } : null);
+      }
+    }
 
-    const devPill = el.querySelector('#hs-dev-pill');
-    if (devPill) devPill.style.display = state.noCdInfMana ? 'inline-flex' : 'none';
+    if (_hsDevPill) {
+      const dd = state.noCdInfMana ? 'inline-flex' : 'none';
+      if (_hsDevPill.style.display !== dd) _hsDevPill.style.display = dd;
+    }
 
     for (let idx = 0; idx < 5; idx++) {
       const id = state.loadout[idx];
       const sk = SKILL_MAP[id];
-      const btn = el.querySelector(`[data-hs-slot="${idx}"]`);
-      if (!btn || !sk) continue;
-
-      const keyEl = btn.querySelector('.hs-key');
-      if (keyEl) keyEl.textContent = getSlotKeyLabel(idx);
+      const r = _hsSlotRefs[idx];
+      if (!r || !sk) continue;
 
       const cd = state.noCdInfMana ? 0 : (state.cooldowns[id] || 0);
       const unlocked = isSkillUnlocked(id);
       const lowMana = !state.noCdInfMana && state.mana < sk.mana;
-      btn.classList.toggle('is-cd', cd > 0.02);
-      btn.classList.toggle('low-mana', lowMana);
-      btn.classList.toggle('is-locked', !unlocked);
-
-      const mask = btn.querySelector(`#hs-cd-mask-${idx}`);
-      const txt = btn.querySelector(`#hs-cd-txt-${idx}`);
-      if (mask) {
-        const pct = cd > 0.02 ? Math.min(100, (cd / sk.cd) * 100) : 0;
-        mask.style.height = pct.toFixed(1) + '%';
-      }
-      if (txt) {
-        txt.textContent = !unlocked ? '🔒' : (cd > 0.05 ? cd.toFixed(1) : '');
-      }
+      const pct = cd > 0.02 ? Math.min(100, (cd / sk.cd) * 100).toFixed(1) : '0';
+      const cdTxt = !unlocked ? '🔒' : (cd > 0.05 ? cd.toFixed(1) : '');
+      const kLbl = getSlotKeyLabel(idx);
+      const sig = `${kLbl}|${cd > 0.02 ? 1 : 0}|${lowMana ? 1 : 0}|${unlocked ? 1 : 0}|${pct}|${cdTxt}`;
+      if (sig === r.sig) continue;
+      r.sig = sig;
+      if (r.keyEl) r.keyEl.textContent = kLbl;
+      r.btn.classList.toggle('is-cd', cd > 0.02);
+      r.btn.classList.toggle('low-mana', lowMana);
+      r.btn.classList.toggle('is-locked', !unlocked);
+      if (r.mask) r.mask.style.height = pct + '%';
+      if (r.txt) r.txt.textContent = cdTxt;
     }
   }
 

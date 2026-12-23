@@ -367,7 +367,7 @@
     ctx.imageSmoothingEnabled = false;
 
     // 1) Soft Foot Compass Arrow around Hero pointing toward Active Objective (hidden inside house interiors!)
-    if (state.showArrow && !zone.isHouseInterior && (!window.GAME_SETTINGS || window.GAME_SETTINGS.objectiveArrow !== false)) {
+    if (false && state.showArrow && !zone.isHouseInterior && !window.COMPASS_NAV) {
       const obj = getActiveObjective(zone);
       if (obj) {
         const dist = Math.hypot(obj.gx - hero.gx, obj.gy - hero.gy);
@@ -407,7 +407,7 @@
     const aniAssets = (window.GAME_ASSETS && window.GAME_ASSETS.animals) ? window.GAME_ASSETS.animals : {};
     const koiSpr = aniAssets.ani_koi_fish && aniAssets.ani_koi_fish.img ? aniAssets.ani_koi_fish.img : null;
     for (const r of (state.ripples[rk] || [])) {
-      if (r.cd > 0 || Math.hypot(hero.gx - r.gx, hero.gy - r.gy) > 42) continue;
+      if (r.cd > 0 || ((hero.gx - r.gx) * (hero.gx - r.gx) + (hero.gy - r.gy) * (hero.gy - r.gy)) > 1296) continue;
       const rw = gridToWorld(r.gx, r.gy);
       const ry = getGroundScreenY(r.gx, r.gy, LAND_ELEV, 0);
       const t = (now * 0.002 + r.gx) % 1;
@@ -432,7 +432,7 @@
 
     // 5) Wildlife (9 crisp RGBA ani_* sprites per biome, imageSmoothingEnabled = false!)
     for (const cr of (state.critters[rk] || [])) {
-      if (Math.hypot(hero.gx - cr.gx, hero.gy - cr.gy) > 45) continue;
+      if (((hero.gx - cr.gx) * (hero.gx - cr.gx) + (hero.gy - cr.gy) * (hero.gy - cr.gy)) > 1296) continue;
       const cw = gridToWorld(cr.gx, cr.gy);
       const cy = getGroundScreenY(cr.gx, cr.gy, LAND_ELEV, 0);
       if (cr.kind === 'ambient') {

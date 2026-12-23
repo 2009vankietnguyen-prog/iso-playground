@@ -318,7 +318,10 @@
       r(3, 15, 8, 16, c1); r(37, 15, 8, 16, c1); // armored arms
       r(37, 5, 4, 34, '#7d4d2c'); r(32, 4, 14, 9, '#3d414f'); r(34, 6, 10, 5, ac); // molten sledgehammer
     }
-    return outlineCanvas(c, '#16132b');
+    outlineCanvas(c, '#16132b');
+    const gpuC = document.createElement('canvas'); gpuC.width = 48; gpuC.height = 48;
+    const gg = gpuC.getContext('2d'); gg.imageSmoothingEnabled = false; gg.drawImage(c, 0, 0);
+    return gpuC;
   }
 
   function getMonsterSprite(def) {

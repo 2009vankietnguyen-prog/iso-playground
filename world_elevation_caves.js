@@ -1081,6 +1081,9 @@
    * plus cluster rocks along elevation cliff bases.
    */
   function buildScatterAndCliffRocks(zone, regionKey, T, SPRITES, addProp, smoothNoise, hash2, CHUNK_SIZE) {
+    // v31: Removed unnecessary 2px procedural grass/pebble/crack scatter (faster load + 60+ FPS!)
+    zone.scatterChunks = null;
+    return;
     const N = zone.size;
     const zChunks = zone.chunkCount || Math.ceil(N / CHUNK_SIZE);
     const scatterChunks = Array.from({ length: zChunks * zChunks }, () => []);
@@ -1206,7 +1209,8 @@
   /**
    * Fast 60 FPS renderer for non-colliding ground scatter layer inside visible chunks.
    */
-  function drawScatterChunk(ctx, list, zone, getGroundScreenY, LAND_ELEV, minWX, maxWX, minWY, maxWY) {
+  function drawScatterChunk() { return; }
+  function _unusedDrawScatterChunk(ctx, list, zone, getGroundScreenY, LAND_ELEV, minWX, maxWX, minWY, maxWY) {
     if (!list || !list.length) return;
     for (let i = 0; i < list.length; i++) {
       const s = list[i];

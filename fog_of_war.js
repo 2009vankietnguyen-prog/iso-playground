@@ -2,11 +2,11 @@
   'use strict';
 
   window.GAME_SETTINGS = Object.assign({
-    worldFog: true
+    worldFog: false
   }, window.GAME_SETTINGS || {});
 
   const CELL_STRIDE = 5; // 5x5 tiles per fog cell (640/5 = 128x128 grid -> <0.25ms/frame!)
-  const SCALE = 0.24;    // Low-res offscreen fog canvas for buttery 60 FPS feathered clouds
+  const SCALE = 0.18;    // Low-res offscreen fog canvas for buttery 60 FPS feathered clouds
 
   const BIOME_FOG = {
     MEADOW:  { base: [232, 240, 248], hi: [250, 248, 236], shadow: [188, 206, 224] },
@@ -147,7 +147,7 @@
     if (!zone || zone.isCave || zone.isInterior) return;
     if (!cam || cam.zoom < 0.48) return; // Skip fog puffs in Full-Map Overview LOD!
     if (debugOn) return; // Auto-hide during F3 Debug inspection
-    if (window.GAME_SETTINGS && window.GAME_SETTINGS.worldFog === false) return;
+    if ((window.PERF_PROFILER && !window.PERF_PROFILER.toggles.fog) || (window.GAME_SETTINGS && window.GAME_SETTINGS.worldFog === false)) return;
 
     const N = zone.size;
     const tc = zone.townCenter || (N >= 1400 && window.WORLD_BORDERS && window.WORLD_BORDERS.TOWN_CENTER) || { gx: Math.floor(N / 2), gy: Math.floor(N / 2) };
@@ -168,7 +168,7 @@
     }
 
     const camSig = `${Math.round(cam.x)}|${Math.round(cam.y)}|${cam.zoom.toFixed(2)}|${rk}|${fw}x${fh}`;
-    if (fogCanvas._lastSig === camSig && (now - (fogCanvas._lastDrawMs || 0)) < 110 && !fogCanvas._hadFade) {
+    if (fogCanvas._lastSig === camSig && (now - (fogCanvas._lastDrawMs || 0)) < 220 && !fogCanvas._hadFade) {
       if (fogCanvas._drewAny) { ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(fogCanvas, 0, 0, W, H); ctx.restore(); }
       return;
     }
