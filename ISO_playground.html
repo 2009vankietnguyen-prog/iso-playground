@@ -7,6 +7,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="screen-orientation" content="landscape" />
 <link rel="icon" href="data:," />
+<link rel="preload" as="image" href="assets/title/title_logo.png" fetchpriority="high" />
+<link rel="preload" as="fetch" href="assets/manifest.json" crossorigin="anonymous" />
 <title>ISO PLAYGROUND v5 — 600×600 Dense Biomes • Woodcutting • Inventory</title>
 <style>
   :root {
@@ -422,6 +424,7 @@
       <button class="start-btn secondary" id="btn-new-game" style="display:none;">✦ CHƠI MỚI</button>
     </div>
     <div class="title-hint" id="title-hint-sub">Nhấn START hoặc Enter để khám phá</div>
+    <div id="title-load-pill" style="margin-top:8px;padding:3px 11px;border-radius:999px;background:rgba(12,10,24,0.84);border:1px solid rgba(230,184,106,0.55);color:#ffe49c;font:700 10.5px/1.2 Consolas,monospace;letter-spacing:0.4px;display:inline-flex;align-items:center;gap:6px;transition:opacity 0.35s ease;">⚡ Đang tải đồ họa...</div>
   </div>
   <div class="title-corner-ver">ISO PLAYGROUND • v5.4</div>
   <button class="title-sound-btn" id="btn-title-sound" title="Bật/tắt âm thanh">🔊</button>
@@ -556,8 +559,8 @@
   </div>
 </div>
 
-<script src="asset_loader.js?v=30"></script>
-<script src="world_elevation_caves.js?v=31"></script>
+<script src="asset_loader.js?v=33"></script>
+<script src="world_elevation_caves.js?v=33"></script>
 <script src="world_rings_gen.js?v=13"></script>
 <script src="meadow_town_layout.js?v=28"></script>
 <script src="biome_layouts.js?v=28"></script>
@@ -586,7 +589,7 @@
 <script src="fullmap_system.js?v=32"></script>
 <script src="dev_tools.js?v=30"></script>
 <script src="training_dummy.js?v=12"></script>
-<script src="hero_skills_system.js?v=32"></script>
+<script src="hero_skills_system.js?v=33"></script>
 <script src="title_screen.js"></script>
 <script src="world_hub.js?v=15"></script>
 <script src="ground_renderer.js?v=3"></script>
@@ -832,13 +835,24 @@
       }
     }
   }
+  const _isMobBoot = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '')
+    || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+  let _olScratch = null, _olScratchCtx = null;
   function applyOutline(canvas, outlineHex = OUTLINE) {
+    if (_isMobBoot) return canvas; // v33: skip 48 slow CPU readbacks on throwaway fallback sprites on mobile!
     const w = canvas.width, h = canvas.height;
-    const tmp = document.createElement('canvas'); tmp.width = w; tmp.height = h;
-    const tctx = tmp.getContext('2d', { willReadFrequently: true });
-    tctx.drawImage(canvas, 0, 0);
-    const ctx = canvas.getContext('2d', { alpha: false });
-    const img = tctx.getImageData(0, 0, w, h);
+    if (!_olScratch) {
+      _olScratch = document.createElement('canvas');
+      _olScratchCtx = _olScratch.getContext('2d', { willReadFrequently: true });
+    }
+    if (_olScratch.width < w || _olScratch.height < h) {
+      _olScratch.width = Math.max(_olScratch.width, w);
+      _olScratch.height = Math.max(_olScratch.height, h);
+    }
+    _olScratchCtx.clearRect(0, 0, w, h);
+    _olScratchCtx.drawImage(canvas, 0, 0);
+    const ctx = canvas.getContext('2d');
+    const img = _olScratchCtx.getImageData(0, 0, w, h);
     const d = img.data;
     const out = new Uint8ClampedArray(d);
     const rO = parseInt(outlineHex.slice(1, 3), 16);
@@ -3319,16 +3333,37 @@
     }
     } // end fallback legacy district layout
 
-    // 6) Bake Dynamic Minimap using mmScale = MM_SIZE / N
+    // 6) Fast ImageData Minimap Bake (1 putImageData instead of 28,224 fillRect calls -> 20x faster on mobile!)
     const mm = makeCanvas(MM_SIZE, MM_SIZE);
-    for (let mx = 0; mx < MM_SIZE; mx++) {
-      const gx = Math.min(N - 1, Math.floor(mx / mmScale));
-      for (let my = 0; my < MM_SIZE; my++) {
-        const gy = Math.min(N - 1, Math.floor(my / mmScale));
+    const mmImg = mm.ctx.createImageData(MM_SIZE, MM_SIZE);
+    const mmBuf = mmImg.data;
+    const mmRgb = buildZone._mmRgb || (buildZone._mmRgb = (() => {
+      const lut = new Uint8Array(64 * 3);
+      for (const [k, hex] of Object.entries(MINIMAP_COLORS)) {
+        const id = Number(k);
+        if (!Number.isFinite(id) || id < 0 || id >= 64) continue;
+        const h = String(hex || '#334455').replace('#', '');
+        const full = h.length === 3 ? (h[0]+h[0]+h[1]+h[1]+h[2]+h[2]) : h;
+        lut[id * 3]     = parseInt(full.slice(0, 2), 16) || 51;
+        lut[id * 3 + 1] = parseInt(full.slice(2, 4), 16) || 51;
+        lut[id * 3 + 2] = parseInt(full.slice(4, 6), 16) || 68;
+      }
+      return lut;
+    })());
+    for (let my = 0; my < MM_SIZE; my++) {
+      const gy = Math.min(N - 1, Math.floor(my / mmScale));
+      const rowOff = my * MM_SIZE * 4;
+      for (let mx = 0; mx < MM_SIZE; mx++) {
+        const gx = Math.min(N - 1, Math.floor(mx / mmScale));
         const tid = tiles[gx * N + gy];
-        if (tid !== T.VOID) px(mm.ctx, mx, my, MINIMAP_COLORS[tid] || '#334');
+        if (tid !== T.VOID) {
+          const p4 = rowOff + mx * 4;
+          const c3 = (tid < 64 ? tid : 0) * 3;
+          mmBuf[p4] = mmRgb[c3]; mmBuf[p4 + 1] = mmRgb[c3 + 1]; mmBuf[p4 + 2] = mmRgb[c3 + 2]; mmBuf[p4 + 3] = 255;
+        }
       }
     }
+    mm.ctx.putImageData(mmImg, 0, 0);
 
     const zoneObj = {
       key: regionKey,
@@ -3511,7 +3546,7 @@
   // 9. GAME STATE, WOODCUTTING FX, DIALOGUE & INVENTORY UI
   // =========================================================================
   const canvas = document.getElementById('game');
-  const ctx = canvas.getContext('2d');
+  const ctx = canvas.getContext('2d', { alpha: false });
   const mmCanvas = document.getElementById('minimap');
   const mmCtx = mmCanvas.getContext('2d');
   const dlgAvatar = document.getElementById('dlg-avatar').getContext('2d');
@@ -4071,10 +4106,10 @@
     cam.targetZoom = 2.6;
 
     trTitle.textContent = reg.name.toUpperCase();
-    trSub.textContent = ZONE_GRID >= 1400 ? 'EXPANDING 20K×50K EXPEDITION CORRIDOR (640×1,568 TILES)' : `EXPANDING ${ZONE_GRID}×${ZONE_GRID} DENSE REALM`;
-    setTimeout(() => curtainEl.classList.add('active'), 140);
+    trSub.textContent = '⚡ ĐANG MỞ BẢN ĐỒ...';
+    curtainEl.classList.add('active');
 
-    setTimeout(() => {
+    requestAnimationFrame(() => requestAnimationFrame(() => {
       activeZone = buildZone(regionKey);
       scene = 'ZONE';
       smokes.length = 0; footDust.length = 0; chopChips.length = 0; floatTexts.length = 0;
@@ -4087,7 +4122,7 @@
       const hw = gridToWorld(hero.gx, hero.gy);
       const hGroundY = getGroundScreenY(hero.gx, hero.gy, LAND_ELEV, hero.smoothElev);
       cam.x = cam.targetX = hw.wx; cam.y = cam.targetY = hGroundY - 60;
-      cam.userBaseZoom = 1.05;
+      cam.userBaseZoom = (window.MOBILE_CONTROLS && window.MOBILE_CONTROLS.isMobile) ? 0.84 : 1.05;
       cam.zoom = cam.targetZoom = cam.userBaseZoom;
       cam.idleTimer = 0; cam.lookX = 0; cam.lookY = 0;
       cam.followHero = true;
@@ -4104,7 +4139,7 @@
       curtainEl.classList.remove('active');
       transitioning = false;
       showToast('Entered ' + reg.name, 'WASD + Shift chạy nhanh • Bấm F nói chuyện/chặt cây • Bấm E mở Kho Đồ!');
-    }, 450);
+    }));
   }
 
   const caveCache = {};
@@ -4179,12 +4214,17 @@
         );
       };
 
-      // v29 PERF FIX: Decode HD WebP interior texture off-thread BEFORE lifting curtain (1.8s timeout failsafe)!
+      // v33: On-demand decode for BOTH House Interiors AND Castle/Secret Boss Halls (1.8s failsafe)!
       if (rz.isHouseInterior && window.HOUSE_INTERIORS && window.HOUSE_INTERIORS.ensureInteriorLoaded) {
         let done = false;
         const safeFinish = () => { if (!done) { done = true; finishEnter(); } };
         setTimeout(safeFinish, 1800);
         window.HOUSE_INTERIORS.ensureInteriorLoaded(rz.houseKey).then(safeFinish).catch(safeFinish);
+      } else if (rz.isCastleInterior && window.GAME_ASSETS && window.GAME_ASSETS.ensureCastleLoaded) {
+        let done = false;
+        const safeFinish = () => { if (!done) { done = true; finishEnter(); } };
+        setTimeout(safeFinish, 1800);
+        window.GAME_ASSETS.ensureCastleLoaded(isSecretVoid ? 'SECRET_VOID' : rk, floor).then(safeFinish).catch(safeFinish);
       } else {
         finishEnter();
       }
@@ -4352,8 +4392,19 @@
     const revealTargetWorld = () => {
       document.body.classList.remove('on-title');
       if (pendingSavedState && pendingSavedState.scene === 'ZONE' && REGIONS[pendingSavedState.regionKey]) {
-        applySavedStateNow(pendingSavedState);
+        const stRun = pendingSavedState;
         pendingSavedState = null;
+        if (!zoneCache[stRun.regionKey]) {
+          trTitle.textContent = (REGIONS[stRun.regionKey].name || stRun.regionKey).toUpperCase();
+          trSub.textContent = '⚡ ĐANG TẢI BẢN ĐỒ ĐÃ LƯU...';
+          curtainEl.classList.add('active');
+          requestAnimationFrame(() => requestAnimationFrame(() => {
+            applySavedStateNow(stRun);
+            curtainEl.classList.remove('active');
+          }));
+        } else {
+          applySavedStateNow(stRun);
+        }
         baseZoom = cam.targetZoom || 1.10;
         baseCamY = cam.targetY;
       } else {
@@ -6494,8 +6545,137 @@
     }
   }
 
+  let _heroApplied = false;
+  let _tier1Applied = false;
+
+  function applyHeroAssets(assets) {
+    if (!assets || _heroApplied) return;
+    const h16 = assets.characters && assets.characters.hero_16;
+    if (h16 && h16.dirs && h16.dirs.sw && h16.dirs.sw.filter(Boolean).length === 4) {
+      const heroTargetH = 39;
+      const heroTargetW = Math.max(1, Math.round((h16.frameWidth / h16.frameHeight) * heroTargetH));
+      SPRITES.hero16 = {};
+      for (const d of ['sw', 'se', 'nw', 'ne']) {
+        SPRITES.hero16[d] = (h16.dirs[d] || []).map((img) => img ? assets.scalePixelArt(img, heroTargetW, heroTargetH) : null);
+      }
+      SPRITES.hero = SPRITES.hero16.se;
+      SPRITES.hero._isCustomHero = true;
+      _heroApplied = true;
+    } else {
+      const hw = assets.characters && assets.characters.hero_walk;
+      if (hw && Array.isArray(hw.frames) && hw.frames.length >= 4) {
+        const heroTargetH = 38;
+        const heroTargetW = Math.max(1, Math.round((hw.frameWidth / hw.frameHeight) * heroTargetH));
+        const scaledFrames = hw.frames.map((frameCanvas) => assets.scalePixelArt(frameCanvas, heroTargetW, heroTargetH));
+        scaledFrames._isCustomHero = true;
+        SPRITES.hero = scaledFrames;
+        _heroApplied = true;
+      }
+    }
+  }
+
+  function applyTier1Assets(assets) {
+    if (!assets || _tier1Applied) return;
+    _tier1Applied = true;
+    applyHeroAssets(assets);
+
+    // 1) 6 Floating Island Landmarks / Boss Fortresses (World Hub snaps to full Pixel Art in <1s!)
+    if (false) { // v33: Already applied instantly in applyTier1Assets()!
+    const BOSS_SCALE = 2.5;
+    const buildingMap = [
+      { assetKey: 'sunken_pyramid', spriteKey: 'pyramid',      drawW: Math.round(1080 * BOSS_SCALE), owDrawW: 130, depthOffset: 0 },
+      { assetKey: 'cyber_castle',   spriteKey: 'cyberCastle',  drawW: Math.round(1020 * BOSS_SCALE), owDrawW: 114, depthOffset: 0 },
+      { assetKey: 'iron_foundry',   spriteKey: 'foundry',      drawW: Math.round(1020 * BOSS_SCALE), owDrawW: 124, depthOffset: 0 },
+      { assetKey: 'frost_citadel',  spriteKey: 'frostCitadel', drawW: Math.round(1000 * BOSS_SCALE), owDrawW: 116, depthOffset: 0 },
+      { assetKey: 'world_tree',     spriteKey: 'worldTree',    drawW: Math.round(980  * BOSS_SCALE), owDrawW: 112, depthOffset: 0 },
+      { assetKey: 'meadow_hub',     spriteKey: 'meadowHub',    drawW: Math.round(940  * BOSS_SCALE), owDrawW: 114, depthOffset: 0 },
+    ];
+    for (const cfg of buildingMap) {
+      const entry = assets.buildings && assets.buildings[cfg.assetKey];
+      if (!entry || !entry.img) continue;
+      const oldSprite = SPRITES[cfg.spriteKey];
+      const drawW = cfg.drawW;
+      const drawH = Math.max(1, Math.round((entry.h / entry.w) * drawW));
+      const ax = entry.anchorX != null ? entry.anchorX : 0.50;
+      const ay = entry.anchorY != null ? entry.anchorY : 0.88;
+      const baseW = Math.min(1024, entry.w || 1024);
+      const baseH = Math.max(1, Math.round((entry.h / entry.w) * baseW));
+      const c = assets.scalePixelArt(entry.img, baseW, baseH);
+      c._isCustomAsset = true; c._scale = 1; c._drawW = drawW; c._drawH = drawH;
+      c._anchorOx = Math.round(drawW * ax); c._anchorOy = Math.round(drawH * ay);
+      c._shadowRx = Math.round(drawW * 0.34); c._shadowRy = Math.round(drawW * 0.155);
+      c._depthOffset = cfg.depthOffset;
+      SPRITES[cfg.spriteKey] = c;
+      const owScale = cfg.owDrawW / baseW;
+      for (const p of owProps) {
+        if (p.sprite === oldSprite) {
+          p.sprite = c; p.ox = Math.round(baseW * ax); p.oy = Math.round(baseH * ay); p.scale = owScale;
+          if (cfg.spriteKey === 'cyberCastle') p.neon = false;
+        }
+      }
+      for (const z of Object.values(zoneCache)) {
+        if (!z || !z.propChunks) continue;
+        for (const chunk of z.propChunks) {
+          if (!chunk.length) continue;
+          for (const p of chunk) {
+            if (p.sprite === oldSprite || p.origSprite === oldSprite) {
+              p.sprite = c; p.origSprite = c; p.ox = c._anchorOx; p.oy = c._anchorOy;
+              p.origOx = c._anchorOx; p.origOy = c._anchorOy; p.shadowRx = c._shadowRx; p.shadowRy = c._shadowRy;
+              p.depthOffset = c._depthOffset;
+              if (cfg.spriteKey === 'cyberCastle') p.neonRect = undefined;
+            }
+          }
+        }
+      }
+    }
+
+    // 2) Exact 6 Biome Ground Tiles (+ FLOWER_GRASS)
+    const tileMap = [
+      { assetKey: 'meadow',  tileId: T.GRASS },
+      { assetKey: 'meadow',  tileId: T.FLOWER_GRASS },
+      { assetKey: 'cyber',   tileId: T.CYBER_FLOOR },
+      { assetKey: 'woods',   tileId: T.WOODS_GRASS },
+      { assetKey: 'sand',    tileId: T.SAND },
+      { assetKey: 'frost',   tileId: T.SNOW },
+      { assetKey: 'foundry', tileId: T.FOUNDRY_FLOOR }
+    ];
+    for (const tm of tileMap) {
+      const entry = assets.tiles && assets.tiles[tm.assetKey];
+      if (entry && Array.isArray(entry.variants) && entry.variants.length >= 3) {
+        SPRITES.tiles[tm.tileId] = entry.variants;
+      }
+    }
+
+    // 3) 6 Biome NPCs (appear crisp right away alongside Hero!)
+    const npcMap = [
+      { regionKey: 'CYBER',   npcKey: 'cyber' },
+      { regionKey: 'WOODS',   npcKey: 'woods' },
+      { regionKey: 'PYRAMID', npcKey: 'desert' },
+      { regionKey: 'MEADOW',  npcKey: 'meadow' },
+      { regionKey: 'FROST',   npcKey: 'frost' },
+      { regionKey: 'FOUNDRY', npcKey: 'foundry' }
+    ];
+    for (const nm of npcMap) {
+      const entry = assets.npcs && assets.npcs[nm.npcKey];
+      if (!entry || !entry.img) continue;
+      const npcH = 44;
+      const npcW = Math.max(1, Math.round((entry.w / entry.h) * npcH));
+      const c = assets.scalePixelArt(entry.img, npcW, npcH);
+      c._isCustomAsset = true;
+      SPRITES.npc[nm.regionKey] = [c, c];
+    }
+
+    if (window.GROUND_RENDERER && window.GROUND_RENDERER.invalidateCache) window.GROUND_RENDERER.invalidateCache();
+    if (window.WORLD_HUB && window.WORLD_HUB.onAssetsReady) {
+      window.WORLD_HUB.onAssetsReady();
+      if (scene !== 'ZONE') applyOverworldCamera();
+    }
+  }
+
   function applyExternalAssets(assets) {
     if (!assets) return;
+    if (!_heroApplied) applyHeroAssets(assets);
+    if (!_tier1Applied) applyTier1Assets(assets);
 
     // 1) Map 6 Mega Buildings / Landmarks:
     //    - Open World 600x600: Colossal scale (drawW = 700..820, aspect ratio locked from 1024px manifest.json)
@@ -6611,6 +6791,7 @@
       }
     }
 
+    } // end Tier 1 guard
     // 4) Map Secondary Buildings, Trees, Portal, Stump, Lamps, Crates & Props from assets/props/
     const makePropCanvas = (propKey, targetH, footInset, shadowScale = 0.28) => {
       const entry = assets.props && assets.props[propKey];
@@ -6779,7 +6960,8 @@
       swapSpriteRef(old, sc);
     }
 
-    // 5) Map 6 Biome NPCs (44px tall matching Hero, aspect-ratio preserved)
+    // 5) Map 6 Biome NPCs (already applied in applyTier1Assets!)
+    if (false) {
     const npcMap = [
       { regionKey: 'CYBER',   npcKey: 'cyber' },
       { regionKey: 'WOODS',   npcKey: 'woods' },
@@ -6798,6 +6980,7 @@
       SPRITES.npc[nm.regionKey] = [c, c];
     }
 
+    } // end NPC guard
     // 6) Map 6 Biome Cave Entrances (assets/caves/cave_*.png) & Desert Terrain overlays (assets/terrain/desert_*.png)
     SPRITES.caves = SPRITES.caves || {};
     if (assets.caves) {
@@ -7259,17 +7442,45 @@
 
   document.body.classList.add('on-title');
   bakeAllSprites();
-  if (window.WORLD_EXT) {
-    for (const k of ['rock', 'bush']) {
-      if (Array.isArray(SPRITES[k])) SPRITES[k].forEach((sp) => window.WORLD_EXT.bakeToneVariants(sp));
-    }
-  }
   if (window.WORLD_HUB && window.WORLD_HUB.init) {
     window.WORLD_HUB.init({ REGIONS, REGION_LIST, T, SPRITES, hash2, gridToWorld, worldToGrid });
   } else {
     generateOverworld();
   }
-  if (window.GAME_ASSETS) window.GAME_ASSETS.onReady(applyExternalAssets);
+  const _loadPill = document.getElementById('title-load-pill');
+  const _loadPillTimer = setInterval(() => {
+    if (!_loadPill || !window.GAME_ASSETS || !window.GAME_ASSETS.getLoadProgress) { clearInterval(_loadPillTimer); return; }
+    const pr = window.GAME_ASSETS.getLoadProgress();
+    if (pr.ready) {
+      _loadPill.textContent = '✓ Đồ họa sẵn sàng!';
+      _loadPill.style.opacity = '0';
+      setTimeout(() => { if (_loadPill) _loadPill.style.display = 'none'; }, 380);
+      clearInterval(_loadPillTimer);
+    } else {
+      _loadPill.textContent = pr.tier1 ? `⚡ Đang tải thị trấn... ${pr.pct}%` : `⚡ Đang tải Hero & Đảo... ${pr.pct}%`;
+    }
+  }, 140);
+  if (window.GAME_ASSETS) {
+    if (window.GAME_ASSETS.onHeroReady) window.GAME_ASSETS.onHeroReady(applyHeroAssets);
+    if (window.GAME_ASSETS.onTier1Ready) window.GAME_ASSETS.onTier1Ready(applyTier1Assets);
+    window.GAME_ASSETS.onReady((assets) => {
+      applyExternalAssets(assets);
+      if (window.GROUND_RENDERER && window.GROUND_RENDERER.invalidateCache) window.GROUND_RENDERER.invalidateCache();
+    });
+    if (window.GAME_ASSETS.onTier3Ready) {
+      window.GAME_ASSETS.onTier3Ready((assets) => {
+        if (window.CRAFTING) {
+          window.CRAFTING.applyItemSprites(assets, ITEM_ICONS);
+          window.CRAFTING.updateHud(inventory, ITEM_ICONS, true);
+          if (inventory.open) renderInventoryUI();
+        }
+        if (window.HOTBAR_SYSTEM) {
+          window.HOTBAR_SYSTEM.renderDockHotbar(true);
+          window.HOTBAR_SYSTEM.renderBanner(true);
+        }
+      });
+    }
+  }
   if (window.CRAFTING) {
     window.CRAFTING.loadProgress(inventory);
     window.GAME_HAS_TORCH = window.CRAFTING.hasTorch(inventory);

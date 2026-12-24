@@ -5,7 +5,15 @@
 
   const state = {
     ready: false,
+    heroReady: false,
+    tier1Ready: false,
+    tier3Ready: false,
     loading: false,
+    _heroCallbacks: [],
+    _tier1Callbacks: [],
+    _tier3Callbacks: [],
+    _progLoaded: 0,
+    _progTotal: 1,
     error: null,
     manifest: null,
     buildings: {},
@@ -23,6 +31,34 @@
     caves: {},
     characters: {},
     _callbacks: [],
+    onHeroReady(cb) {
+      if (typeof cb !== 'function') return;
+      if (this.heroReady) {
+        try { cb(this); } catch (err) { console.error('[GAME_ASSETS] onHeroReady callback error:', err); }
+      } else {
+        this._heroCallbacks.push(cb);
+      }
+    },
+    onTier1Ready(cb) {
+      if (typeof cb !== 'function') return;
+      if (this.tier1Ready) {
+        try { cb(this); } catch (err) { console.error('[GAME_ASSETS] onTier1Ready callback error:', err); }
+      } else {
+        this._tier1Callbacks.push(cb);
+      }
+    },
+    onTier3Ready(cb) {
+      if (typeof cb !== 'function') return;
+      if (this.tier3Ready) {
+        try { cb(this); } catch (err) { console.error('[GAME_ASSETS] onTier3Ready callback error:', err); }
+      } else {
+        this._tier3Callbacks.push(cb);
+      }
+    },
+    getLoadProgress() {
+      const pct = Math.min(100, Math.round((this._progLoaded / Math.max(1, this._progTotal)) * 100));
+      return { hero: this.heroReady, tier1: this.tier1Ready, ready: this.ready, tier3: this.tier3Ready, loaded: this._progLoaded, total: this._progTotal, pct };
+    },
     onReady(cb) {
       if (typeof cb !== 'function') return;
       if (this.ready) {
@@ -35,13 +71,50 @@
 
   window.GAME_ASSETS = state;
 
-  function loadImage(src) {
+  function loadImage(src, priority = 'auto') {
     return new Promise((resolve, reject) => {
       const img = new Image();
+      img.decoding = 'async';
+      try { if (priority && 'fetchPriority' in img) img.fetchPriority = priority; } catch (_) {}
       img.onload = () => resolve(img);
       img.onerror = () => reject(new Error(`Failed to load image: ${src}`));
       img.src = src;
     });
+  }
+
+  function isLikelyMobile() {
+    try {
+      return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '')
+        || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+    } catch (_) { return false; }
+  }
+
+  function detectSavedBiome() {
+    try {
+      const raw = localStorage.getItem('iso_playground_state_v1');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.regionKey) return String(parsed.regionKey).toUpperCase();
+      }
+    } catch (_) {}
+    return 'MEADOW';
+  }
+
+  async function runPool(factories, concurrency, yieldMs = 0) {
+    if (!factories || !factories.length) return;
+    let nextIdx = 0;
+    const workers = [];
+    const lim = Math.max(1, Math.min(concurrency, factories.length));
+    for (let w = 0; w < lim; w++) {
+      workers.push((async () => {
+        while (nextIdx < factories.length) {
+          const idx = nextIdx++;
+          try { await factories[idx](); } catch (_) {}
+          if (yieldMs > 0) await new Promise((r) => setTimeout(r, yieldMs));
+        }
+      })());
+    }
+    await Promise.all(workers);
   }
 
 
@@ -479,23 +552,234 @@
     return 'assets/characters/hero_sw_0.png';
   };
 
+const _castlePromises = Object.create(null);
+  const _skillVfxPromises = Object.create(null);
+
+  // Lazy On-Demand Skill VFX 7x7 Loader (instant load on cast if not yet trickled!)
+  function ensureSkillVfxLoaded(sid) {
+    if (!sid) return Promise.resolve(null);
+    state.skillVfx = state.skillVfx || {};
+    if (state.skillVfx[sid]) return Promise.resolve(state.skillVfx[sid]);
+    if (_skillVfxPromises[sid]) return _skillVfxPromises[sid];
+    const vFile = `assets/vfx/vfx_${sid}.png`;
+    const ver = (sid === 'black_hole') ? '?v=26' : '?v=23';
+    const p = loadImage(vFile + ver, 'low')
+      .then((img) => {
+        const iw = img.naturalWidth || img.width;
+        const ih = img.naturalHeight || img.height;
+        let cols = 3, rows = 3, subSteps = 1;
+        if (sid === 'black_hole' && iw === 768 && ih === 768) {
+          cols = 4; rows = 4; subSteps = 2;
+        } else if (iw >= 900 && ih >= 900) {
+          cols = 7; rows = 7; subSteps = 6;
+        }
+        const entry = { img, cols, rows, frames: cols * rows, subSteps, fw: Math.floor(iw / cols), fh: Math.floor(ih / rows), file: vFile };
+        state.skillVfx[sid] = entry;
+        delete _skillVfxPromises[sid];
+        return entry;
+      })
+      .catch(() => { delete _skillVfxPromises[sid]; return null; });
+    _skillVfxPromises[sid] = p;
+    return p;
+  }
+
+  // Lazy On-Demand Castle Hall + Boss Sprite Loader (only downloads the exact Citadel/Floor you enter!)
+  function ensureCastleLoaded(regionKey, floor = 1) {
+    state.castleInteriors = state.castleInteriors || {};
+    state.bosses = state.bosses || {};
+    const rk = String(regionKey || 'MEADOW').toUpperCase();
+    const fl = Number(floor) || 1;
+    const cacheKey = `${rk}_f${fl}`;
+    if (_castlePromises[cacheKey]) return _castlePromises[cacheKey];
+
+    const jobs = [];
+    const manifest = state.manifest || {};
+
+    if (rk === 'SECRET_VOID' || fl === 4) {
+      if (!state.castleInteriors.secret_void) {
+        jobs.push(
+          loadImage('assets/interiors/castle_interior_secret_void.png?v=21', 'high')
+            .then((img) => {
+              state.castleInteriors.secret_void = { img, w: img.naturalWidth, h: img.naturalHeight, file: 'assets/interiors/castle_interior_secret_void.png' };
+            })
+            .catch(() => {})
+        );
+      }
+      for (const sk of ['boss_secret_void', 'boss_secret_void_p2']) {
+        if (state.bosses[sk]) continue;
+        const sFile = `assets/bosses/${sk}.png`;
+        jobs.push(
+          loadImage(sFile + '?v=21', 'high')
+            .then((img) => {
+              const cleaned = processBossSprite(img);
+              state.bosses[sk] = { img: cleaned.img, w: cleaned.w, h: cleaned.h, file: sFile };
+            })
+            .catch(() => {})
+        );
+      }
+    } else {
+      const ckMap = { MEADOW: 'meadow', WOODS: 'woods', PYRAMID: 'desert', FROST: 'frost', FOUNDRY: 'foundry', CYBER: 'neon' };
+      const ck = ckMap[rk] || 'meadow';
+      const meta = manifest.castle_interiors && manifest.castle_interiors[ck];
+      const baseFile = meta ? meta.file : `assets/interiors/castle_interior_${ck}.png`;
+
+      if (!state.castleInteriors[ck]) {
+        jobs.push(
+          loadImage(baseFile, 'high')
+            .then((img) => {
+              state.castleInteriors[ck] = { img, w: img.naturalWidth, h: img.naturalHeight, file: baseFile };
+            })
+            .catch(() => {})
+        );
+      }
+      if (fl === 2 || fl === 3) {
+        const fKey = `${ck}_f${fl}`;
+        if (!state.castleInteriors[fKey]) {
+          const fFile = baseFile.replace(/\.png(\?.*)?$/i, `_f${fl}.png`);
+          jobs.push(
+            loadImage(fFile + '?v=18', 'high')
+              .then((img) => {
+                state.castleInteriors[fKey] = { img, w: img.naturalWidth, h: img.naturalHeight, file: fFile };
+              })
+              .catch(() => {})
+          );
+        }
+      }
+
+      const bk = `boss_${ck}`;
+      const bMeta = manifest.bosses && manifest.bosses[bk];
+      const bBase = bMeta ? bMeta.file : `assets/bosses/${bk}.png`;
+      const bossKeys = fl === 2 ? [bk, bk + '_f2', bk + '_p2'] : (fl === 3 ? [bk, bk + '_f3', bk + '_p2'] : [bk, bk + '_p2']);
+      for (const k of bossKeys) {
+        if (state.bosses[k]) continue;
+        const bFile = (k === bk) ? bBase : bBase.replace(/\.png(\?.*)?$/i, `${k.slice(bk.length)}.png`);
+        const src = bFile + (bFile.includes('?') ? '&v=19' : '?v=19');
+        jobs.push(
+          loadImage(src, 'high')
+            .then((img) => {
+              const cleaned = processBossSprite(img);
+              state.bosses[k] = { img: cleaned.img, w: cleaned.w, h: cleaned.h, file: bFile };
+            })
+            .catch(() => {})
+        );
+      }
+    }
+
+    if (!jobs.length) return Promise.resolve(true);
+    const p = Promise.all(jobs).then(() => { delete _castlePromises[cacheKey]; return true; });
+    _castlePromises[cacheKey] = p;
+    return p;
+  }
+
+  state.ensureSkillVfxLoaded = ensureSkillVfxLoaded;
+  state.ensureCastleLoaded = ensureCastleLoaded;
+  state.loadHouseInterior = (hik) => {
+    if (window.HOUSE_INTERIORS && window.HOUSE_INTERIORS.ensureInteriorLoaded) {
+      return window.HOUSE_INTERIORS.ensureInteriorLoaded(hik);
+    }
+    return Promise.resolve(null);
+  };
+
   async function loadAllAssets() {
     if (state.loading) return state;
     state.loading = true;
+    const mob = isLikelyMobile();
+    const savedBiome = detectSavedBiome();
+    const savedTag = savedBiome === 'PYRAMID' ? 'desert' : savedBiome.toLowerCase();
+
+    const fireList = (arr) => {
+      const cbs = arr.splice(0);
+      for (const cb of cbs) {
+        try { cb(state); } catch (err) { console.error('[GAME_ASSETS] callback error:', err); }
+      }
+    };
 
     try {
-      const resp = await fetch(MANIFEST_URL, { cache: 'no-cache' });
+      // v33: Use browser HTTP disk cache (no forced 'no-cache' roundtrip on every load!)
+      const resp = await fetch(MANIFEST_URL);
       if (!resp.ok) throw new Error(`HTTP ${resp.status} loading ${MANIFEST_URL}`);
       const manifest = await resp.json();
       state.manifest = manifest;
 
-      const tasks = [];
+      // Ensure containers exist immediately
+      state.borders = state.borders || {};
+      state.interiorProps = state.interiorProps || {};
+      state.castleInteriors = state.castleInteriors || {};
+      state.houseInteriors = state.houseInteriors || {};
+      state.bosses = state.bosses || {};
+      state.skillVfx = state.skillVfx || {};
+      state.monsters = state.monsters || {};
+      state.animals = state.animals || {};
+      state.waystones = state.waystones || {};
+      state.housesExtra = state.housesExtra || {};
+      state.skills = state.skills || {};
+      state.caveProps = state.caveProps || {};
+      state.vfxExtra = state.vfxExtra || {};
 
-      // 1) Preload buildings (preserving calibrated anchorX / anchorY ratios)
+      // =====================================================================
+      // STAGE 0: INSTANT HERO MODEL (~16 tiny 32x36 PNGs, HIGHEST PRIORITY!)
+      // Swaps Hero sprite LIVE the exact millisecond it arrives (~150-300ms)!
+      // =====================================================================
+      const heroJobs = [];
+      const addHeroJob = (fn) => {
+        state._progTotal++;
+        heroJobs.push(() => fn().finally(() => { state._progLoaded++; }));
+      };
+
+      if (manifest.characters && manifest.characters.hero_16 && manifest.characters.hero_16.dirs) {
+        const h16 = manifest.characters.hero_16;
+        const dirsOut = { sw: [], se: [], nw: [], ne: [] };
+        state.characters.hero_16 = {
+          frameWidth: h16.frameWidth || 32,
+          frameHeight: h16.frameHeight || 36,
+          dirs: dirsOut
+        };
+        for (const [dname, files] of Object.entries(h16.dirs)) {
+          if (!Array.isArray(files)) continue;
+          dirsOut[dname] = new Array(files.length);
+          files.forEach((file, idx) => {
+            addHeroJob(() =>
+              loadImage(file, 'high')
+                .then((img) => { dirsOut[dname][idx] = img; })
+                .catch(() => {})
+            );
+          });
+        }
+      }
+      if (manifest.characters && manifest.characters.hero_walk && !(manifest.characters.hero_16 && manifest.characters.hero_16.dirs)) {
+        const hw = manifest.characters.hero_walk;
+        addHeroJob(() =>
+          loadImage(hw.sheet, 'high')
+            .then((img) => {
+              const framesCount = hw.frames || 4;
+              const fw = hw.frameWidth || Math.floor(img.naturalWidth / framesCount);
+              const fh = hw.frameHeight || img.naturalHeight;
+              state.characters.hero_walk = {
+                sheetImg: img, framesCount, frameWidth: fw, frameHeight: fh,
+                frames: sliceSpriteSheet(img, framesCount, fw, fh)
+              };
+            })
+            .catch(() => {})
+        );
+      }
+
+      // =====================================================================
+      // STAGE 1: INSTANT 6 WORLD HUB ISLANDS + 6 GROUND TILES + 6 BIOME NPCS!
+      // =====================================================================
+      const tier1Jobs = [];
+      const addT1 = (fn) => {
+        state._progTotal++;
+        tier1Jobs.push(() => fn().finally(() => { state._progLoaded++; }));
+      };
+
+      // Active 3 playable islands first, then sealed 3 islands!
       if (manifest.buildings) {
-        for (const [key, meta] of Object.entries(manifest.buildings)) {
-          tasks.push(
-            loadImage(meta.file)
+        const bEntries = Object.entries(manifest.buildings);
+        const activeFirst = ['meadow_hub', 'world_tree', 'sunken_pyramid'];
+        bEntries.sort((a, b) => (activeFirst.includes(b[0]) ? 1 : 0) - (activeFirst.includes(a[0]) ? 1 : 0));
+        for (const [key, meta] of bEntries) {
+          addT1(() =>
+            loadImage(meta.file, 'high')
               .then((img) => {
                 state.buildings[key] = {
                   img,
@@ -506,633 +790,332 @@
                   file: meta.file
                 };
               })
-              .catch((err) => console.warn(`[GAME_ASSETS] Building '${key}' fallback to procedural:`, err.message))
+              .catch(() => {})
           );
         }
       }
 
-      // 2) Preload & process tiles into 32x30 isometric canvases (3 variants each)
       if (manifest.tiles) {
         for (const [key, meta] of Object.entries(manifest.tiles)) {
-          tasks.push(
-            loadImage(meta.file)
+          addT1(() =>
+            loadImage(meta.file, 'high')
               .then((img) => {
-                const variants = [
-                  buildIsoTileCanvas(img, 0),
-                  buildIsoTileCanvas(img, 1),
-                  buildIsoTileCanvas(img, 2),
-                  buildIsoTileCanvas(img, 3)
-                ];
-                state.tiles[key] = {
-                  img,
-                  w: meta.w || img.naturalWidth,
-                  h: meta.h || img.naturalHeight,
-                  file: meta.file,
-                  variants
-                };
+                const variants = makeIsoTileVariants(img, key, meta.skirt || '#2d3756');
+                state.tiles[key] = { img, variants, file: meta.file };
               })
-              .catch((err) => console.warn(`[GAME_ASSETS] Tile '${key}' fallback to procedural:`, err.message))
+              .catch(() => {})
           );
         }
       }
 
-      // 3) Preload & slice characters (hero_walk_sheet.png -> 4 frame canvases)
-      if (manifest.characters && manifest.characters.hero_walk) {
-        const hw = manifest.characters.hero_walk;
-        tasks.push(
-          loadImage(hw.sheet)
-            .then((img) => {
-              const framesCount = hw.frames || 4;
-              const fw = hw.frameWidth || Math.floor(img.naturalWidth / framesCount);
-              const fh = hw.frameHeight || img.naturalHeight;
-              state.characters.hero_walk = {
-                sheetImg: img,
-                framesCount,
-                frameWidth: fw,
-                frameHeight: fh,
-                frames: sliceSpriteSheet(img, framesCount, fw, fh)
-              };
-            })
-            .catch((err) => console.warn('[GAME_ASSETS] Hero sheet fallback to procedural:', err.message))
-        );
-      }
-
-      // 4) Preload secondary props (assets/props/*.png)
-      if (manifest.props) {
-        for (const [key, meta] of Object.entries(manifest.props)) {
-          tasks.push(
-            loadImage(meta.file)
-              .then((img) => {
-                state.props[key] = {
-                  img,
-                  w: meta.w || img.naturalWidth,
-                  h: meta.h || img.naturalHeight,
-                  file: meta.file
-                };
-              })
-              .catch((err) => console.warn(`[GAME_ASSETS] Prop '${key}' fallback to procedural:`, err.message))
-          );
-        }
-      }
-
-      // 5) Preload 6 biome NPCs (assets/npcs/*.png)
       if (manifest.npcs) {
         for (const [key, meta] of Object.entries(manifest.npcs)) {
-          tasks.push(
-            loadImage(meta.file)
+          addT1(() =>
+            loadImage(meta.file, 'high')
               .then((img) => {
-                state.npcs[key] = {
-                  img,
-                  w: meta.w || img.naturalWidth,
-                  h: meta.h || img.naturalHeight,
-                  file: meta.file
-                };
+                state.npcs[key] = { img, w: meta.w || img.naturalWidth, h: meta.h || img.naturalHeight, file: meta.file };
               })
-              .catch((err) => console.warn(`[GAME_ASSETS] NPC '${key}' fallback to procedural:`, err.message))
+              .catch(() => {})
           );
         }
       }
 
-      // 6) Preload terrain overlays (assets/terrain/*.png)
-      if (manifest.terrain) {
-        for (const [key, meta] of Object.entries(manifest.terrain)) {
-          tasks.push(
-            loadImage(meta.file)
-              .then((img) => {
-                state.terrain[key] = {
-                  img,
-                  w: meta.w || img.naturalWidth,
-                  h: meta.h || img.naturalHeight,
-                  file: meta.file
-                };
-              })
-              .catch((err) => console.warn(`[GAME_ASSETS] Terrain '${key}' skipped:`, err.message))
-          );
-        }
-      }
-
-      // 7) Preload biome caves (assets/caves/*.png)
-      if (manifest.caves) {
-        for (const [key, meta] of Object.entries(manifest.caves)) {
-          tasks.push(
-            loadImage(meta.file)
-              .then((img) => {
-                state.caves[key] = {
-                  img,
-                  w: meta.w || img.naturalWidth,
-                  h: meta.h || img.naturalHeight,
-                  file: meta.file
-                };
-              })
-              .catch((err) => console.warn(`[GAME_ASSETS] Cave '${key}' skipped:`, err.message))
-          );
-        }
-      }
-
-      // 8) Preload 16 Central Meadow town/farm/special buildings (assets/props/meadow/*.png)
-      if (manifest.meadow_props) {
-        for (const [key, meta] of Object.entries(manifest.meadow_props)) {
-          tasks.push(
-            loadImage(meta.file)
-              .then((img) => {
-                state.meadowProps[key] = {
-                  img,
-                  w: meta.w || img.naturalWidth,
-                  h: meta.h || img.naturalHeight,
-                  file: meta.file
-                };
-              })
-              .catch((err) => console.warn(`[GAME_ASSETS] Meadow prop '${key}' skipped:`, err.message))
-          );
-        }
-      }
-
-      // 9) Preload forage props (assets/props/bush_*, crafting_bench, stick_pile, stump_moss)
-      if (manifest.forage_props) {
-        for (const [key, meta] of Object.entries(manifest.forage_props)) {
-          tasks.push(
-            loadImage(meta.file)
-              .then((img) => {
-                state.forageProps[key] = {
-                  img,
-                  w: meta.w || img.naturalWidth,
-                  h: meta.h || img.naturalHeight,
-                  file: meta.file
-                };
-              })
-              .catch((err) => console.warn(`[GAME_ASSETS] Forage prop '${key}' skipped:`, err.message))
-          );
-        }
-      }
-
-      // 10) Preload starter item icons + 6 New v10 Tier Weapons (assets/items/*.png)
-      if (manifest.items) {
-        for (const [key, meta] of Object.entries(manifest.items)) {
-          tasks.push(
-            loadImage(meta.file)
-              .then((img) => {
-                state.items[key] = {
-                  img,
-                  w: meta.w || img.naturalWidth,
-                  h: meta.h || img.naturalHeight,
-                  file: meta.file
-                };
-              })
-              .catch((err) => console.warn(`[GAME_ASSETS] Item icon '${key}' skipped:`, err.message))
-          );
-        }
-      }
-      const v10Weapons = ['emerald_glaive', 'verdant_reaper', 'eclipse_scimitar', 'supernova_cleaver', 'neon_katana', 'singularity_edge'];
-      for (const wk of v10Weapons) {
-        if (manifest.items && manifest.items[wk]) continue;
-        const wf = `assets/items/${wk}.png?v=10`;
-        tasks.push(
-          loadImage(wf)
-            .then((img) => {
-              const cleaned = processBossSprite(img);
-              state.items[wk] = { img: cleaned.img, w: cleaned.w, h: cleaned.h, file: wf };
-            })
-            .catch(() => {})
-        );
-      }
-
-      // 11) Preload 6 Boss Form 1 + 6 Boss Phase 2 sprites (assets/bosses/boss_*.png & boss_*_p2.png?v=8)
-      state.bosses = state.bosses || {};
-      if (manifest.bosses) {
-        for (const [key, meta] of Object.entries(manifest.bosses)) {
-          const bossSrc = meta.file + (meta.file.includes('?') ? '&v=19' : '?v=19');
-          tasks.push(
-            loadImage(bossSrc)
-              .then((img) => {
-                const cleaned = processBossSprite(img);
-                state.bosses[key] = {
-                  img: cleaned.img,
-                  w: cleaned.w,
-                  h: cleaned.h,
-                  file: meta.file
-                };
-              })
-              .catch((err) => console.warn(`[GAME_ASSETS] Boss '${key}' skipped:`, err.message))
-          );
-          // Auto-preload Phase 2 (_p2) + Floor 2/3 sprites for the 3 active biomes (avoids useless 404s!)
-          if (!key.endsWith('_p2') && !key.endsWith('_f2') && !key.endsWith('_f3')) {
-            const isActive3 = (key === 'boss_meadow' || key === 'boss_woods' || key === 'boss_desert');
-            if (!isActive3) continue; // v30: skip 404s for sealed biomes
-            const extraSuffixes = ['_p2', '_f2', '_f3'];
-            for (const suf of extraSuffixes) {
-              const exKey = key + suf;
-              if (manifest.bosses[exKey]) continue;
-              const exFile = meta.file.replace(/\.png(\?.*)?$/i, `${suf}.png`);
-              const exSrc = exFile + '?v=19';
-              tasks.push(
-                loadImage(exSrc)
-                  .then((img) => {
-                    const cleaned = processBossSprite(img);
-                    state.bosses[exKey] = {
-                      img: cleaned.img,
-                      w: cleaned.w,
-                      h: cleaned.h,
-                      file: exFile
-                    };
-                  })
-                  .catch(() => {}) // Graceful fallback if user hasn't added this floor/phase PNG yet
-              );
-            }
-          }
-        }
-      }
-
-      // 12) Preload 16-frame 4-direction Hero Walk (sw, se, nw, ne x 4)
-      if (manifest.characters && manifest.characters.hero_16 && manifest.characters.hero_16.dirs) {
-        const h16 = manifest.characters.hero_16;
-        const dirsOut = { sw: [], se: [], nw: [], ne: [] };
-        state.characters.hero_16 = {
-          frameWidth: h16.frameWidth,
-          frameHeight: h16.frameHeight,
-          dirs: dirsOut
-        };
-        for (const [dname, files] of Object.entries(h16.dirs)) {
-          dirsOut[dname] = new Array(files.length);
-          files.forEach((file, idx) => {
-            tasks.push(
-              loadImage(file)
-                .then((img) => { dirsOut[dname][idx] = img; })
-                .catch((err) => console.warn(`[GAME_ASSETS] hero_${dname}_${idx} skipped:`, err.message))
-            );
-          });
-        }
-      }
-
-      // 13) Preload 12 Natural & Extreme Biome Border sprites (assets/borders/*.png)
-      state.borders = state.borders || {};
-      if (manifest.borders) {
-        for (const [key, meta] of Object.entries(manifest.borders)) {
-          tasks.push(
-            loadImage(meta.file)
-              .then((img) => {
-                state.borders[key] = { img, w: meta.w || img.naturalWidth, h: meta.h || img.naturalHeight, file: meta.file };
-              })
-              .catch((err) => console.warn(`[GAME_ASSETS] Border '${key}' skipped:`, err.message))
-          );
-        }
-      }
-
-      // 14) Preload 8 Castle Interior Props (assets/interiors/int_*.png)
-      state.interiorProps = state.interiorProps || {};
-      if (manifest.interior_props) {
-        for (const [key, meta] of Object.entries(manifest.interior_props)) {
-          tasks.push(
-            loadImage(meta.file)
-              .then((img) => {
-                state.interiorProps[key] = { img, w: meta.w || img.naturalWidth, h: meta.h || img.naturalHeight, file: meta.file };
-              })
-              .catch((err) => console.warn(`[GAME_ASSETS] Interior prop '${key}' skipped:`, err.message))
-          );
-        }
-      }
-
-      // 15) Preload 6 Castle Interior Backgrounds + Floor 2 & Floor 3 Halls (castle_interior_*_f2/f3.png)
-      state.castleInteriors = state.castleInteriors || {};
-      if (manifest.castle_interiors) {
-        for (const [key, meta] of Object.entries(manifest.castle_interiors)) {
-          tasks.push(
-            loadImage(meta.file)
-              .then((img) => {
-                state.castleInteriors[key] = { img, w: meta.w || img.naturalWidth, h: meta.h || img.naturalHeight, file: meta.file };
-              })
-              .catch((err) => console.warn(`[GAME_ASSETS] Castle interior '${key}' skipped:`, err.message))
-          );
-          if (key === 'meadow' || key === 'woods' || key === 'desert') {
-            for (const suf of ['_f2', '_f3']) {
-              const fKey = key + suf;
-              if (manifest.castle_interiors[fKey]) continue;
-              const fFile = meta.file.replace(/\.png(\?.*)?$/i, `${suf}.png`);
-              tasks.push(
-                loadImage(fFile + '?v=18')
-                  .then((img) => {
-                    state.castleInteriors[fKey] = { img, w: img.naturalWidth, h: img.naturalHeight, file: fFile };
-                  })
-                  .catch(() => {}) // Falls back smoothly to Floor 1 hall until PNG is placed
-              );
-            }
-          }
-        }
-      }
-
-      // 15b) Preload Secret Boss Square Arena & Faceless Cosmic Boss Sprites (v21)
-      tasks.push(
-        loadImage('assets/interiors/castle_interior_secret_void.png?v=21')
-          .then((img) => {
-            state.castleInteriors.secret_void = { img, w: img.naturalWidth, h: img.naturalHeight, file: 'assets/interiors/castle_interior_secret_void.png' };
-          })
-          .catch(() => {})
-      );
-      for (const sk of ['boss_secret_void', 'boss_secret_void_p2']) {
-        const sFile = `assets/bosses/${sk}.png`;
-        tasks.push(
-          loadImage(sFile + '?v=21')
-            .then((img) => {
-              const cleaned = processBossSprite(img);
-              state.bosses[sk] = { img: cleaned.img, w: cleaned.w, h: cleaned.h, file: sFile };
-            })
-            .catch(() => {})
-        );
-      }
-
-      // 15c) Preload 15 Skill VFX 7x7 (49-frame Optical-Flow) Sprite Sheets (assets/vfx/vfx_<skillId>.png?v=23)
-      state.skillVfx = state.skillVfx || {};
-      const SKILL_VFX_IDS = [
-        'gale_crescent', 'volt_chain', 'black_hole', 'phantom_omnislash', 'astral_meteor',
-        'frost_nova', 'magma_fissure', 'solar_chakram', 'verdant_sanctuary', 'cyber_railgun',
-        'sword_rain', 'fire_dragon', 'chrono_dome', 'void_cross', 'supernova'
-      ];
-      for (const sid of SKILL_VFX_IDS) {
-        const vFile = `assets/vfx/vfx_${sid}.png`;
-        const ver = (sid === 'black_hole') ? '?v=26' : '?v=23';
-        tasks.push(
-          loadImage(vFile + ver)
-            .then((img) => {
-              const iw = img.naturalWidth || img.width;
-              const ih = img.naturalHeight || img.height;
-              let cols = 3, rows = 3, subSteps = 1;
-              if (sid === 'black_hole' && iw === 768 && ih === 768) {
-                cols = 4; rows = 4; subSteps = 2; // v26 crisp 16-frame 4x4 Black Hole!
-              } else if (iw >= 900 && ih >= 900) {
-                cols = 7; rows = 7; subSteps = 6; // 49-frame 7x7 Optical-Flow atlas
-              }
-              state.skillVfx[sid] = {
-                img,
-                cols,
-                rows,
-                frames: cols * rows,
-                subSteps,
-                fw: Math.floor(iw / cols),
-                fh: Math.floor(ih / rows),
-                file: vFile
-              };
-            })
-            .catch(() => {})
-        );
-      }
-
-      // 16) Preload 10 Unique House Interior Paintings (assets/interiors/house_interior_*.png)
-      state.houseInteriors = state.houseInteriors || {};
-      if (manifest.house_interiors) {
-        for (const [key, meta] of Object.entries(manifest.house_interiors)) {
-          tasks.push(
-            loadImage(meta.file)
-              .then((img) => {
-                state.houseInteriors[key] = { img, w: meta.w || img.naturalWidth, h: meta.h || img.naturalHeight, file: meta.file };
-              })
-              .catch((err) => console.warn(`[GAME_ASSETS] House interior '${key}' skipped:`, err.message))
-          );
-        }
-      }
-
-      // 16b) v29 PERF FIX: Do NOT eagerly preload 32 giant 1920x1080 HD house interiors at startup!
-      // Instead, HOUSE_INTERIORS.ensureInteriorLoaded(key) lazy-loads HD WebP (.webp -> .png fallback)
-      // right when entering a door + decodes asynchronously with a 4-room LRU cache (saves ~200MB VRAM!).
-      state.loadHouseInterior = (hik) => {
-        if (window.HOUSE_INTERIORS && window.HOUSE_INTERIORS.ensureInteriorLoaded) {
-          return window.HOUSE_INTERIORS.ensureInteriorLoaded(hik);
-        }
-        return Promise.resolve(null);
+      // =====================================================================
+      // STAGE 2: ACTIVE BIOME TOWN BUILDINGS, TREES, BUSHES, ITEMS & SKILLS
+      // Prioritizes the player's saved biome FIRST so spawning is instant!
+      // =====================================================================
+      const tier2Hi = [];
+      const tier2Lo = [];
+      const addT2 = (fn, isHi = false) => {
+        state._progTotal++;
+        const wrapped = () => fn().finally(() => { state._progLoaded++; });
+        if (isHi) tier2Hi.push(wrapped);
+        else tier2Lo.push(wrapped);
       };
 
-      // 17) Preload 12 Original + 5 New High-Res Monster Sprites (assets/monsters/*.png, fallback assets/mobs/*.png)
-      state.monsters = state.monsters || {};
-      if (manifest.monsters) {
-        for (const [key, meta] of Object.entries(manifest.monsters)) {
-          tasks.push(
-            loadImage(meta.file)
-              .then((img) => {
-                state.monsters[key] = { img, w: meta.w || img.naturalWidth, h: meta.h || img.naturalHeight, file: meta.file };
-              })
-              .catch((err) => console.warn(`[GAME_ASSETS] Monster '${key}' skipped:`, err.message))
-          );
+      // Forage & basic props (trees, bushes, bench, stumps, lamps)
+      if (manifest.forage_props) {
+        for (const [key, meta] of Object.entries(manifest.forage_props)) {
+          addT2(() => loadImage(meta.file, 'high').then((img) => {
+            state.forageProps[key] = { img, w: meta.w || img.naturalWidth, h: meta.h || img.naturalHeight, file: meta.file };
+          }).catch(() => {}), true);
         }
       }
-      const v9Mobs = [
-        'mob_meadow_boar', 'mob_woods_owl', 'mob_desert_djinn', 'mob_frost_yeti', 'mob_neon_wraith',
-        'mob_meadow_golem', 'mob_woods_treant', 'mob_desert_anubis', 'mob_frost_valkyrie',
-        'mob_foundry_drake', 'mob_foundry_juggernaut', 'mob_neon_mech'
-      ];
-      for (const mk of v9Mobs) {
-        if (manifest.monsters && manifest.monsters[mk]) continue;
-        const f1 = `assets/monsters/${mk}.png?v=12`;
-        const f2 = `assets/mobs/${mk}.png?v=9`;
-        tasks.push(
-          loadImage(f1).catch(() => loadImage(f2))
-            .then((img) => {
-              const cleaned = processBossSprite(img);
-              state.monsters[mk] = { img: cleaned.img, w: cleaned.w, h: cleaned.h, file: f1 };
-            })
-            .catch(() => {})
-        );
-      }
-
-      // 18) Preload 9 Ambient Animal Sprites (assets/animals/ani_*.png)
-      state.animals = state.animals || {};
-      if (manifest.animals) {
-        for (const [key, meta] of Object.entries(manifest.animals)) {
-          tasks.push(
-            loadImage(meta.file)
-              .then((img) => {
-                state.animals[key] = { img, w: meta.w || img.naturalWidth, h: meta.h || img.naturalHeight, file: meta.file };
-              })
-              .catch((err) => console.warn(`[GAME_ASSETS] Animal '${key}' skipped:`, err.message))
-          );
+      if (manifest.meadow_props) {
+        for (const [key, meta] of Object.entries(manifest.meadow_props)) {
+          addT2(() => loadImage(meta.file, savedBiome === 'MEADOW' ? 'high' : 'auto').then((img) => {
+            state.meadowProps[key] = { img, w: meta.w || img.naturalWidth, h: meta.h || img.naturalHeight, file: meta.file };
+          }).catch(() => {}), savedBiome === 'MEADOW');
         }
       }
 
-      // 19) Preload 6 Biome Waystone Sprites (assets/waystones/waystone_*.png)
-      state.waystones = state.waystones || {};
-      if (manifest.waystones) {
-        for (const [key, meta] of Object.entries(manifest.waystones)) {
-          tasks.push(
-            loadImage(meta.file)
-              .then((img) => {
-                state.waystones[key] = { img, w: meta.w || img.naturalWidth, h: meta.h || img.naturalHeight, file: meta.file };
-              })
-              .catch((err) => console.warn(`[GAME_ASSETS] Waystone '${key}' skipped:`, err.message))
-          );
-        }
-      }
-
-      // 20) Preload 20 Original + 5 New Diverse Biome House Sprites (assets/houses_extra/*.png, fallback assets/buildings/*.png)
-      state.housesExtra = state.housesExtra || {};
-      if (manifest.houses_extra) {
-        for (const [key, meta] of Object.entries(manifest.houses_extra)) {
-          tasks.push(
-            loadImage(meta.file)
-              .then((img) => {
-                state.housesExtra[key] = { img, w: meta.w || img.naturalWidth, h: meta.h || img.naturalHeight, file: meta.file };
-              })
-              .catch((err) => console.warn(`[GAME_ASSETS] Extra house '${key}' skipped:`, err.message))
-          );
-        }
-      }
-      const v9Houses = ['woods_treehouse_inn', 'neon_holo_tower', 'desert_dome_villa', 'frost_nordic_hall', 'foundry_gear_house'];
-      for (const hk of v9Houses) {
-        if (manifest.houses_extra && manifest.houses_extra[hk]) continue;
-        const h1 = `assets/houses_extra/${hk}.png?v=9`;
-        const h2 = `assets/buildings/${hk}.png?v=9`;
-        tasks.push(
-          loadImage(h1).catch(() => loadImage(h2))
-            .then((img) => {
-              const cleaned = processBossSprite(img);
-              state.housesExtra[hk] = { img: cleaned.img, w: cleaned.w, h: cleaned.h, file: h1 };
-            })
-            .catch(() => {})
-        );
-      }
-
-      // 21) Preload Training Dummy (assets/training_dummy.png) & 12 Skill Icons (assets/skills/*.png)
-      if (manifest.training_dummy && manifest.training_dummy.file) {
-        tasks.push(
-          loadImage(manifest.training_dummy.file)
-            .then((img) => {
-              state.trainingDummy = { img, w: manifest.training_dummy.w || img.naturalWidth, h: manifest.training_dummy.h || img.naturalHeight, file: manifest.training_dummy.file };
-            })
-            .catch((err) => console.warn('[GAME_ASSETS] Training dummy skipped:', err.message))
-        );
-      }
-      state.skills = state.skills || {};
-      if (manifest.skills) {
-        for (const [key, meta] of Object.entries(manifest.skills)) {
-          tasks.push(
-            loadImage(meta.file)
-              .then((img) => {
-                state.skills[key] = { img, w: meta.w || img.naturalWidth, h: meta.h || img.naturalHeight, file: meta.file };
-              })
-              .catch((err) => console.warn(`[GAME_ASSETS] Skill icon '${key}' skipped:`, err.message))
-          );
-        }
-      }
-
-
-      // 22) Preload 6 Custom Underground Cave Structure Sprites (assets/cave/*.png?v=13) & Talent Tree Icon
-      state.caveProps = state.caveProps || {};
-      const v13CaveKeys = [
-        'cave_stalagmite', 'cave_mine_beam', 'cave_ore_vein',
-        'cave_brazier_off', 'cave_brazier_lit', 'cave_crystal_spire'
-      ];
-      for (const ck of v13CaveKeys) {
-        const cf = `assets/cave/${ck}.png?v=13`;
-        tasks.push(
-          loadImage(cf)
-            .then((img) => {
-              const cleaned = processBossSprite(img);
-              state.caveProps[ck] = { img: cleaned.img, w: cleaned.w, h: cleaned.h, file: cf };
-            })
-            .catch(() => {})
-        );
-      }
-      tasks.push(
-        loadImage('assets/skills/talent_tree.png?v=13')
-          .then((img) => {
-            state.skills.talent_tree = { img, w: img.naturalWidth, h: img.naturalHeight, file: 'assets/skills/talent_tree.png?v=13' };
-          })
-          .catch(() => {})
-      );
-
-
-      // 23) Preload v24 Expansion: 18 New Monsters (assets/monsters/*.png) & 14 New Weapons (assets/weapons/*.png)
-      const v24Monsters = [
-        'mob_meadow_hornet', 'mob_meadow_flytrap', 'mob_meadow_scarecrow',
-        'mob_meadow_rustknight', 'mob_meadow_ram', 'mob_meadow_windmage',
-        'mob_woods_spider', 'mob_woods_toad', 'mob_woods_wisp',
-        'mob_woods_assassin', 'mob_woods_mossbear', 'mob_woods_shroomwitch',
-        'mob_desert_scarab', 'mob_desert_cobra', 'mob_desert_skeleton',
-        'mob_desert_sphinx', 'mob_desert_sunpriest', 'mob_desert_sandfiend'
-      ];
-      for (const mk of v24Monsters) {
-        const mf = `assets/monsters/${mk}.png?v=24`;
-        tasks.push(
-          loadImage(mf)
-            .then((img) => {
-              state.monsters[mk] = { img, w: img.naturalWidth, h: img.naturalHeight, file: mf };
-            })
-            .catch(() => {})
-        );
-      }
-      const v24Weapons = [
-        'wind_twinblades', 'moss_greatmaul', 'elder_vinebow',
-        'spore_staff', 'anubis_spear', 'desert_chakram',
-        'aetherion_blades', 'yggdrathor_scepter', 'ra_amon_scythe', 'starlight_greatsword',
-        'nebula_scythe', 'blackhole_lance', 'celestial_claymore', 'aeternus_eclipse'
-      ];
-      for (const wk of v24Weapons) {
-        const wf = `assets/weapons/${wk}.png?v=24`;
-        tasks.push(
-          loadImage(wf)
-            .then((img) => {
-              state.items[wk] = { img, w: img.naturalWidth, h: img.naturalHeight, file: wf };
-            })
-            .catch(() => {})
-        );
-      }
-
-      // 24) Preload v25/v26 Biome Buildings & Interactive Centerpieces (pets removed!)
+      // v25/v26 Biome Buildings & Interactive Centerpieces (saved biome FIRST!)
       const v25Houses = [
-        'meadow_clocktower', 'meadow_cozy_inn', 'meadow_grand_greenhouse',
-        'meadow_guild_lodge', 'meadow_royal_fountain', 'meadow_wishing_well',
-        'prop_bounty_board', 'prop_teleport_gazebo',
-        'prop_open_forge', 'prop_arena_statue', 'prop_merchant_wagon',
+        'center_meadow', 'center_woods', 'center_desert', 'center_frost', 'center_foundry', 'center_neon',
+        'meadow_wishing_well', 'meadow_royal_fountain', 'meadow_grand_greenhouse', 'meadow_clocktower',
+        'meadow_cozy_inn', 'meadow_bakery', 'meadow_apothecary', 'meadow_guild_lodge',
         'woods_ancient_treehouse', 'woods_glow_shroom_house', 'woods_moonwell_shrine',
-        'woods_ranger_watchtower', 'woods_spirit_archway', 'woods_waterwheel_mill',
-        'desert_astrolabe_dome', 'desert_oasis_bathhouse', 'desert_scarab_vault',
-        'desert_spice_bazaar', 'desert_windcatcher_villa', 'desert_solar_obelisk'
+        'woods_ranger_watchtower', 'woods_waterwheel_mill', 'woods_spirit_archway',
+        'desert_spice_bazaar', 'desert_windcatcher_villa', 'desert_oasis_bathhouse',
+        'desert_solar_obelisk', 'desert_scarab_vault', 'desert_astrolabe_dome',
+        'prop_arena_statue', 'prop_reforge_anvil', 'prop_bounty_board'
       ];
       for (const hk of v25Houses) {
         const hf = `assets/houses_extra/${hk}.png?v=25`;
-        tasks.push(
-          loadImage(hf)
-            .then((img) => {
-              state.housesExtra[hk] = { img, w: img.naturalWidth, h: img.naturalHeight, file: hf };
-            })
-            .catch(() => {})
-        );
+        const isCur = hk.includes(savedTag) || hk.startsWith('prop_');
+        addT2(() => loadImage(hf, isCur ? 'high' : 'auto').then((img) => {
+          state.housesExtra[hk] = { img, w: img.naturalWidth, h: img.naturalHeight, file: hf };
+        }).catch(() => {}), isCur);
       }
 
-      // 25) Preload v26 Pure Pixel-Art Normal Slash, Railgun Beam & 6 Spell Projectiles!
-      state.vfxExtra = state.vfxExtra || {};
-      tasks.push(
-        loadImage('assets/vfx/vfx_basic_slash.png?v=26')
-          .then((img) => {
-            state.vfxExtra.basic_slash = { img, cols: 4, rows: 4, frames: 16, fw: Math.floor(img.naturalWidth / 4), fh: Math.floor(img.naturalHeight / 4) };
-          })
-          .catch(() => {})
-      );
-      tasks.push(
-        loadImage('assets/vfx/vfx_railgun_beam.png?v=26')
-          .then((img) => {
-            state.vfxExtra.railgun_beam = { img, cols: 2, rows: 4, frames: 8, fw: Math.floor(img.naturalWidth / 2), fh: Math.floor(img.naturalHeight / 4) };
-          })
-          .catch(() => {})
-      );
+      if (manifest.props) {
+        for (const [key, meta] of Object.entries(manifest.props)) {
+          const isCur = key.includes(savedTag) || key.includes('lamp') || key.includes('portal') || key.includes('tree') || key.includes('stump');
+          addT2(() => loadImage(meta.file).then((img) => {
+            state.props[key] = { img, w: meta.w || img.naturalWidth, h: meta.h || img.naturalHeight, file: meta.file };
+          }).catch(() => {}), isCur);
+        }
+      }
+      if (manifest.items) {
+        for (const [key, meta] of Object.entries(manifest.items)) {
+          addT2(() => loadImage(meta.file).then((img) => {
+            state.items[key] = { img, w: meta.w || img.naturalWidth, h: meta.h || img.naturalHeight, file: meta.file };
+          }).catch(() => {}), true);
+        }
+      }
+      if (manifest.skills) {
+        for (const [key, meta] of Object.entries(manifest.skills)) {
+          addT2(() => loadImage(meta.file).then((img) => {
+            state.skills[key] = { img, w: meta.w || img.naturalWidth, h: meta.h || img.naturalHeight, file: meta.file };
+          }).catch(() => {}), true);
+        }
+      }
+      addT2(() => loadImage('assets/skills/talent_tree.png?v=13').then((img) => {
+        state.skills.talent_tree = { img, w: img.naturalWidth, h: img.naturalHeight, file: 'assets/skills/talent_tree.png' };
+      }).catch(() => {}), true);
+
+      const v10Weapons = [
+        'emerald_glaive', 'verdant_reaper', 'solar_blade', 'eclipse_scimitar',
+        'frost_battleaxe', 'magma_hammer', 'supernova_cleaver', 'neon_katana', 'singularity_edge'
+      ];
+      for (const wk of v10Weapons) {
+        if (manifest.items && manifest.items[wk]) continue;
+        const wf = `assets/items/${wk}.png?v=10`;
+        addT2(() => loadImage(wf).then((img) => {
+          const cleaned = processBossSprite(img);
+          state.items[wk] = { img: cleaned.img, w: cleaned.w, h: cleaned.h, file: wf };
+        }).catch(() => {}), false);
+      }
+      if (manifest.houses_extra) {
+        for (const [key, meta] of Object.entries(manifest.houses_extra)) {
+          if (v25Houses.includes(key)) continue;
+          addT2(() => loadImage(meta.file).then((img) => {
+            state.housesExtra[key] = { img, w: meta.w || img.naturalWidth, h: meta.h || img.naturalHeight, file: meta.file };
+          }).catch(() => {}), key.includes(savedTag));
+        }
+      }
+      const v9Houses = [
+        'house_meadow_mill', 'house_woods_shroom', 'house_desert_bazaar', 'house_frost_lodge', 'house_neon_capsule'
+      ];
+      for (const hk of v9Houses) {
+        if (manifest.houses_extra && manifest.houses_extra[hk]) continue;
+        const h1 = `assets/houses_extra/${hk}.png?v=12`;
+        const h2 = `assets/buildings/${hk}.png?v=9`;
+        addT2(() => loadImage(h1).catch(() => loadImage(h2)).then((img) => {
+          const cleaned = processBossSprite(img);
+          state.housesExtra[hk] = { img: cleaned.img, w: cleaned.w, h: cleaned.h, file: h1 };
+        }).catch(() => {}), hk.includes(savedTag));
+      }
+      if (manifest.borders) {
+        for (const [key, meta] of Object.entries(manifest.borders)) {
+          addT2(() => loadImage(meta.file).then((img) => {
+            state.borders[key] = { img, w: meta.w || img.naturalWidth, h: meta.h || img.naturalHeight, file: meta.file };
+          }).catch(() => {}), key.includes(savedTag));
+        }
+      }
+      if (manifest.waystones) {
+        for (const [key, meta] of Object.entries(manifest.waystones)) {
+          addT2(() => loadImage(meta.file).then((img) => {
+            state.waystones[key] = { img, w: meta.w || img.naturalWidth, h: meta.h || img.naturalHeight, file: meta.file };
+          }).catch(() => {}), key.includes(savedTag));
+        }
+      }
+      if (manifest.animals) {
+        for (const [key, meta] of Object.entries(manifest.animals)) {
+          addT2(() => loadImage(meta.file).then((img) => {
+            state.animals[key] = { img, w: meta.w || img.naturalWidth, h: meta.h || img.naturalHeight, file: meta.file };
+          }).catch(() => {}), false);
+        }
+      }
+      if (manifest.training_dummy && manifest.training_dummy.file) {
+        addT2(() => loadImage(manifest.training_dummy.file).then((img) => {
+          state.trainingDummy = { img, w: manifest.training_dummy.w || img.naturalWidth, h: manifest.training_dummy.h || img.naturalHeight, file: manifest.training_dummy.file };
+        }).catch(() => {}), true);
+      }
+      if (manifest.caves) {
+        for (const [key, meta] of Object.entries(manifest.caves)) {
+          addT2(() => loadImage(meta.file).then((img) => {
+            state.caves[key] = { img, w: meta.w || img.naturalWidth, h: meta.h || img.naturalHeight, file: meta.file };
+          }).catch(() => {}), false);
+        }
+      }
+      if (manifest.terrain) {
+        for (const [key, meta] of Object.entries(manifest.terrain)) {
+          addT2(() => loadImage(meta.file).then((img) => {
+            state.terrain[key] = { img, w: meta.w || img.naturalWidth, h: meta.h || img.naturalHeight, file: meta.file };
+          }).catch(() => {}), savedBiome === 'PYRAMID');
+        }
+      }
+      if (manifest.interior_props) {
+        for (const [key, meta] of Object.entries(manifest.interior_props)) {
+          addT2(() => loadImage(meta.file).then((img) => {
+            state.interiorProps[key] = { img, w: meta.w || img.naturalWidth, h: meta.h || img.naturalHeight, file: meta.file };
+          }).catch(() => {}), false);
+        }
+      }
+      // Basic slash & lightweight spell projectiles
+      addT2(() => loadImage('assets/vfx/vfx_basic_slash.png?v=26').then((img) => {
+        state.vfxExtra.basic_slash = { img, cols: 4, rows: 4, frames: 16, fw: Math.floor(img.naturalWidth / 4), fh: Math.floor(img.naturalHeight / 4) };
+      }).catch(() => {}), true);
+      addT2(() => loadImage('assets/vfx/vfx_railgun_beam.png?v=26').then((img) => {
+        state.vfxExtra.railgun_beam = { img, cols: 2, rows: 4, frames: 8, fw: Math.floor(img.naturalWidth / 2), fh: Math.floor(img.naturalHeight / 4) };
+      }).catch(() => {}), false);
       for (const pk of ['proj_frost_shard', 'proj_vine_arrow', 'proj_fire_comet', 'proj_holy_sword', 'proj_fire_dragon', 'proj_lightning_bolt']) {
-        tasks.push(
-          loadImage(`assets/vfx/${pk}.png?v=26`)
-            .then((img) => {
-              state.vfxExtra[pk] = { img, w: img.naturalWidth, h: img.naturalHeight };
-            })
-            .catch(() => {})
-        );
+        addT2(() => loadImage(`assets/vfx/${pk}.png?v=26`).then((img) => {
+          state.vfxExtra[pk] = { img, w: img.naturalWidth, h: img.naturalHeight };
+        }).catch(() => {}), false);
       }
 
-      await Promise.all(tasks);
+      // =====================================================================
+      // EXECUTE PIPELINE:
+      // 1) Launch Stage 0 (Hero) & Stage 1 (6 Islands + 6 Tiles + 6 NPCs) IMMEDIATELY!
+      //    Hero triggers onHeroReady the millisecond it finishes (~200ms)!
+      // =====================================================================
+      const pHero = runPool(heroJobs, mob ? 8 : 16, 0).then(() => {
+        state.heroReady = true;
+        fireList(state._heroCallbacks);
+      });
+      const pTier1 = runPool(tier1Jobs, mob ? 8 : 16, 0);
+      await Promise.all([pHero, pTier1]);
+      state.tier1Ready = true;
+      fireList(state._tier1Callbacks);
+
+      // 2) Run Stage 2: Saved-Biome High-Priority first, then remaining Town/World props
+      await runPool(tier2Hi.concat(tier2Lo), mob ? 8 : 16, mob ? 4 : 0);
       state.ready = true;
+      fireList(state._callbacks);
+
+      // =====================================================================
+      // STAGE 3: BACKGROUND TRICKLE (NEVER BLOCKS TITLE, HERO, HUB, OR TOWN!)
+      // NOTE: House interiors stay 100% lazy on door-enter!
+      // Castle interiors & Bosses also load instantly on-demand via ensureCastleLoaded()!
+      // =====================================================================
+      const startTier3 = async () => {
+        const tier3Jobs = [];
+
+        // 3a) Wild Monsters (active/saved biome FIRST!)
+        const v24Monsters = [
+          'mob_meadow_slime', 'mob_meadow_wasp', 'mob_meadow_wolf', 'mob_meadow_knight', 'mob_meadow_stag', 'mob_meadow_harpy',
+          'mob_woods_spider', 'mob_woods_shroom', 'mob_woods_sprite', 'mob_woods_bear', 'mob_woods_elf', 'mob_woods_hydra',
+          'mob_desert_scorpion', 'mob_desert_scarab', 'mob_desert_mummy', 'mob_desert_vulture', 'mob_desert_sandworm', 'mob_desert_sphinx'
+        ];
+        v24Monsters.sort((a, b) => (b.includes(savedTag) ? 1 : 0) - (a.includes(savedTag) ? 1 : 0));
+        for (const mk of v24Monsters) {
+          const mf = `assets/monsters/${mk}.png?v=24`;
+          tier3Jobs.push(() => loadImage(mf, 'low').then((img) => {
+            state.monsters[mk] = { img, w: img.naturalWidth, h: img.naturalHeight, file: mf };
+          }).catch(() => {}));
+        }
+
+        if (manifest.monsters) {
+          for (const [key, meta] of Object.entries(manifest.monsters)) {
+            tier3Jobs.push(() => loadImage(meta.file, 'low').then((img) => {
+              state.monsters[key] = { img, w: meta.w || img.naturalWidth, h: meta.h || img.naturalHeight, file: meta.file };
+            }).catch(() => {}));
+          }
+        }
+        const v9Mobs = [
+          'mob_meadow_boar', 'mob_woods_owl', 'mob_desert_djinn', 'mob_meadow_golem', 'mob_woods_treant', 'mob_desert_anubis',
+          'mob_frost_yeti', 'mob_neon_wraith', 'mob_frost_valkyrie', 'mob_foundry_drake', 'mob_foundry_juggernaut', 'mob_neon_mech'
+        ];
+        for (const mk of v9Mobs) {
+          if (manifest.monsters && manifest.monsters[mk]) continue;
+          const f1 = `assets/monsters/${mk}.png?v=12`;
+          const f2 = `assets/mobs/${mk}.png?v=9`;
+          tier3Jobs.push(() => loadImage(f1, 'low').catch(() => loadImage(f2, 'low')).then((img) => {
+            const cleaned = processBossSprite(img);
+            state.monsters[mk] = { img: cleaned.img, w: cleaned.w, h: cleaned.h, file: f1 };
+          }).catch(() => {}));
+        }
+
+        // 3b) Equipped 5 Skill VFX sheets FIRST
+        const allSkillVfx = [
+          'gale_crescent', 'volt_chain', 'black_hole', 'phantom_omnislash', 'astral_meteor',
+          'frost_nova', 'magma_fissure', 'solar_chakram', 'verdant_sanctuary', 'cyber_railgun',
+          'sword_rain', 'fire_dragon', 'chrono_dome', 'void_cross', 'supernova'
+        ];
+        const eqSkills = (window.HERO_SKILLS && window.HERO_SKILLS.state && Array.isArray(window.HERO_SKILLS.state.loadout))
+          ? window.HERO_SKILLS.state.loadout.slice() : allSkillVfx.slice(0, 5);
+        for (const sid of eqSkills) {
+          tier3Jobs.push(() => ensureSkillVfxLoaded(sid));
+        }
+
+        // 3c) v24 Expansion Weapons & Underground Cave Structures
+        const v24Weapons = [
+          'wind_twinblades', 'moss_greatmaul', 'elder_vinebow', 'spore_staff',
+          'anubis_spear', 'desert_chakram', 'aetherion_blades', 'yggdrathor_scepter',
+          'ra_amon_scythe', 'starlight_greatsword', 'nebula_scythe', 'blackhole_lance',
+          'celestial_claymore', 'aeternus_eclipse'
+        ];
+        for (const wk of v24Weapons) {
+          const wf = `assets/weapons/${wk}.png?v=24`;
+          tier3Jobs.push(() => loadImage(wf, 'low').then((img) => {
+            state.items[wk] = { img, w: img.naturalWidth, h: img.naturalHeight, file: wf };
+          }).catch(() => {}));
+        }
+        const v13CaveKeys = [
+          'cave_meadow_crystal', 'cave_woods_shroom', 'cave_desert_ruin',
+          'cave_frost_icicle', 'cave_foundry_pipe', 'cave_neon_server'
+        ];
+        for (const ck of v13CaveKeys) {
+          const cf = `assets/cave/${ck}.png?v=13`;
+          tier3Jobs.push(() => loadImage(cf, 'low').then((img) => {
+            const cleaned = processBossSprite(img);
+            state.caveProps[ck] = { img: cleaned.img, w: cleaned.w, h: cleaned.h, file: cf };
+          }).catch(() => {}));
+        }
+
+        // 3d) Active 3-Biome Bosses & Halls (Floor 1/2/3) + Remaining Skill VFX + Secret Boss
+        const activeBiomes = [savedBiome, 'MEADOW', 'WOODS', 'PYRAMID'].filter((v, i, a) => a.indexOf(v) === i && ['MEADOW', 'WOODS', 'PYRAMID'].includes(v));
+        for (const rk of activeBiomes) {
+          tier3Jobs.push(() => ensureCastleLoaded(rk, 1));
+          tier3Jobs.push(() => ensureCastleLoaded(rk, 2));
+          tier3Jobs.push(() => ensureCastleLoaded(rk, 3));
+        }
+        for (const sid of allSkillVfx) {
+          if (!eqSkills.includes(sid)) tier3Jobs.push(() => ensureSkillVfxLoaded(sid));
+        }
+        tier3Jobs.push(() => ensureCastleLoaded('SECRET_VOID', 4));
+
+        await runPool(tier3Jobs, mob ? 3 : 6, mob ? 28 : 8);
+        state.tier3Ready = true;
+        fireList(state._tier3Callbacks);
+      };
+
+      setTimeout(() => { startTier3().catch(() => {}); }, mob ? 900 : 300);
     } catch (err) {
       state.error = err;
-      state.ready = true; // Still fire callbacks safely so game continues with procedural fallbacks
+      state.heroReady = true;
+      state.tier1Ready = true;
+      state.ready = true;
+      state.tier3Ready = true;
       console.warn('[GAME_ASSETS] Manifest preload failed, keeping procedural sprites:', err.message);
+      fireList(state._heroCallbacks);
+      fireList(state._tier1Callbacks);
+      fireList(state._callbacks);
+      fireList(state._tier3Callbacks);
     } finally {
       state.loading = false;
-      const cbs = state._callbacks.splice(0);
-      for (const cb of cbs) {
-        try { cb(state); } catch (err) { console.error('[GAME_ASSETS] callback error:', err); }
-      }
     }
 
     return state;

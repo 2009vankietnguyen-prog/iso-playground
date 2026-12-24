@@ -1032,9 +1032,12 @@
     ctx.restore();
   }
 
+  const _isMobTone = (typeof navigator !== 'undefined' && /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || ''))
+    || (typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
   function bakeToneVariants(src) {
     if (!src || !src.width || !src.height) return [src, src, src];
     if (src._toneVariants) return src._toneVariants;
+    if (_isMobTone) { src._toneVariants = [src, src, src]; return src._toneVariants; }
     const filters = [null, 'brightness(1.08) saturate(1.07)', 'brightness(0.92) saturate(0.94)'];
     const out = filters.map((flt, idx) => {
       if (idx === 0) return src;

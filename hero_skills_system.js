@@ -678,7 +678,10 @@
 
   function drawVfxFrame(ctx, skillId, frameFloat, wx, sy, size, opts) {
     const e = getSkillVfx(skillId);
-    if (!e) return false;
+    if (!e) {
+      if (window.GAME_ASSETS && window.GAME_ASSETS.ensureSkillVfxLoaded) window.GAME_ASSETS.ensureSkillVfxLoaded(skillId);
+      return false;
+    }
     const maxF = e.frames - 1;
     // Allow callers to pass either keyframe-space float (0..8 with keyframeSpace:true) or raw atlas frame (0..48)
     const rawF = (opts && opts.keyframeSpace) ? (frameFloat * (e.subSteps || 1)) : frameFloat;
@@ -951,6 +954,9 @@
         );
       }
       return false;
+    }
+    if (window.GAME_ASSETS && window.GAME_ASSETS.ensureSkillVfxLoaded && !getSkillVfx(skillId)) {
+      window.GAME_ASSETS.ensureSkillVfxLoaded(skillId);
     }
     state._arcaneEmpowerMul = flow.dmgMul;
     if (!state.noCdInfMana) {
