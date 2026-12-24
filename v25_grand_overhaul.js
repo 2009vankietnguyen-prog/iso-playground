@@ -71,6 +71,20 @@
   // =========================================================================
   // 1. CINEMATIC ZONE BANNER, QUICK DOCK, COMBO METER & BLESSING PILL
   // =========================================================================
+  function isEn() { return !!(window.I18N && window.I18N.getLang && window.I18N.getLang() === 'en'); }
+  function tr(vi, en) { return isEn() ? en : vi; }
+
+  function refreshQuickDockLang() {
+    const r = document.querySelector('#v25-qb-reforge .v25-qlabel');
+    const b = document.querySelector('#v25-qb-bounty .v25-qlabel');
+    const rb = document.getElementById('v25-qb-reforge');
+    const bb = document.getElementById('v25-qb-bounty');
+    if (r) r.textContent = tr('Tẩy Dòng', 'Reforge');
+    if (b) b.textContent = tr('Truy Nã', 'Bounty');
+    if (rb) rb.title = tr('Lò Rèn Tẩy Dòng Vũ Khí [G]', 'Weapon Reforge Anvil [G]');
+    if (bb) bb.title = tr('Bảng Truy Nã & Hợp Đồng Săn [N]', 'Bounty Hunting Board [N]');
+  }
+
   function ensureHudElements() {
     if (!document.getElementById('v25-zone-banner')) {
       const zb = document.createElement('div');
@@ -107,6 +121,7 @@
       document.body.appendChild(qd);
       qd.querySelector('#v25-qb-reforge').onclick = () => openModal('reforge');
       qd.querySelector('#v25-qb-bounty').onclick = () => openModal('bounty');
+      refreshQuickDockLang();
     }
   }
 
@@ -218,34 +233,35 @@
       const isWeap = held && held.id && held.kind === 'weapon';
       let bodyHtml = '';
       if (!isWeap) {
-        bodyHtml = `<div style="padding:26px;text-align:center;color:#cbd5e1;">Hãy cầm một <b>Vũ Khí</b> trên thanh Hotbar [1–8] trước khi Tẩy Dòng (Reforge)!</div>`;
+        bodyHtml = `<div style="padding:26px;text-align:center;color:#cbd5e1;">${tr('Hãy cầm một <b>Vũ Khí</b> trên thanh Hotbar [1–8] trước khi Tẩy Dòng!', 'Equip a <b>Weapon</b> on your Hotbar [1–8] before Reforging!')}</div>`;
       } else {
         const v24 = window.V24_SYSTEMS;
         const roll = v24 ? v24.getWeaponRoll(held.id) : { rarity: 'common', subs: [] };
-        const rar = v24 ? v24.getRarityMeta(roll.rarity) : { id: 'common', vi: 'Thường', col: '#d8dce6', mul: 1 };
+        const rar = v24 ? v24.getRarityMeta(roll.rarity) : { id: 'common', vi: 'Thường', en: 'Common', col: '#d8dce6', mul: 1 };
+        const rarLbl = isEn() ? (rar.en || rar.id.toUpperCase()) : rar.vi;
         const subMap = {};
         if (v24 && v24.SUBSTAT_POOL) v24.SUBSTAT_POOL.forEach((s) => { subMap[s.key] = s; });
         const subsHtml = (roll.subs || []).map((s) => {
-          const meta = subMap[s.key] || { vi: s.key, unit: '%' };
-          return `<div class="v25-rf-sub">✦ <b>+${s.val}${meta.unit}</b> ${meta.vi}</div>`;
+          const meta = subMap[s.key] || { vi: s.key, en: s.key, unit: '%' };
+          return `<div class="v25-rf-sub">✦ <b>+${s.val}${meta.unit}</b> ${isEn() ? (meta.en || meta.vi) : meta.vi}</div>`;
         }).join('');
         bodyHtml = `
           <div class="v25-reforge-stage v24-rarity-${rar.id}">
             <div class="v25-rf-icon v24-rarity-${rar.id}">${held.file ? `<img src="${held.file}" alt=""/>` : '⚔️'}</div>
             <div style="flex:1;">
               <div style="font-size:16px;font-weight:900;color:${rar.col};">${held.name}</div>
-              <div style="font-size:12px;margin-top:2px;color:${rar.col};">Phẩm chất: <b>${rar.vi} (×${rar.mul.toFixed(2)} ATK)</b></div>
-              <div style="margin-top:6px;">${subsHtml || '<div class="v25-rf-sub">Chưa có dòng phụ</div>'}</div>
+              <div style="font-size:12px;margin-top:2px;color:${rar.col};">${tr('Phẩm chất', 'Rarity')}: <b>${rarLbl} (×${rar.mul.toFixed(2)} ATK)</b></div>
+              <div style="margin-top:6px;">${subsHtml || `<div class="v25-rf-sub">${tr('Chưa có dòng phụ', 'No bonus stats yet')}</div>`}</div>
             </div>
           </div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px;">
-            <button class="v25-act-btn" id="v25-do-rf">⚒ Tẩy Dòng Thường (250 G)</button>
-            <button class="v25-act-btn" id="v25-do-rf-gold" style="border-color:#c77dff;background:linear-gradient(180deg,#4c1d73,#280e42);">✨ Tẩy Hoàng Kim (1,200 G • May Mắn Cao)</button>
+            <button class="v25-act-btn" id="v25-do-rf">⚒ ${tr('Tẩy Dòng Thường (250 G)', 'Standard Reforge (250 G)')}</button>
+            <button class="v25-act-btn" id="v25-do-rf-gold" style="border-color:#c77dff;background:linear-gradient(180deg,#4c1d73,#280e42);">✨ ${tr('Tẩy Hoàng Kim (1,200 G • May Mắn Cao)', 'Golden Reforge (1,200 G • High Luck)')}</button>
           </div>
         `;
       }
       el.innerHTML = `<div class="v25-modal-card">
-        <div class="v25-m-head"><span>⚒ ĐE RÈN TẨY DÒNG VŨ KHÍ [G] • 🪙 ${fmtNum(gold)} G</span><button class="v25-m-close" id="v25-mc">✕</button></div>
+        <div class="v25-m-head"><span>⚒ ${tr('ĐE RÈN TẨY DÒNG VŨ KHÍ [G]', 'WEAPON REFORGE ANVIL [G]')} • 🪙 ${fmtNum(gold)} G</span><button class="v25-m-close" id="v25-mc">✕</button></div>
         <div class="v25-m-body">${bodyHtml}</div>
       </div>`;
       el.querySelector('#v25-mc').onclick = closeModal;
@@ -282,19 +298,19 @@
         return `<div class="v25-bounty-row">
           <div>
             <div style="font-weight:900;color:#ffe8ad;">📜 ${b.title}</div>
-            <div style="font-size:11.5px;color:#cbd5e1;margin-top:2px;">${b.desc} (${b.prog}/${b.goal}) • Thưởng: <b>+${b.gold}G</b> &amp; ${b.qty}× ${b.item}</div>
+            <div style="font-size:11.5px;color:#cbd5e1;margin-top:2px;">${b.desc} (${b.prog}/${b.goal}) • ${tr('Thưởng', 'Reward')}: <b>+${b.gold}G</b> &amp; ${b.qty}× ${b.item}</div>
             <div class="v25-bounty-bar"><div class="v25-bounty-fill" style="width:${pct}%"></div></div>
           </div>
           <button class="v25-act-btn ${b.claimed ? 'equipped' : (!done ? 'dim' : '')}" style="width:128px;" data-bclaim="${idx}">
-            ${b.claimed ? '✓ Đã Nhận' : (done ? '🎁 Nhận Thưởng' : 'Đang Làm')}
+            ${b.claimed ? tr('✓ Đã Nhận', '✓ Claimed') : (done ? tr('🎁 Nhận Thưởng', '🎁 Claim') : tr('Đang Làm', 'In Progress'))}
           </button>
         </div>`;
       }).join('');
       el.innerHTML = `<div class="v25-modal-card">
-        <div class="v25-m-head"><span>📜 BẢNG TRUY NÃ &amp; HỢP ĐỒNG SĂN [N]</span><button class="v25-m-close" id="v25-mc">✕</button></div>
+        <div class="v25-m-head"><span>📜 ${tr('BẢNG TRUY NÃ & HỢP ĐỒNG SĂN [N]', 'BOUNTY HUNTING BOARD [N]')}</span><button class="v25-m-close" id="v25-mc">✕</button></div>
         <div class="v25-m-body">
           ${rows}
-          <button class="v25-act-btn" id="v25-bounty-reset" style="margin-top:6px;">🔄 Làm Mới Hợp Đồng Mới</button>
+          <button class="v25-act-btn" id="v25-bounty-reset" style="margin-top:6px;">🔄 ${tr('Làm Mới Hợp Đồng Mới', 'Refresh Contracts')}</button>
         </div>
       </div>`;
       el.querySelector('#v25-mc').onclick = closeModal;
@@ -510,6 +526,13 @@
   });
 
   load();
+
+  if (window.I18N && window.I18N.onChange) {
+    window.I18N.onChange(() => {
+      refreshQuickDockLang();
+      if (state.modalMode) renderModal();
+    });
+  }
 
   window.V25_OVERHAUL = {
     state,

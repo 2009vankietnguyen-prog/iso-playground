@@ -183,14 +183,14 @@
       setZoom(state.targetZoom * factor);
     }, { passive: false });
 
-    // Drag to Pan
+    // Drag to Pan (1:1 exact match with renderFrame & strict bounds clamp!)
     const stageToGrid = (clientX, clientY) => {
       const z = state.hooks.getZone ? state.hooks.getZone() : null;
       if (!z || !canvasEl) return null;
       const rect = canvasEl.getBoundingClientRect();
       const sx = (clientX - rect.left) * (canvasEl.width / Math.max(1, rect.width));
       const sy = (clientY - rect.top) * (canvasEl.height / Math.max(1, rect.height));
-      const N = z.size || 640;
+      const N = z.size || 1568;
       const pxPerTile = (Math.min(canvasEl.width, canvasEl.height) / N) * state.zoom;
       const gx = state.camX + (sx - canvasEl.width / 2) / pxPerTile;
       const gy = state.camY + (sy - canvasEl.height / 2) / pxPerTile;
@@ -233,11 +233,16 @@
       state.lastMx = e.clientX;
       state.lastMy = e.clientY;
       const z = state.hooks.getZone ? state.hooks.getZone() : null;
+      const rect = canvasEl.getBoundingClientRect();
+      const sx = canvasEl.width / Math.max(1, rect.width);
+      const sy = canvasEl.height / Math.max(1, rect.height);
       const N = (z && z.size) || 1568;
-      const b = (z && !z.isCave && !z.isInterior && z.bounds) ? z.bounds : { x0: 0, x1: N, y0: 0, y1: N };
-      const pxPerTile = (Math.min(canvasEl.width, canvasEl.height) / Math.max(b.x1 - b.x0, b.y1 - b.y0)) * state.zoom;
-      state.camX = state.targetX = Math.max(b.x0, Math.min(b.x1, state.camX - dx / pxPerTile));
-      state.camY = state.targetY = Math.max(b.y0, Math.min(b.y1, state.camY - dy / pxPerTile));
+      const pxPerTile = (Math.min(canvasEl.width, canvasEl.height) / N) * state.zoom;
+      state.camX -= (dx * sx) / pxPerTile;
+      state.camY -= (dy * sy) / pxPerTile;
+      state.targetX = state.camX;
+      state.targetY = state.camY;
+      clampMapCamera(z);
     });
     window.addEventListener('mouseup', () => {
       if (!state.dragging) return;
@@ -289,11 +294,16 @@
         const dx = t.clientX - state.lastMx, dy = t.clientY - state.lastMy;
         state.lastMx = t.clientX; state.lastMy = t.clientY;
         const z = state.hooks.getZone ? state.hooks.getZone() : null;
+        const rect = canvasEl.getBoundingClientRect();
+        const sx = canvasEl.width / Math.max(1, rect.width);
+        const sy = canvasEl.height / Math.max(1, rect.height);
         const N = (z && z.size) || 1568;
-        const b = (z && !z.isCave && !z.isInterior && z.bounds) ? z.bounds : { x0: 0, x1: N, y0: 0, y1: N };
-        const pxPerTile = (Math.min(canvasEl.width, canvasEl.height) / Math.max(b.x1 - b.x0, b.y1 - b.y0)) * state.zoom;
-        state.camX = state.targetX = Math.max(b.x0, Math.min(b.x1, state.camX - dx / pxPerTile));
-        state.camY = state.targetY = Math.max(b.y0, Math.min(b.y1, state.camY - dy / pxPerTile));
+        const pxPerTile = (Math.min(canvasEl.width, canvasEl.height) / N) * state.zoom;
+        state.camX -= (dx * sx) / pxPerTile;
+        state.camY -= (dy * sy) / pxPerTile;
+        state.targetX = state.camX;
+        state.targetY = state.camY;
+        clampMapCamera(z);
       }
     }, { passive: false });
     stageEl.addEventListener('touchend', (e) => {
@@ -304,14 +314,61 @@
     return modalEl;
   }
 
+  function getZoomBounds(zone) {
+    const z = zone || (state.hooks.getZone ? state.hooks.getZone() : null);
+    if (!z || z.isCave || z.isInterior || z.size < 500) {
+      return { min: 1.4, def: 2.0, max: 4.5 };
+    }
+    const N = z.size;
+    const b = z.bounds || { x0: 0, x1: N, y0: 0, y1: N };
+    const bw = Math.max(64, b.x1 - b.x0);
+    const bh = Math.max(64, b.y1 - b.y0);
+    const W = canvasEl ? canvasEl.width : 760;
+    const H = canvasEl ? canvasEl.height : 620;
+    const baseScale = Math.min(W, H) / N;
+    // Strictly prevent zooming out to see full map width (>92%) OR full corridor height (>44%)!
+    const minForW = W / (bw * 0.92 * baseScale);
+    const minForH = H / (bh * 0.44 * baseScale);
+    const minZ = Math.max(3.2, Number(Math.max(minForW, minForH).toFixed(2)));
+    const defZ = Math.max(minZ + 0.6, 4.4);
+    return { min: minZ, def: defZ, max: 6.5 };
+  }
+
+  function clampMapCamera(zone) {
+    const z = zone || (state.hooks.getZone ? state.hooks.getZone() : null);
+    if (!z || !canvasEl) return;
+    const N = z.size || 1568;
+    const b = (!z.isCave && !z.isInterior && z.bounds) ? z.bounds : { x0: 0, x1: N, y0: 0, y1: N };
+    const zb = getZoomBounds(z);
+    if (state.targetZoom < zb.min) state.targetZoom = zb.min;
+    if (state.zoom < zb.min) state.zoom = zb.min;
+    const pxPerTile = (Math.min(canvasEl.width, canvasEl.height) / N) * Math.max(zb.min, state.zoom);
+    const halfW = (canvasEl.width * 0.5) / pxPerTile;
+    const halfH = (canvasEl.height * 0.5) / pxPerTile;
+    const minX = b.x0 + halfW;
+    const maxX = b.x1 - halfW;
+    const minY = b.y0 + halfH;
+    const maxY = b.y1 - halfH;
+    const clampAxis = (v, lo, hi, fbLo, fbHi) => (lo <= hi) ? Math.max(lo, Math.min(hi, v)) : (fbLo + fbHi) * 0.5;
+    state.camX    = clampAxis(state.camX,    minX, maxX, b.x0, b.x1);
+    state.targetX = clampAxis(state.targetX, minX, maxX, b.x0, b.x1);
+    state.camY    = clampAxis(state.camY,    minY, maxY, b.y0, b.y1);
+    state.targetY = clampAxis(state.targetY, minY, maxY, b.y0, b.y1);
+  }
+
   function setZoom(z) {
-    state.targetZoom = Math.max(0.6, Math.min(5.0, z));
+    const zb = getZoomBounds();
+    state.targetZoom = Math.max(zb.min, Math.min(zb.max, z));
+    clampMapCamera();
   }
 
   function centerOnHero() {
+    const z = state.hooks.getZone ? state.hooks.getZone() : null;
     const h = state.hooks.getHero ? state.hooks.getHero() : null;
+    const zb = getZoomBounds(z);
     if (h) { state.targetX = h.gx; state.targetY = h.gy; }
-    state.targetZoom = 1.4;
+    state.targetZoom = zb.def;
+    clampMapCamera(z);
   }
 
   function bakeTerrainSnapshot(zone, T) {
@@ -374,9 +431,11 @@
     const lm = zone.enterables && zone.enterables.find((e) => e.poiType === 'landmark');
     const bossDef = !!(window.BOSS_SYSTEM && window.BOSS_SYSTEM.state && window.BOSS_SYSTEM.state.defeated[rk]);
     if (lm) {
+      const citEn = { MEADOW: 'Meadow Citadel', WOODS: 'Ancient World Tree', PYRAMID: 'Sunken Pyramid', FROST: 'Frost Citadel', FOUNDRY: 'Iron Foundry', CYBER: 'Neon Citadel' };
+      const citName = lang() === 'en' ? (citEn[rk] || lm.name) : lm.name;
       items.push({
-        sec: 'citadel', name: lm.name, gx: lm.gx, gy: lm.gy, known: true,
-        badge: bossDef ? tr('Boss Hạ ✓', 'Boss Down ✓') : tr('Đấu Trường ⚔', 'Boss Arena ⚔'),
+        sec: 'citadel', name: citName, gx: lm.gx, gy: lm.gy, known: true,
+        badge: bossDef ? tr('Đã Hạ Boss ✓', 'Boss Down ✓') : tr('Đấu Trường ⚔', 'Boss Arena ⚔'),
         badgeCls: bossDef ? 'ok' : 'warn'
       });
     }
@@ -470,7 +529,7 @@
           }
         }
         state.targetX = gx; state.targetY = gy;
-        state.targetZoom = Math.max(2.4, state.targetZoom);
+        state.targetZoom = Math.max(getZoomBounds(zone).def, state.targetZoom);
         state.ping = { gx, gy, t: 1.6 };
         if (window.AudioSFX) window.AudioSFX.play('ui_open');
       };
@@ -486,18 +545,22 @@
 
     ensureModal();
     state.open = true;
+    const zb = getZoomBounds(zone);
+    state.zoom = state.targetZoom = zb.def;
     state.camX = state.targetX = hero ? hero.gx : zone.size / 2;
     state.camY = state.targetY = hero ? hero.gy : zone.size / 2;
-    state.zoom = state.targetZoom = 1.1;
+    clampMapCamera(zone);
     state.ping = null;
 
     const rk = zone.regionKey || zone.key;
     const bName = window.I18N ? window.I18N.t(`biome.${rk}.name`) : (zone.region ? zone.region.name : rk);
     const pct = (window.MINIMAP_RADAR && window.MINIMAP_RADAR.getExploredPercent) ? window.MINIMAP_RADAR.getExploredPercent(zone) : 0;
-    const dimLbl = zone.size >= 1400 ? '20K×50K (640×1568)' : `${zone.size}×${zone.size}`;
-    modalEl.querySelector('#fm-pro-title').textContent = `🗺 ${bName.toUpperCase()} (${dimLbl} • ${pct}%)`;
-    modalEl.querySelector('#fm-pro-sub').textContent = tr('Cuộn chuột: Zoom (0.6x–5.0x) • Kéo thả: Di chuyển', 'Scroll: Zoom (0.6x–5.0x) • Drag: Pan');
-    modalEl.querySelector('#fm-pro-close').textContent = tr('✕ Đóng [Tab / Esc]', '✕ Close [Tab / Esc]');
+    modalEl.querySelector('#fm-pro-title').textContent = `🗺 ${bName.toUpperCase()} • ${pct}%`;
+    const isMobFm = document.body.classList.contains('is-mobile');
+    modalEl.querySelector('#fm-pro-sub').textContent = isMobFm
+      ? tr(`Chụm 2 ngón: Zoom (${zb.min.toFixed(1)}x–${zb.max.toFixed(1)}x) • Kéo: Di chuyển`, `Pinch: Zoom (${zb.min.toFixed(1)}x–${zb.max.toFixed(1)}x) • Drag: Pan`)
+      : tr(`Cuộn chuột: Zoom (${zb.min.toFixed(1)}x–${zb.max.toFixed(1)}x) • Kéo thả: Di chuyển`, `Scroll: Zoom (${zb.min.toFixed(1)}x–${zb.max.toFixed(1)}x) • Drag: Pan`);
+    modalEl.querySelector('#fm-pro-close').textContent = isMobFm ? tr('✕ Đóng', '✕ Close') : tr('✕ Đóng [Tab / Esc]', '✕ Close [Tab / Esc]');
     modalEl.querySelector('#fm-reset-hero').textContent = tr('◎ Về Hero', '◎ Hero');
 
     bakeTerrainSnapshot(zone, T);
@@ -520,10 +583,13 @@
 
   function renderFrame(zone, hero, now) {
     if (!state.open || !ctx || !canvasEl || !zone) return;
-    // Smooth zoom & pan lerp
+    // Smooth zoom & pan lerp + strict map-boundary clamping (NEVER shows outside map or full layout!)
+    const zb = getZoomBounds(zone);
+    state.targetZoom = Math.max(zb.min, Math.min(zb.max, state.targetZoom));
     state.zoom += (state.targetZoom - state.zoom) * 0.22;
     state.camX += (state.targetX - state.camX) * 0.18;
     state.camY += (state.targetY - state.camY) * 0.18;
+    clampMapCamera(zone);
 
     const W = canvasEl.width, H = canvasEl.height;
     const N = zone.size;

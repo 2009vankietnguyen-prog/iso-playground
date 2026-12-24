@@ -21,7 +21,7 @@
     CYBER:   ['clear', 'cyber_rain', 'neon_fog']
   };
 
-  const WEATHER_LABELS = {
+  const WEATHER_LABELS_VI = {
     clear:       'Quang đãng',
     clouds:      'Mây trôi',
     rain:        'Mưa rào nhẹ',
@@ -37,6 +37,27 @@
     cyber_rain:  'Mưa đêm Neon',
     neon_fog:    'Sương điện tử'
   };
+  const WEATHER_LABELS_EN = {
+    clear:       'Clear Sky',
+    clouds:      'Drifting Clouds',
+    rain:        'Light Rain',
+    mist:        'Morning Mist',
+    fireflies:   'Fireflies',
+    sand_wind:   'Desert Breeze',
+    sandstorm:   'Sandstorm',
+    snow:        'Snowfall',
+    blizzard:    'Blizzard',
+    ash:         'Warm Ash',
+    steam:       'Steam Vent',
+    cinder_rain: 'Cinder Rain',
+    cyber_rain:  'Neon Rain',
+    neon_fog:    'Cyber Fog'
+  };
+  const WEATHER_LABELS = WEATHER_LABELS_VI;
+  function getWeatherLabel(wId) {
+    const isEn = window.I18N && window.I18N.getLang && window.I18N.getLang() === 'en';
+    return (isEn ? WEATHER_LABELS_EN[wId] : WEATHER_LABELS_VI[wId]) || (isEn ? 'Clear Sky' : 'Quang đãng');
+  }
 
   // Load persisted worldTime
   const worldTime = { day: 1, minutes: 510, paused: false, speedMultiplier: 1 }; // 08:30 AM Day 1
@@ -125,11 +146,12 @@
   function getNightStrength() { return sampleSkyTint().night; }
 
   function getPhaseName() {
+    const isEn = window.I18N && window.I18N.getLang && window.I18N.getLang() === 'en';
     const m = ((worldTime.minutes % 1440) + 1440) % 1440;
-    if (m >= 300 && m < 450) return 'Bình minh';
-    if (m >= 450 && m < 990) return 'Ban ngày';
-    if (m >= 990 && m < 1140) return 'Hoàng hôn';
-    return 'Ban đêm';
+    if (m >= 300 && m < 450) return isEn ? 'Dawn' : 'Bình minh';
+    if (m >= 450 && m < 990) return isEn ? 'Day' : 'Ban ngày';
+    if (m >= 990 && m < 1140) return isEn ? 'Dusk' : 'Hoàng hôn';
+    return isEn ? 'Night' : 'Ban đêm';
   }
 
   function getTimeString() {
@@ -504,6 +526,8 @@
     GLOW_SPRITES,
     BIOME_WEATHERS,
     WEATHER_LABELS,
+    WEATHER_LABELS_EN,
+    getWeatherLabel,
     update,
     render,
     saveTime,

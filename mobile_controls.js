@@ -38,6 +38,8 @@
   let skillBtns = [];
 
   function api() { return window.__GAME_MOBILE_API || null; }
+  function isEn() { return !!(window.I18N && window.I18N.getLang && window.I18N.getLang() === 'en'); }
+  function tr(vi, en) { return isEn() ? en : vi; }
 
   function detectMobileDevice() {
     if (forcedMode === 'mobile') return true;
@@ -126,22 +128,7 @@
     }
 
     const kids = document.body.children;
-    if (!extClockEl || !extClockEl.isConnected) {
-      extClockEl = null;
-      for (let i = 0; i < kids.length; i++) {
-        const el = kids[i];
-        if (!el || el.nodeType !== 1) continue;
-        const id = el.id || '';
-        if (id.startsWith('mob-') || id === 'hud' || id === 'survival-hud' || id === 'rpg-compass-bar' || id === 'rpg-action-dock' || id === 'perf-toggle-btn' || id === 'perf-profiler-panel') continue;
-        const idCls = `${id} ${el.className || ''}`.toLowerCase();
-        const txt = (el.textContent || '').trim();
-        if (/clock|weather|time-widget|day-widget/.test(idCls) || (/\b\d{1,2}:\d{2}\b/.test(txt) && /(ngày|day|quang|mưa|sương|bão|tuyết|clear|rain|fog|fps)/i.test(txt) && txt.length < 90)) {
-          extClockEl = el;
-          break;
-        }
-      }
-    }
-    if (extClockEl) extClockEl.classList.add('mob-ext-clock-hidden');
+    // v36: Unified #iso-clock-widget replaces old external clock cleanly on both PC & Mobile!
 
     // Locate Gold pill / RPG top-left bar (injected by external rpg_systems.js)
     if (!extGoldEl || !extGoldEl.isConnected) {
@@ -180,7 +167,7 @@
     const owMain = document.querySelector('#overworld-banner .ow-main');
     if (owMain && !inZone && !owMain.dataset.mobTextSet) {
       owMain.dataset.pcText = owMain.textContent;
-      owMain.textContent = '✦ CHẠM VÀO ĐẢO ĐỂ KHÁM PHÁ ✦';
+      owMain.textContent = tr('✦ CHẠM VÀO ĐẢO ĐỂ KHÁM PHÁ ✦', '✦ TAP AN ISLAND TO EXPLORE ✦');
       owMain.dataset.mobTextSet = '1';
     }
   }
@@ -201,10 +188,10 @@
     rotEl.id = 'mob-rotate-overlay';
     rotEl.innerHTML = `
       <div class="mob-rot-phone"></div>
-      <div class="mob-rot-title">XOAY NGANG ĐIỆN THOẠI ĐỂ CHƠI</div>
-      <div class="mob-rot-sub">Game thiết kế giao diện tối ưu màn hình ngang (Joystick trái • Tấn công &amp; Skill phải) mượt như PC!</div>
-      <button type="button" class="mob-rot-btn" id="mob-rot-lock-btn">🔄 Toàn màn hình &amp; Xoay ngang</button>
-      <button type="button" class="mob-rot-skip" id="mob-rot-skip-btn">Tiếp tục ở màn hình dọc</button>
+      <div class="mob-rot-title" id="mob-rot-title">${tr('XOAY NGANG ĐIỆN THOẠI ĐỂ CHƠI', 'ROTATE TO LANDSCAPE TO PLAY')}</div>
+      <div class="mob-rot-sub" id="mob-rot-sub">${tr('Game tối ưu giao diện màn hình ngang (Joystick trái • Chiến đấu & Skill phải) mượt như PC!', 'Optimized for landscape touch controls (Left Joystick • Right Combat & Skills)!')}</div>
+      <button type="button" class="mob-rot-btn" id="mob-rot-lock-btn">🔄 ${tr('Toàn màn hình & Xoay ngang', 'Fullscreen & Landscape')}</button>
+      <button type="button" class="mob-rot-skip" id="mob-rot-skip-btn">${tr('Tiếp tục ở màn hình dọc', 'Continue in Portrait')}</button>
     `;
     document.body.appendChild(rotEl);
     rotEl.querySelector('#mob-rot-lock-btn').onclick = () => requestLandscapeFullscreen();
@@ -232,36 +219,28 @@
     topMenuEl.querySelector('#mob-t-map').onclick = () => { setDrawerOpen(false); api()?.toggleMap(); };
     topMenuEl.querySelector('#mob-t-menu').onclick = () => setDrawerOpen(!drawerOpen);
 
-    // 2b) Ultra-Sleek Mini Clock & Weather Pill cleanly centered below the 78x78 Minimap!
-    clockPillEl = document.createElement('button');
-    clockPillEl.id = 'mob-clock-pill';
-    clockPillEl.type = 'button';
-    clockPillEl.title = 'Thời gian & Cài đặt';
-    clockPillEl.textContent = '☀ 12:00 • N1';
-    clockPillEl.onclick = (e) => { e.stopPropagation(); setDrawerOpen(false); api()?.toggleSettings(); };
-    clockPillEl.addEventListener('touchstart', (e) => e.stopPropagation(), { passive: true });
-    document.body.appendChild(clockPillEl);
+
 
     // 3) Expandable All-Features Drawer (every PC hotkey & tool!)
     drawerEl = document.createElement('div');
     drawerEl.id = 'mob-drawer';
     const drawerItems = [
-      ['reforge', 'assets/ui/ui_reforge.png?v=34',  'Tẩy Dòng'],
-      ['bounty',  'assets/ui/ui_bounty.png?v=34',   'Truy Nã'],
-      ['talent',  'assets/ui/ui_talent.png?v=34',   'Thiên Phú'],
-      ['codex',   'assets/ui/ui_codex.png?v=34',    'Bách Khoa'],
-      ['journal', 'assets/ui/ui_journal.png?v=34',  'Sổ Tay'],
-      ['hub',     'assets/ui/ui_hub.png?v=34',      'World Hub'],
-      ['settings','assets/ui/ui_settings.png?v=34', 'Cài Đặt'],
-      ['dev',     '🛠', 'Dev [F4]'],
-      ['perf',    '⚡', 'FPS [F9]'],
-      ['zin',     '➕', 'Zoom Gần'],
-      ['zout',    '➖', 'Zoom Xa'],
-      ['full',    '⛶', 'Toàn MH']
+      ['reforge', 'assets/ui/ui_reforge.png?v=34',  'Tẩy Dòng',  'Reforge'],
+      ['bounty',  'assets/ui/ui_bounty.png?v=34',   'Truy Nã',   'Bounty'],
+      ['talent',  'assets/ui/ui_talent.png?v=34',   'Thiên Phú', 'Talents'],
+      ['codex',   'assets/ui/ui_codex.png?v=34',    'Bách Khoa', 'Codex'],
+      ['journal', 'assets/ui/ui_journal.png?v=34',  'Sổ Tay',    'Journal'],
+      ['hub',     'assets/ui/ui_hub.png?v=34',      'World Hub', 'World Hub'],
+      ['settings','assets/ui/ui_settings.png?v=34', 'Cài Đặt',   'Settings'],
+      ['hudedit', '🎛',                             'Chỉnh HUD', 'Edit HUD'],
+      ['dev',     '🛠',                             'Dev [F4]',  'Dev [F4]'],
+      ['zin',     '➕',                             'Zoom Gần',  'Zoom In'],
+      ['zout',    '➖',                             'Zoom Xa',   'Zoom Out'],
+      ['full',    '⛶',                             'Toàn MH',   'Fullscreen']
     ];
-    drawerEl.innerHTML = drawerItems.map(([id, ico, lbl]) => {
+    drawerEl.innerHTML = drawerItems.map(([id, ico, vi, en]) => {
       const icoHtml = ico.endsWith('34') ? `<img class="rpg-ui-ico" src="${ico}" alt="" />` : `<span class="ico">${ico}</span>`;
-      return `<button type="button" class="mob-drw-btn" data-drw="${id}">${icoHtml}<span>${lbl}</span></button>`;
+      return `<button type="button" class="mob-drw-btn" data-drw="${id}" data-vi="${vi}" data-en="${en}">${icoHtml}<span class="drw-lbl">${tr(vi, en)}</span></button>`;
     }).join('');
     document.body.appendChild(drawerEl);
     drawerEl.addEventListener('touchstart', (e) => e.stopPropagation(), { passive: true });
@@ -279,6 +258,7 @@
         else if (act === 'journal') a.toggleJournal();
         else if (act === 'hub') a.toggleWorldHub();
         else if (act === 'settings') a.toggleSettings();
+        else if (act === 'hudedit') { if (window.UI_SETTINGS && window.UI_SETTINGS.openHudEditor) window.UI_SETTINGS.openHudEditor(); }
         else if (act === 'dev') a.toggleDev();
         else if (act === 'perf') a.togglePerf();
         else if (act === 'zin') a.zoomBy(1.18);
@@ -293,7 +273,7 @@
     ctrlEl.innerHTML = `
       <div id="mob-joy-zone"></div>
       <div id="mob-joy-base"><div id="mob-joy-knob"></div></div>
-      <button type="button" id="mob-sprint-btn">🏃 CHẠY</button>
+      <button type="button" id="mob-sprint-btn">🏃 ${tr('CHẠY', 'RUN')}</button>
       <div id="mob-right-cluster">
         <button type="button" class="mob-act-btn mob-sk-btn" data-mob-sk="0"></button>
         <button type="button" class="mob-act-btn mob-sk-btn" data-mob-sk="1"></button>
@@ -301,7 +281,7 @@
         <button type="button" class="mob-act-btn mob-sk-btn" data-mob-sk="3"></button>
         <button type="button" class="mob-act-btn mob-sk-btn" data-mob-sk="4"></button>
         <button type="button" class="mob-act-btn" id="mob-btn-q"><span class="m-ico" id="mob-q-ico"><img class="rpg-ui-ico" src="assets/ui/ui_wind_dash.png?v=34" alt="Q" /></span><span class="m-cd" id="mob-q-cd">Q</span></button>
-        <button type="button" class="mob-act-btn" id="mob-btn-dodge"><span class="m-ico"><img class="rpg-ui-ico" src="assets/ui/ui_dodge.png?v=34" alt="Lướt" /></span><span class="m-lbl">LƯỚT</span></button>
+        <button type="button" class="mob-act-btn" id="mob-btn-dodge"><span class="m-ico"><img class="rpg-ui-ico" src="assets/ui/ui_dodge.png?v=34" alt="Dodge" /></span><span class="m-lbl" id="mob-dodge-lbl">${tr('LƯỚT', 'DASH')}</span></button>
         <button type="button" class="mob-act-btn" id="mob-btn-interact"><span class="m-ico" id="mob-f-ico"><img class="rpg-ui-ico" src="assets/ui/ui_interact.png?v=34" alt="F" /></span><span class="m-lbl" id="mob-f-lbl">F</span></button>
         <button type="button" class="mob-act-btn" id="mob-btn-atk"><span class="m-ico" id="mob-atk-ico"><img class="rpg-ui-ico" src="assets/ui/ui_attack.png?v=34" alt="Đánh" /></span><span class="m-lbl" id="mob-atk-lbl">ĐÁNH</span></button>
       </div>
@@ -641,11 +621,11 @@
       const it = window.HOTBAR_SYSTEM.getActiveItem();
       let imgSrc = 'assets/ui/ui_attack.png?v=34', lbl = 'ĐÁNH';
       if (it && it.file) { imgSrc = it.file; }
-      if (!it || it.kind === 'bare') { lbl = 'ĐẤM'; }
-      else if (it.kind === 'weapon') { lbl = 'ĐÁNH'; }
-      else if (it.kind === 'axe') { lbl = 'CHẶT'; }
-      else if (it.kind === 'pickaxe') { lbl = 'ĐÀO'; }
-      else if (it.kind === 'consumable') { imgSrc = it.file || 'assets/ui/ui_en.png?v=34'; lbl = 'ĂN'; }
+      if (!it || it.kind === 'bare') { lbl = tr('ĐẤM', 'PUNCH'); }
+      else if (it.kind === 'weapon') { lbl = tr('ĐÁNH', 'ATK'); }
+      else if (it.kind === 'axe') { lbl = tr('CHẶT', 'CHOP'); }
+      else if (it.kind === 'pickaxe') { lbl = tr('ĐÀO', 'MINE'); }
+      else if (it.kind === 'consumable') { imgSrc = it.file || 'assets/ui/ui_en.png?v=34'; lbl = tr('ĂN', 'EAT'); }
       const asig = `${imgSrc}|${lbl}`;
       if (asig !== lastAtkSig) {
         lastAtkSig = asig;
@@ -668,17 +648,7 @@
       if (le) le.textContent = ctxInfo.label || 'F';
     }
 
-    // 3b) Sync Sleek Mini Clock Pill (☀ 11:06 • N2) directly from ATMOSPHERE
-    if (clockPillEl && window.ATMOSPHERE && window.ATMOSPHERE.worldTime) {
-      const wt = window.ATMOSPHERE.worldTime;
-      const tStr = window.ATMOSPHERE.getTimeString ? window.ATMOSPHERE.getTimeString() : '12:00';
-      const hr = wt.hour != null ? wt.hour : Math.floor((wt.minutes || 720) / 60);
-      const isNight = (hr >= 19 || hr < 5);
-      const wId = (window.ATMOSPHERE.weather && window.ATMOSPHERE.weather.current) || 'clear';
-      const wIco = (wId === 'rain' || wId === 'cyber_rain') ? '🌧' : (wId === 'snow' ? '❄' : (wId === 'mist' || wId === 'neon_fog' ? '🌫' : (isNight ? '🌙' : '☀')));
-      const cTxt = `${wIco} ${tStr} · N${wt.day || 1}`;
-      if (clockPillEl.textContent !== cTxt) clockPillEl.textContent = cTxt;
-    }
+
 
     // 3c) Sync Quest Ready-To-Claim Red/Gold Badge on Top-Right Quest Scroll Button!
     const zoneForQ = a.getZone();
@@ -783,6 +753,24 @@
   } else {
     init();
   }
+
+  function refreshMobileLang() {
+    lastAtkSig = ''; lastCtxSig = '';
+    if (sprintBtnEl) sprintBtnEl.textContent = '🏃 ' + tr('CHẠY', 'RUN');
+    const dl = document.getElementById('mob-dodge-lbl');
+    if (dl) dl.textContent = tr('LƯỚT', 'DASH');
+    if (drawerEl) {
+      drawerEl.querySelectorAll('[data-drw]').forEach((b) => {
+        const sp = b.querySelector('.drw-lbl');
+        if (sp) sp.textContent = tr(b.dataset.vi, b.dataset.en);
+      });
+    }
+    const owMain = document.querySelector('#overworld-banner .ow-main');
+    if (owMain && owMain.dataset.mobTextSet) {
+      owMain.textContent = tr('✦ CHẠM VÀO ĐẢO ĐỂ KHÁM PHÁ ✦', '✦ TAP AN ISLAND TO EXPLORE ✦');
+    }
+  }
+  if (window.I18N && window.I18N.onChange) window.I18N.onChange(refreshMobileLang);
 
   window.MOBILE_CONTROLS = {
     get isMobile() { return isMobile; },

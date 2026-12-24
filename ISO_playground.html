@@ -404,8 +404,8 @@
 <link rel="stylesheet" href="codex_index.css?v=12" />
 <link rel="stylesheet" href="talent_tree.css?v=16" />
 <link rel="stylesheet" href="royal_ui.css?v=30" />
-<link rel="stylesheet" href="rpg_ui_artisan.css?v=34" />
-<link rel="stylesheet" href="mobile_ui.css?v=35" />
+<link rel="stylesheet" href="rpg_ui_artisan.css?v=36" />
+<link rel="stylesheet" href="mobile_ui.css?v=36" />
 </head>
 <body>
 
@@ -580,14 +580,14 @@
 <script src="boss_system.js?v=29"></script>
 <script src="world_life.js?v=31"></script>
 <script src="adventure_world.js?v=31"></script>
-<script src="quest_system.js?v=35"></script>
+<script src="quest_system.js?v=36"></script>
 <script src="relics_system.js"></script>
 <script src="keybinds.js?v=6"></script>
 <script src="hotbar_system.js?v=32"></script>
 <script src="inventory_relics_ui.js?v=11"></script>
 <script src="tree_guard.js?v=16"></script>
 <script src="minimap_radar.js?v=29"></script>
-<script src="fullmap_system.js?v=34"></script>
+<script src="fullmap_system.js?v=36"></script>
 <script src="dev_tools.js?v=30"></script>
 <script src="training_dummy.js?v=12"></script>
 <script src="hero_skills_system.js?v=34"></script>
@@ -599,9 +599,9 @@
 <script src="occlusion_fade.js?v=2"></script>
 <script src="buildings_geometry.js?v=25"></script>
 <script src="landmark_footprints.js?v=28"></script>
-<script src="atmosphere.js?v=30"></script>
+<script src="atmosphere.js?v=36"></script>
 <script src="fog_of_war.js?v=31"></script>
-<script src="ui_settings.js?v=11"></script>
+<script src="ui_settings.js?v=36"></script>
 <script src="house_interiors_data.js?v=30"></script>
 <script src="interiors.js?v=31"></script>
 <script src="castle_interiors.js?v=21"></script>
@@ -613,9 +613,9 @@
 <script src="codex_index.js?v=34"></script>
 <script src="talent_tree.js?v=16"></script>
 <script src="v24_systems.js?v=30"></script>
-<script src="v25_grand_overhaul.js?v=34"></script>
+<script src="v25_grand_overhaul.js?v=36"></script>
 <script src="perf_profiler.js?v=31"></script>
-<script src="mobile_controls.js?v=35"></script>
+<script src="mobile_controls.js?v=36"></script>
 <script>
 (() => {
   'use strict';
@@ -4608,7 +4608,8 @@
       if (scene !== 'ZONE' || !activeZone || isAnyUiModalOpen()) return;
       const it = (window.HOTBAR_SYSTEM && window.HOTBAR_SYSTEM.getActiveItem) ? window.HOTBAR_SYSTEM.getActiveItem() : null;
       const preferChop = !!(it && (it.kind === 'axe' || it.kind === 'pickaxe'));
-      const aimG = smartAim ? findSmartMobileAimGrid(preferChop ? 5.5 : 11, preferChop) : null;
+      const useAim = smartAim && (!window.GAME_SETTINGS || window.GAME_SETTINGS.smartAutoAim !== false);
+      const aimG = useAim ? findSmartMobileAimGrid(preferChop ? 5.5 : 11, preferChop) : null;
       const tw = aimG ? gridToWorld(aimG.gx, aimG.gy) : gridToWorld(hero.gx + Math.cos(hero.facingAngle || 0) * 4, hero.gy + Math.sin(hero.facingAngle || 0) * 4);
       const ty = aimG ? getGroundScreenY(aimG.gx, aimG.gy, LAND_ELEV, 0) : getGroundScreenY(hero.gx, hero.gy, LAND_ELEV, 0);
       if (window.HELD_ITEM_ACTION && window.HELD_ITEM_ACTION.handleLeftClick) {
@@ -4621,8 +4622,10 @@
     },
     triggerSkill: (idx) => {
       if (scene !== 'ZONE' || !activeZone || isAnyUiModalOpen() || !window.HERO_SKILLS) return;
-      const aimG = findSmartMobileAimGrid(18, false);
-      if (aimG && window.HERO_SKILLS.setAimGrid) window.HERO_SKILLS.setAimGrid(aimG.gx, aimG.gy);
+      if (!window.GAME_SETTINGS || window.GAME_SETTINGS.smartAutoAim !== false) {
+        const aimG = findSmartMobileAimGrid(18, false);
+        if (aimG && window.HERO_SKILLS.setAimGrid) window.HERO_SKILLS.setAimGrid(aimG.gx, aimG.gy);
+      }
       window.HERO_SKILLS.castSlot(idx, activeZone, hero);
     },
     triggerDodge: () => {
@@ -6514,7 +6517,7 @@
 
     // Update Local Radar Minimap (~6.6Hz throttle, toggleable via F9)
     if (_pp) _pp.markStart('radar');
-    if (window.MINIMAP_RADAR && (!_tog || _tog.radar) && (!renderZone._lastMmNow || (now - renderZone._lastMmNow) >= 150)) {
+    if (window.MINIMAP_RADAR && (!_tog || _tog.radar) && (!renderZone._lastMmNow || (now - renderZone._lastMmNow) >= ((window.GAME_SETTINGS && window.GAME_SETTINGS.radarInterval) || 140))) {
       renderZone._lastMmNow = now;
       window.MINIMAP_RADAR.renderRadar(mmCtx, zone, hero, T, now);
     }
@@ -7528,7 +7531,8 @@
             hero.gx = activeZone.spawn.gx;
             hero.gy = activeZone.spawn.gy;
           }
-          showToast('Đã gỡ kẹt', 'Đã đưa nhân vật về ô an toàn gần nhất!');
+          const _en = window.I18N && window.I18N.getLang && window.I18N.getLang() === 'en';
+          showToast(_en ? 'Unstuck!' : 'Đã gỡ kẹt', _en ? 'Moved hero to nearest safe tile!' : 'Đã đưa nhân vật về ô an toàn gần nhất!');
         }
       },
       onSaveNow: () => {
@@ -7541,7 +7545,8 @@
         if (window.LEVEL_SYSTEM) window.LEVEL_SYSTEM.save();
         if (window.QUEST_SYSTEM) window.QUEST_SYSTEM.save();
         if (window.HERO_SKILLS) window.HERO_SKILLS.save();
-        showToast('Đã lưu game', 'Đã lưu vị trí, bản đồ sương mù, thời gian, sinh tồn & tiến trình khôi phục!');
+        const _en = window.I18N && window.I18N.getLang && window.I18N.getLang() === 'en';
+        showToast(_en ? 'Game Saved' : 'Đã lưu game', _en ? 'Saved position, fog map, time, vitals & world progress!' : 'Đã lưu vị trí, bản đồ sương mù, thời gian, sinh tồn & tiến trình khôi phục!');
       }
     });
   }

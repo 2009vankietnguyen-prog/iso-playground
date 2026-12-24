@@ -435,7 +435,7 @@
     const focused = state.trackedFocusId ? all.find((q) => q.id === state.trackedFocusId && !q.claimed) : null;
     const pick = focused || activeMain || activeSide;
     if (!pick || !pick.target) return null;
-    return { gx: pick.target.gx, gy: pick.target.gy, title: tr(pick.titleKey), id: pick.id };
+    return { gx: pick.target.gx, gy: pick.target.gy, title: (pick.titleVi ? (lang() === 'en' ? pick.titleEn : pick.titleVi) : tr(pick.titleKey)), id: pick.id };
   }
 
   // =========================================================================
@@ -856,17 +856,17 @@
     const isTracked = state.trackedFocusId === selected.id && !selected.claimed;
     detail.innerHTML = `
       <div class="qj-detail-head">
-        <div class="qj-detail-title"><span>${selected.typeIcon}</span><span>${tr(selected.titleKey)}</span></div>
+        <div class="qj-detail-title"><span>${selected.typeIcon}</span><span>${selected.titleVi ? (lang() === 'en' ? selected.titleEn : selected.titleVi) : tr(selected.titleKey)}</span></div>
         <span class="qht-cat ${selected.cat}">${catLbl}</span>
       </div>
-      <p class="qj-lore">${tr(selected.loreKey)}</p>
+      <p class="qj-lore">${selected.loreVi ? (lang() === 'en' ? selected.loreEn : selected.loreVi) : tr(selected.loreKey)}</p>
       <div>
         <div class="qj-sec-label">✦ ${tr('quest.steps_title')}</div>
         <div class="qj-steps-box">${stepsHtml}</div>
       </div>
       <div class="qj-howto-box">
         <div class="qj-sec-label">✦ ${tr('quest.guide_title')}</div>
-        <div class="qj-howto-text">${tr(selected.howtoKey)}</div>
+        <div class="qj-howto-text">${selected.howtoVi ? (lang() === 'en' ? selected.howtoEn : selected.howtoVi) : tr(selected.howtoKey)}</div>
       </div>
       <div>
         <div class="qj-sec-label">✦ ${tr('quest.rewards_title')}</div>

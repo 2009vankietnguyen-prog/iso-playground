@@ -273,3 +273,363 @@ body.is-mobile #survival-hud .surv-ico .rpg-ui-ico {
   width: 13px !important;
   height: 13px !important;
 }
+
+/* ============================================================================
+ * 5. MAJESTIC ROYAL FANTASY HERO HEALTH & VITAL FRAME (v36)
+ *    - Fixes hidden HP numbers (z-index: 6 on .surv-val!)
+ *    - Sculpted dark obsidian & burnished gold armor plate with corner rivets
+ *    - Glossy living ruby HP bar, sapphire MP, emerald STA, sunlit amber EN
+ * ============================================================================ */
+#survival-hud {
+  background: linear-gradient(180deg, rgba(30, 23, 46, 0.97) 0%, rgba(16, 12, 28, 0.98) 58%, rgba(10, 8, 20, 0.99) 100%) !important;
+  border: 2px solid #e6b86a !important;
+  border-radius: 12px !important;
+  padding: 10px 12px 9px !important;
+  box-shadow:
+    0 12px 32px rgba(0, 0, 0, 0.82),
+    0 0 0 2px rgba(12, 9, 22, 0.94),
+    inset 0 1px 0 rgba(255, 240, 186, 0.36),
+    inset 0 -3px 10px rgba(0, 0, 0, 0.68) !important;
+  position: fixed !important;
+  overflow: visible !important;
+}
+#survival-hud::before,
+#survival-hud::after {
+  content: '◆';
+  position: absolute;
+  top: -7px;
+  font-size: 10px;
+  color: #ffe49c;
+  text-shadow: 0 1px 4px #000, 0 0 8px rgba(255, 214, 102, 0.65);
+  pointer-events: none;
+}
+#survival-hud::before { left: 10px; }
+#survival-hud::after  { right: 10px; }
+
+#survival-hud .surv-row {
+  display: flex !important;
+  align-items: center !important;
+  gap: 7px !important;
+  margin: 0 !important;
+}
+
+#survival-hud .surv-bar {
+  position: relative !important;
+  flex: 1 1 auto !important;
+  height: 15px !important;
+  border-radius: 7px !important;
+  background: linear-gradient(180deg, #07050e 0%, #141024 100%) !important;
+  border: 1.5px solid rgba(230, 184, 106, 0.55) !important;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.9), 0 1px 0 rgba(255, 238, 182, 0.16) !important;
+  overflow: hidden !important;
+}
+/* Heroic Primary HP Bar: Taller, Majestic Ruby Crest with Golden Bezel! */
+#survival-hud .surv-row:first-child .surv-bar {
+  height: 19px !important;
+  border: 1.8px solid #f4ca76 !important;
+  box-shadow:
+    inset 0 2px 7px rgba(0, 0, 0, 0.92),
+    0 0 12px rgba(239, 71, 111, 0.32),
+    0 1px 0 rgba(255, 240, 185, 0.25) !important;
+}
+#survival-hud .surv-fill {
+  position: absolute !important;
+  left: 0; top: 0; bottom: 0;
+  border-radius: 5px !important;
+}
+#survival-hud .surv-fill.hp {
+  z-index: 2 !important;
+  background: linear-gradient(180deg, #ff7a98 0%, #e1264f 45%, #8f0f2b 100%) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 235, 240, 0.6), 0 0 10px rgba(255, 70, 105, 0.45) !important;
+}
+#survival-hud .surv-fill.mp {
+  z-index: 2 !important;
+  background: linear-gradient(180deg, #8df5ff 0%, #2498eb 48%, #134a9e 100%) !important;
+  box-shadow: inset 0 1px 0 rgba(230, 252, 255, 0.55) !important;
+}
+#survival-hud .surv-fill.sta {
+  z-index: 2 !important;
+  background: linear-gradient(180deg, #a8ffbf 0%, #2fc46d 48%, #146e3f 100%) !important;
+  box-shadow: inset 0 1px 0 rgba(230, 255, 236, 0.55) !important;
+}
+#survival-hud .surv-fill.en {
+  z-index: 2 !important;
+  background: linear-gradient(180deg, #ffe28a 0%, #e88e25 48%, #9c4a0c 100%) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 248, 215, 0.55) !important;
+}
+/* Glossy crystal ridge highlight across top half of every vital bar */
+#survival-hud .surv-bar::after {
+  content: '';
+  position: absolute;
+  left: 2px; right: 2px; top: 1px; height: 42%;
+  border-radius: 5px 5px 2px 2px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.02));
+  z-index: 3;
+  pointer-events: none;
+}
+/* CRITICAL FIX: Keep HP / MP / STA / EN numbers ABOVE the fill & sheen layers! */
+#survival-hud .surv-val {
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: 6 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  color: #fffdf5 !important;
+  font: 900 10.5px/1 Consolas, monospace !important;
+  letter-spacing: 0.3px !important;
+  text-shadow: 0 1px 2px #000, 0 0 4px rgba(0, 0, 0, 0.95) !important;
+  pointer-events: none !important;
+}
+#survival-hud .surv-row:first-child .surv-val {
+  font-size: 11.5px !important;
+  color: #fff8e2 !important;
+}
+
+/* ============================================================================
+ * 6. UNIFIED ROYAL CLOCK & WEATHER WIDGET (#iso-clock-widget — PC & MOBILE!)
+ * ============================================================================ */
+#iso-clock-widget {
+  position: fixed;
+  top: 234px;
+  right: 16px;
+  width: 184px;
+  z-index: 42;
+  display: none;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgba(30, 23, 46, 0.95), rgba(12, 9, 22, 0.98));
+  border: 1.5px solid rgba(230, 184, 106, 0.68);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 238, 182, 0.24);
+  color: #fff3d2;
+  font-family: Consolas, 'Segoe UI', monospace;
+  cursor: pointer;
+}
+#iso-clock-widget:hover { border-color: #ffe8a3; }
+.icw-top {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+}
+.icw-ico { font-size: 14px; line-height: 1; }
+.icw-time { font-weight: 900; font-size: 13.5px; letter-spacing: 0.6px; color: #fff4d2; }
+.icw-day {
+  font-weight: 800; font-size: 10px; padding: 1px 6px; border-radius: 5px;
+  background: rgba(230, 184, 106, 0.16); border: 1px solid rgba(230, 184, 106, 0.42); color: #ffe49c;
+}
+.icw-bot {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  font-size: 10px; color: #b9cde6;
+}
+.icw-w { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.icw-fps { font-weight: 900; font-size: 9.5px; flex-shrink: 0; }
+
+/* ============================================================================
+ * 7. CLASSIC SYMMETRICAL QUEST JOURNAL (PC & MOBILE — ZERO UNEVEN CARDS!)
+ * ============================================================================ */
+#quest-journal-modal .qj-tabs {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 4px !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  overflow: hidden !important;
+}
+#quest-journal-modal .qj-tab {
+  min-width: 0 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  text-align: center !important;
+  padding: 6px 5px !important;
+  font-size: 11px !important;
+  box-sizing: border-box !important;
+}
+#quest-journal-modal .qj-item {
+  height: 62px !important;
+  min-height: 62px !important;
+  max-height: 62px !important;
+  padding: 8px 10px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: space-between !important;
+  box-sizing: border-box !important;
+  overflow: hidden !important;
+}
+#quest-journal-modal .qj-item-top {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 6px !important;
+  min-width: 0 !important;
+}
+#quest-journal-modal .qj-item-name {
+  display: flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  min-width: 0 !important;
+  flex: 1 1 auto !important;
+  overflow: hidden !important;
+}
+#quest-journal-modal .qj-item-name > span:last-child {
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  display: block !important;
+  min-width: 0 !important;
+}
+#quest-journal-modal .qj-item-meta {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  white-space: nowrap !important;
+  font-size: 10.5px !important;
+}
+
+/* ============================================================================
+ * 8. PRO 5-TAB SETTINGS MODAL & FPS-STYLE FREE HUD LAYOUT EDITOR
+ * ============================================================================ */
+#settings-modal {
+  position: fixed; inset: 0; z-index: 9620;
+  display: none; align-items: center; justify-content: center;
+  background: rgba(6, 5, 14, 0.80);
+}
+#settings-modal.show { display: flex; }
+.set-pro-card {
+  width: min(680px, 95vw); max-height: 88vh;
+  display: flex; flex-direction: column; overflow: hidden;
+  background: linear-gradient(180deg, rgba(28, 22, 44, 0.98), rgba(11, 9, 21, 0.99));
+  border: 2px solid rgba(230, 184, 106, 0.72); border-radius: 14px;
+  box-shadow: 0 22px 58px rgba(0, 0, 0, 0.88), inset 0 1px 0 rgba(255, 240, 186, 0.25);
+  color: #f6edd8; font-family: 'Segoe UI', system-ui, Consolas, monospace;
+}
+.set-pro-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 11px 15px;
+  background: linear-gradient(90deg, rgba(230, 184, 106, 0.2), rgba(18, 14, 30, 0.95));
+  border-bottom: 1.5px solid rgba(230, 184, 106, 0.42);
+}
+.set-pro-title { display: flex; align-items: center; gap: 8px; font-weight: 900; font-size: 13.5px; color: #ffe8a3; letter-spacing: 0.6px; }
+.set-pro-close {
+  background: linear-gradient(180deg, #5d2030, #34101a); border: 1.5px solid #ff8fa3;
+  color: #fff; border-radius: 7px; padding: 5px 11px; font-weight: 800; font-size: 11.5px; cursor: pointer;
+}
+.set-pro-tabs {
+  display: flex; gap: 5px; padding: 8px 12px 6px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  overflow-x: auto; flex-shrink: 0;
+}
+.set-pro-tab {
+  padding: 6px 11px; border-radius: 8px; white-space: nowrap;
+  border: 1px solid rgba(230, 184, 106, 0.34); background: rgba(255, 255, 255, 0.04);
+  color: #cfc8dc; font: 800 11.5px/1.2 'Segoe UI', system-ui, sans-serif; cursor: pointer;
+}
+.set-pro-tab.active {
+  background: linear-gradient(180deg, rgba(230, 184, 106, 0.28), rgba(140, 96, 36, 0.25));
+  border-color: #ffe49c; color: #fff6d4;
+}
+.set-pro-body { padding: 12px 15px 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 9px; }
+.set-sec-title { font-size: 10.5px; font-weight: 900; color: #e6b86a; letter-spacing: 0.8px; margin-top: 2px; }
+.set-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 8px 11px; border-radius: 9px;
+  background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 12px;
+}
+.set-sub { font-size: 10.5px; color: #a7b4cc; margin-top: 2px; }
+.set-seg { display: inline-flex; gap: 4px; flex-shrink: 0; }
+.set-seg button {
+  padding: 5px 10px; border-radius: 7px; border: 1px solid rgba(230, 184, 106, 0.38);
+  background: rgba(16, 13, 28, 0.85); color: #d6d0e4; font: 800 11px/1.2 'Segoe UI', sans-serif; cursor: pointer;
+}
+.set-seg button.on { background: linear-gradient(180deg, #b88232, #6f4916); border-color: #ffe8a3; color: #fff; }
+.set-preset-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.set-preset {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 3px;
+  padding: 8px 10px; border-radius: 9px; text-align: left; cursor: pointer;
+  background: linear-gradient(180deg, rgba(36, 28, 56, 0.9), rgba(18, 14, 30, 0.95));
+  border: 1.5px solid rgba(230, 184, 106, 0.45); color: #fff2cc; font-family: inherit;
+}
+.set-preset:hover { border-color: #ffe8a3; }
+.set-preset span { font-size: 10px; color: #b7c3db; line-height: 1.25; }
+.set-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; }
+.set-chk {
+  display: flex; align-items: center; gap: 7px; padding: 7px 10px; border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 11.5px; cursor: pointer;
+}
+.set-chk input { accent-color: #e6b86a; width: 15px; height: 15px; }
+.set-slider-wrap { display: flex; align-items: center; gap: 8px; min-width: 150px; }
+.set-slider-wrap input[type="range"] { flex: 1; accent-color: #e6b86a; }
+.set-slider-wrap span { min-width: 36px; text-align: right; font: 800 11px Consolas, monospace; color: #ffe49c; }
+.set-act-btn {
+  padding: 6px 12px; border-radius: 8px; border: 1.5px solid rgba(230, 184, 106, 0.62);
+  background: linear-gradient(180deg, #32264a, #1a142a); color: #ffe8ad;
+  font: 800 11px/1.2 'Segoe UI', sans-serif; cursor: pointer; white-space: nowrap;
+}
+.set-gold-cta {
+  padding: 8px 15px; border-radius: 9px; border: 2px solid #fff0b8;
+  background: linear-gradient(180deg, #d89b38, #8c5914); color: #fffdf5;
+  font: 900 12px/1.2 'Segoe UI', sans-serif; cursor: pointer; white-space: nowrap;
+  box-shadow: 0 4px 14px rgba(216, 155, 56, 0.42);
+}
+.set-hud-hero {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 11px 13px; border-radius: 10px;
+  background: linear-gradient(90deg, rgba(216, 155, 56, 0.2), rgba(28, 22, 46, 0.94));
+  border: 1.5px solid #e6b86a;
+}
+.set-hud-hero-txt { font-size: 11px; color: #dbe3f4; line-height: 1.38; }
+.set-hud-hero-txt b { display: block; color: #ffe8a3; font-size: 12px; margin-bottom: 3px; }
+
+/* LIVE FREE HUD LAYOUT EDITOR MODE */
+#hud-editor-shade {
+  position: fixed; inset: 0; z-index: 9580; display: none;
+  background: rgba(6, 5, 14, 0.56);
+  background-image: linear-gradient(rgba(230, 184, 106, 0.08) 1px, transparent 1px),
+                    linear-gradient(90deg, rgba(230, 184, 106, 0.08) 1px, transparent 1px);
+  background-size: 32px 32px;
+  pointer-events: none;
+}
+body.hud-edit-mode #hud-editor-shade { display: block; }
+#hud-editor-bar {
+  position: fixed; top: 8px; left: 50%; transform: translateX(-50%);
+  z-index: 99995; display: none; flex-direction: column; gap: 6px;
+  width: min(640px, 95vw); padding: 8px 12px; border-radius: 12px;
+  background: linear-gradient(180deg, rgba(28, 22, 44, 0.97), rgba(12, 9, 22, 0.99));
+  border: 2px solid #ffe49c; box-shadow: 0 12px 34px rgba(0, 0, 0, 0.85);
+  color: #fff3d2; font: 700 11px/1.2 'Segoe UI', system-ui, sans-serif;
+}
+body.hud-edit-mode #hud-editor-bar { display: flex; }
+.heb-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.heb-title b { color: #5ef2ff; }
+.heb-btns { display: flex; gap: 5px; flex-wrap: wrap; }
+.heb-btn {
+  padding: 5px 9px; border-radius: 7px; border: 1px solid rgba(230, 184, 106, 0.6);
+  background: #28203c; color: #ffe8ad; font: 800 10.5px/1 'Segoe UI', sans-serif; cursor: pointer;
+}
+.heb-btn.warn { border-color: #ff8fa3; background: #4a1c28; color: #ffd4dc; }
+.heb-btn.ok { border-color: #6ef29a; background: #185c3a; color: #fff; }
+.heb-sliders { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding-top: 3px; border-top: 1px solid rgba(255,255,255,0.1); }
+.heb-sliders label { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 170px; }
+.heb-sliders input[type="range"] { flex: 1; accent-color: #5ef2ff; }
+.hud-editable {
+  z-index: 9600 !important;
+  pointer-events: auto !important;
+  cursor: move !important;
+  outline: 2px dashed rgba(255, 228, 156, 0.82) !important;
+  outline-offset: 2px !important;
+}
+.hud-editable.selected {
+  z-index: 9610 !important;
+  outline: 2.5px solid #5ef2ff !important;
+  box-shadow: 0 0 22px rgba(94, 242, 255, 0.6) !important;
+}
+.hud-editable::after {
+  content: attr(data-hud-edit-label);
+  position: absolute; top: -15px; left: 0;
+  padding: 1px 5px; border-radius: 4px; white-space: nowrap;
+  background: rgba(14, 11, 26, 0.94); border: 1px solid #ffe49c;
+  color: #ffe8a3; font: 900 8.5px/1.2 Consolas, monospace;
+  pointer-events: none; z-index: 99;
+}
