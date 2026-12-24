@@ -93,8 +93,16 @@
       const qd = document.createElement('div');
       qd.id = 'v25-quick-dock';
       qd.innerHTML = `
-        <button class="v25-qbtn" id="v25-qb-reforge"><span class="qk">G</span>⚒ Tẩy Dòng</button>
-        <button class="v25-qbtn" id="v25-qb-bounty"><span class="qk">N</span>📜 Truy Nã</button>
+        <button class="v25-qbtn" id="v25-qb-reforge" title="Lò Rèn Tẩy Dòng Vũ Khí [G]">
+          <span class="qk">G</span>
+          <img class="rpg-ui-ico" src="assets/ui/ui_reforge.png?v=34" alt="Tẩy Dòng" />
+          <span class="v25-qlabel">Tẩy Dòng</span>
+        </button>
+        <button class="v25-qbtn" id="v25-qb-bounty" title="Bảng Truy Nã & Hợp Đồng Săn [N]">
+          <span class="qk">N</span>
+          <img class="rpg-ui-ico" src="assets/ui/ui_bounty.png?v=34" alt="Truy Nã" />
+          <span class="v25-qlabel">Truy Nã</span>
+        </button>
       `;
       document.body.appendChild(qd);
       qd.querySelector('#v25-qb-reforge').onclick = () => openModal('reforge');

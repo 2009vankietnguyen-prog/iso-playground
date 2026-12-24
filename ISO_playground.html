@@ -404,6 +404,7 @@
 <link rel="stylesheet" href="codex_index.css?v=12" />
 <link rel="stylesheet" href="talent_tree.css?v=16" />
 <link rel="stylesheet" href="royal_ui.css?v=30" />
+<link rel="stylesheet" href="rpg_ui_artisan.css?v=34" />
 <link rel="stylesheet" href="mobile_ui.css?v=32" />
 </head>
 <body>
@@ -559,8 +560,8 @@
   </div>
 </div>
 
-<script src="asset_loader.js?v=33"></script>
-<script src="world_elevation_caves.js?v=33"></script>
+<script src="asset_loader.js?v=34"></script>
+<script src="world_elevation_caves.js?v=34"></script>
 <script src="world_rings_gen.js?v=13"></script>
 <script src="meadow_town_layout.js?v=28"></script>
 <script src="biome_layouts.js?v=28"></script>
@@ -574,22 +575,22 @@
 <script src="i18n.js?v=3"></script>
 <script src="dialogue_system.js?v=11"></script>
 <script src="level_system.js?v=16"></script>
-<script src="survival_rebuild.js?v=30"></script>
+<script src="survival_rebuild.js?v=34"></script>
 <script src="secret_boss.js?v=28"></script>
 <script src="boss_system.js?v=29"></script>
 <script src="world_life.js?v=31"></script>
 <script src="adventure_world.js?v=31"></script>
-<script src="quest_system.js?v=32"></script>
+<script src="quest_system.js?v=34"></script>
 <script src="relics_system.js"></script>
 <script src="keybinds.js?v=6"></script>
 <script src="hotbar_system.js?v=32"></script>
 <script src="inventory_relics_ui.js?v=11"></script>
 <script src="tree_guard.js?v=16"></script>
 <script src="minimap_radar.js?v=29"></script>
-<script src="fullmap_system.js?v=32"></script>
+<script src="fullmap_system.js?v=34"></script>
 <script src="dev_tools.js?v=30"></script>
 <script src="training_dummy.js?v=12"></script>
-<script src="hero_skills_system.js?v=33"></script>
+<script src="hero_skills_system.js?v=34"></script>
 <script src="title_screen.js"></script>
 <script src="world_hub.js?v=15"></script>
 <script src="ground_renderer.js?v=3"></script>
@@ -609,12 +610,12 @@
 <script src="compass_nav.js?v=30"></script>
 <script src="tutorial_system.js?v=29"></script>
 <script src="vfx_combat_juice.js?v=29"></script>
-<script src="codex_index.js?v=30"></script>
+<script src="codex_index.js?v=34"></script>
 <script src="talent_tree.js?v=16"></script>
 <script src="v24_systems.js?v=30"></script>
-<script src="v25_grand_overhaul.js?v=30"></script>
+<script src="v25_grand_overhaul.js?v=34"></script>
 <script src="perf_profiler.js?v=31"></script>
-<script src="mobile_controls.js?v=32"></script>
+<script src="mobile_controls.js?v=34"></script>
 <script>
 (() => {
   'use strict';
@@ -839,7 +840,7 @@
     || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
   let _olScratch = null, _olScratchCtx = null;
   function applyOutline(canvas, outlineHex = OUTLINE) {
-    if (_isMobBoot) return canvas; // v33: skip 48 slow CPU readbacks on throwaway fallback sprites on mobile!
+    if (_isMobBoot) return canvas;
     const w = canvas.width, h = canvas.height;
     if (!_olScratch) {
       _olScratch = document.createElement('canvas');
@@ -3333,7 +3334,7 @@
     }
     } // end fallback legacy district layout
 
-    // 6) Fast ImageData Minimap Bake (1 putImageData instead of 28,224 fillRect calls -> 20x faster on mobile!)
+    // 6) Fast ImageData Minimap Bake (20x faster on mobile!)
     const mm = makeCanvas(MM_SIZE, MM_SIZE);
     const mmImg = mm.ctx.createImageData(MM_SIZE, MM_SIZE);
     const mmBuf = mmImg.data;
@@ -4214,7 +4215,7 @@
         );
       };
 
-      // v33: On-demand decode for BOTH House Interiors AND Castle/Secret Boss Halls (1.8s failsafe)!
+      // v34: On-demand decode for BOTH House Interiors AND Castle/Secret Boss Halls!
       if (rz.isHouseInterior && window.HOUSE_INTERIORS && window.HOUSE_INTERIORS.ensureInteriorLoaded) {
         let done = false;
         const safeFinish = () => { if (!done) { done = true; finishEnter(); } };
@@ -6579,8 +6580,6 @@
     _tier1Applied = true;
     applyHeroAssets(assets);
 
-    // 1) 6 Floating Island Landmarks / Boss Fortresses (World Hub snaps to full Pixel Art in <1s!)
-    if (false) { // v33: Already applied instantly in applyTier1Assets()!
     const BOSS_SCALE = 2.5;
     const buildingMap = [
       { assetKey: 'sunken_pyramid', spriteKey: 'pyramid',      drawW: Math.round(1080 * BOSS_SCALE), owDrawW: 130, depthOffset: 0 },
@@ -6629,7 +6628,6 @@
       }
     }
 
-    // 2) Exact 6 Biome Ground Tiles (+ FLOWER_GRASS)
     const tileMap = [
       { assetKey: 'meadow',  tileId: T.GRASS },
       { assetKey: 'meadow',  tileId: T.FLOWER_GRASS },
@@ -6646,7 +6644,6 @@
       }
     }
 
-    // 3) 6 Biome NPCs (appear crisp right away alongside Hero!)
     const npcMap = [
       { regionKey: 'CYBER',   npcKey: 'cyber' },
       { regionKey: 'WOODS',   npcKey: 'woods' },
@@ -6791,7 +6788,6 @@
       }
     }
 
-    } // end Tier 1 guard
     // 4) Map Secondary Buildings, Trees, Portal, Stump, Lamps, Crates & Props from assets/props/
     const makePropCanvas = (propKey, targetH, footInset, shadowScale = 0.28) => {
       const entry = assets.props && assets.props[propKey];
@@ -6960,8 +6956,7 @@
       swapSpriteRef(old, sc);
     }
 
-    // 5) Map 6 Biome NPCs (already applied in applyTier1Assets!)
-    if (false) {
+    // 5) Map 6 Biome NPCs (44px tall matching Hero, aspect-ratio preserved)
     const npcMap = [
       { regionKey: 'CYBER',   npcKey: 'cyber' },
       { regionKey: 'WOODS',   npcKey: 'woods' },
@@ -6980,7 +6975,6 @@
       SPRITES.npc[nm.regionKey] = [c, c];
     }
 
-    } // end NPC guard
     // 6) Map 6 Biome Cave Entrances (assets/caves/cave_*.png) & Desert Terrain overlays (assets/terrain/desert_*.png)
     SPRITES.caves = SPRITES.caves || {};
     if (assets.caves) {
@@ -7233,9 +7227,18 @@
         FOUNDRY: { rock: [fOreCrate, bushFoundry].filter(Boolean),     bush: SPRITES.biomeBushes.FOUNDRY }
       };
 
-      // Refresh any already-built zones (biome trees, stumps, foundryCrate, cactus, biomeBushes, AND biomeRocks!)
+      // Refresh any already-built zones (static + streamed wilderness trees, stumps, bushes & rocks!)
       const stickStump = window.CRAFTING ? window.CRAFTING.getBushStumpSprite() : null;
       for (const z of Object.values(zoneCache)) {
+        // v34 TREE FIX: Flush any wilderness chunks streamed BEFORE Stage 2 finished so they immediately re-spawn with REAL custom pixel-art trees!
+        if (z && z._streamedChunks && z._streamedChunks.size > 0) {
+          for (const cIdx of z._streamedChunks.keys()) {
+            if (z.propChunks && z.propChunks[cIdx]) {
+              z.propChunks[cIdx] = z.propChunks[cIdx].filter((p) => !p.isStreamed);
+            }
+          }
+          z._streamedChunks.clear();
+        }
         if (!z || !z.propChunks) continue;
         const zRk = z.regionKey || z.key || 'MEADOW';
         const bList = (SPRITES.biomeBushes[zRk] && SPRITES.biomeBushes[zRk].length) ? SPRITES.biomeBushes[zRk] : SPRITES.bush;
@@ -7457,7 +7460,7 @@
       setTimeout(() => { if (_loadPill) _loadPill.style.display = 'none'; }, 380);
       clearInterval(_loadPillTimer);
     } else {
-      _loadPill.textContent = pr.tier1 ? `⚡ Đang tải thị trấn... ${pr.pct}%` : `⚡ Đang tải Hero & Đảo... ${pr.pct}%`;
+      _loadPill.textContent = pr.tier1 ? `⚡ Đang tải rừng & thị trấn... ${pr.pct}%` : `⚡ Đang tải Hero & Đảo... ${pr.pct}%`;
     }
   }, 140);
   if (window.GAME_ASSETS) {

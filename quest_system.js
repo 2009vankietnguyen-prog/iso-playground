@@ -551,7 +551,7 @@
     hudEl.innerHTML = `
       <div class="qtv2-head" id="qtv2-head">
         <div class="qtv2-head-left">
-          <span>📜</span>
+          <img class="rpg-ui-ico" src="assets/ui/ui_quest.png?v=34" alt="Quests" />
           <span id="qtv2-head-title">${tr('quest.hud_title')}</span>
           <span class="qtv2-head-key">L</span>
         </div>

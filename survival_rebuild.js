@@ -229,19 +229,19 @@
     hudEl.id = 'survival-hud';
     hudEl.innerHTML = `
       <div class="surv-row">
-        <span class="surv-ico">❤</span>
+        <span class="surv-ico"><img class="rpg-ui-ico" src="assets/ui/ui_hp.png?v=34" alt="HP" /></span>
         <div class="surv-bar"><div class="surv-fill hp" id="surv-hp-fill"></div><span class="surv-val" id="surv-hp-val">100/100</span></div>
       </div>
       <div class="surv-row">
-        <span class="surv-ico">💧</span>
+        <span class="surv-ico"><img class="rpg-ui-ico" src="assets/ui/ui_mp.png?v=34" alt="MP" /></span>
         <div class="surv-bar"><div class="surv-fill mp" id="surv-mp-fill"></div><span class="surv-val" id="surv-mp-val">100/100</span></div>
       </div>
       <div class="surv-row">
-        <span class="surv-ico">⚡</span>
+        <span class="surv-ico"><img class="rpg-ui-ico" src="assets/ui/ui_sta.png?v=34" alt="STA" /></span>
         <div class="surv-bar"><div class="surv-fill sta" id="surv-sta-fill"></div><span class="surv-val" id="surv-sta-val">100</span></div>
       </div>
       <div class="surv-row">
-        <span class="surv-ico">🍖</span>
+        <span class="surv-ico"><img class="rpg-ui-ico" src="assets/ui/ui_en.png?v=34" alt="EN" /></span>
         <div class="surv-bar"><div class="surv-fill en" id="surv-en-fill"></div><span class="surv-val" id="surv-en-val">92%</span></div>
       </div>
       <div class="surv-foods" id="surv-foods"></div>

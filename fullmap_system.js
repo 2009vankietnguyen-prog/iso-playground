@@ -44,20 +44,20 @@
       <div class="dock-sep"></div>
       <button class="dock-slot q-slot" id="dock-q">
         <span class="dock-key">Q</span>
-        <span class="dock-ico" id="dock-q-ico">🌪</span>
+        <span class="dock-ico" id="dock-q-ico"><img class="rpg-ui-ico" src="assets/ui/ui_wind_dash.png?v=34" alt="Q" /></span>
         <div class="dock-q-meta">
           <span class="dock-q-name" id="dock-q-name">Wind Dash</span>
           <span class="dock-q-cd" id="dock-q-cd">READY</span>
         </div>
       </button>
       <div class="dock-sep"></div>
-      <button class="dock-slot" id="dock-bag"><span class="dock-key">E</span><span class="dock-ico">🎒</span><span class="dock-qty" id="dock-bag-q">0</span></button>
-      <button class="dock-slot" id="dock-quests"><span class="dock-key">L</span><span class="dock-ico">📜</span></button>
-      <button class="dock-slot" id="dock-journal"><span class="dock-key">J</span><span class="dock-ico">📖</span></button>
-      <button class="dock-slot" id="dock-map"><span class="dock-key">Tab</span><span class="dock-ico">🗺</span></button>
-      <button class="dock-slot" id="dock-hub"><span class="dock-key">M</span><span class="dock-ico">🌐</span></button>
-      <button class="dock-slot" id="dock-hide"><span class="dock-key">H</span><span class="dock-ico">👁</span></button>
-      <button class="dock-slot" id="dock-set"><span class="dock-key">O</span><span class="dock-ico">⚙</span></button>
+      <button class="dock-slot" id="dock-bag"><span class="dock-key">E</span><span class="dock-ico"><img class="rpg-ui-ico" src="assets/ui/ui_bag.png?v=34" alt="Bag" /></span><span class="dock-qty" id="dock-bag-q">0</span></button>
+      <button class="dock-slot" id="dock-quests"><span class="dock-key">L</span><span class="dock-ico"><img class="rpg-ui-ico" src="assets/ui/ui_quest.png?v=34" alt="Quests" /></span></button>
+      <button class="dock-slot" id="dock-journal"><span class="dock-key">J</span><span class="dock-ico"><img class="rpg-ui-ico" src="assets/ui/ui_journal.png?v=34" alt="Journal" /></span></button>
+      <button class="dock-slot" id="dock-map"><span class="dock-key">Tab</span><span class="dock-ico"><img class="rpg-ui-ico" src="assets/ui/ui_map.png?v=34" alt="Map" /></span></button>
+      <button class="dock-slot" id="dock-hub"><span class="dock-key">M</span><span class="dock-ico"><img class="rpg-ui-ico" src="assets/ui/ui_hub.png?v=34" alt="Hub" /></span></button>
+      <button class="dock-slot" id="dock-hide"><span class="dock-key">H</span><span class="dock-ico"><img class="rpg-ui-ico" src="assets/ui/ui_hide.png?v=34" alt="Hide" /></span></button>
+      <button class="dock-slot" id="dock-set"><span class="dock-key">O</span><span class="dock-ico"><img class="rpg-ui-ico" src="assets/ui/ui_settings.png?v=34" alt="Settings" /></span></button>
     `;
     document.body.appendChild(dockEl);
 
@@ -116,7 +116,7 @@
       const qSig = `${rk}|${cdTxt}`;
       if (qSig !== _dkLastQ) {
         _dkLastQ = qSig;
-        _dkRefs.qIco.textContent = sk.icon;
+        if (rk === 'MEADOW') _dkRefs.qIco.innerHTML = '<img class="rpg-ui-ico" src="assets/ui/ui_wind_dash.png?v=34" alt="Q" />'; else _dkRefs.qIco.textContent = sk.icon;
         _dkRefs.qName.textContent = sk.name;
         _dkRefs.qBtn.classList.toggle('is-cd', cd > 0);
         _dkRefs.qCd.textContent = cdTxt;

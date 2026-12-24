@@ -477,7 +477,7 @@
     btn.className = 'dock-slot';
     btn.id = 'dock-codex';
     btn.title = 'Bách Khoa Toàn Thư / Index [B]';
-    btn.innerHTML = `<span class="dock-key">B</span><img src="assets/skills/codex_tome.png" alt="Index" />`;
+    btn.innerHTML = `<span class="dock-key">B</span><span class="dock-ico"><img class="rpg-ui-ico" src="assets/ui/ui_codex.png?v=34" alt="Index" /></span>`;
     btn.onclick = (e) => { e.stopPropagation(); toggle(); };
     const beforeEl = document.getElementById('dock-journal') || document.getElementById('dock-map');
     if (beforeEl && beforeEl.parentNode === dock) dock.insertBefore(btn, beforeEl);

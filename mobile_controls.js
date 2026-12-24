@@ -170,10 +170,10 @@
     topMenuEl = document.createElement('div');
     topMenuEl.id = 'mob-top-menu';
     topMenuEl.innerHTML = `
-      <button type="button" class="mob-top-btn" id="mob-t-bag" title="Túi đồ">🎒<span class="mob-badge" id="mob-bag-badge">0</span></button>
-      <button type="button" class="mob-top-btn" id="mob-t-quest" title="Nhiệm vụ">📜</button>
-      <button type="button" class="mob-top-btn" id="mob-t-map" title="Bản đồ lớn">🗺</button>
-      <button type="button" class="mob-top-btn" id="mob-t-menu" title="Menu đầy đủ">☰</button>
+      <button type="button" class="mob-top-btn" id="mob-t-bag" title="Túi đồ"><img class="rpg-ui-ico" src="assets/ui/ui_bag.png?v=34" alt="Bag" /><span class="mob-badge" id="mob-bag-badge">0</span></button>
+      <button type="button" class="mob-top-btn" id="mob-t-quest" title="Nhiệm vụ"><img class="rpg-ui-ico" src="assets/ui/ui_quest.png?v=34" alt="Quests" /></button>
+      <button type="button" class="mob-top-btn" id="mob-t-map" title="Bản đồ lớn"><img class="rpg-ui-ico" src="assets/ui/ui_map.png?v=34" alt="Map" /></button>
+      <button type="button" class="mob-top-btn" id="mob-t-menu" title="Menu đầy đủ"><img class="rpg-ui-ico" src="assets/ui/ui_menu.png?v=34" alt="Menu" /></button>
     `;
     document.body.appendChild(topMenuEl);
     topMenuEl.addEventListener('touchstart', (e) => e.stopPropagation(), { passive: true });
@@ -188,22 +188,23 @@
     drawerEl = document.createElement('div');
     drawerEl.id = 'mob-drawer';
     const drawerItems = [
-      ['reforge', '⚒', 'Tẩy Dòng'],
-      ['bounty',  '🎯', 'Truy Nã'],
-      ['talent',  '🌳', 'Thiên Phú'],
-      ['codex',   '📖', 'Bách Khoa'],
-      ['journal', '📓', 'Sổ Tay'],
-      ['hub',     '🌐', 'World Hub'],
-      ['settings','⚙', 'Cài Đặt'],
+      ['reforge', 'assets/ui/ui_reforge.png?v=34',  'Tẩy Dòng'],
+      ['bounty',  'assets/ui/ui_bounty.png?v=34',   'Truy Nã'],
+      ['talent',  'assets/ui/ui_talent.png?v=34',   'Thiên Phú'],
+      ['codex',   'assets/ui/ui_codex.png?v=34',    'Bách Khoa'],
+      ['journal', 'assets/ui/ui_journal.png?v=34',  'Sổ Tay'],
+      ['hub',     'assets/ui/ui_hub.png?v=34',      'World Hub'],
+      ['settings','assets/ui/ui_settings.png?v=34', 'Cài Đặt'],
       ['dev',     '🛠', 'Dev [F4]'],
       ['perf',    '⚡', 'FPS [F9]'],
       ['zin',     '➕', 'Zoom Gần'],
       ['zout',    '➖', 'Zoom Xa'],
       ['full',    '⛶', 'Toàn MH']
     ];
-    drawerEl.innerHTML = drawerItems.map(([id, ico, lbl]) => (
-      `<button type="button" class="mob-drw-btn" data-drw="${id}"><span class="ico">${ico}</span><span>${lbl}</span></button>`
-    )).join('');
+    drawerEl.innerHTML = drawerItems.map(([id, ico, lbl]) => {
+      const icoHtml = ico.endsWith('34') ? `<img class="rpg-ui-ico" src="${ico}" alt="" />` : `<span class="ico">${ico}</span>`;
+      return `<button type="button" class="mob-drw-btn" data-drw="${id}">${icoHtml}<span>${lbl}</span></button>`;
+    }).join('');
     document.body.appendChild(drawerEl);
     drawerEl.addEventListener('touchstart', (e) => e.stopPropagation(), { passive: true });
     drawerEl.addEventListener('mousedown', (e) => e.stopPropagation());
@@ -241,10 +242,10 @@
         <button type="button" class="mob-act-btn mob-sk-btn" data-mob-sk="2"></button>
         <button type="button" class="mob-act-btn mob-sk-btn" data-mob-sk="3"></button>
         <button type="button" class="mob-act-btn mob-sk-btn" data-mob-sk="4"></button>
-        <button type="button" class="mob-act-btn" id="mob-btn-q"><span class="m-ico" id="mob-q-ico">🌪</span><span class="m-cd" id="mob-q-cd">Q</span></button>
-        <button type="button" class="mob-act-btn" id="mob-btn-dodge"><span class="m-ico">💨</span><span class="m-lbl">LƯỚT</span></button>
-        <button type="button" class="mob-act-btn" id="mob-btn-interact"><span class="m-ico" id="mob-f-ico">✋</span><span class="m-lbl" id="mob-f-lbl">F</span></button>
-        <button type="button" class="mob-act-btn" id="mob-btn-atk"><span class="m-ico" id="mob-atk-ico">⚔</span><span class="m-lbl" id="mob-atk-lbl">ĐÁNH</span></button>
+        <button type="button" class="mob-act-btn" id="mob-btn-q"><span class="m-ico" id="mob-q-ico"><img class="rpg-ui-ico" src="assets/ui/ui_wind_dash.png?v=34" alt="Q" /></span><span class="m-cd" id="mob-q-cd">Q</span></button>
+        <button type="button" class="mob-act-btn" id="mob-btn-dodge"><span class="m-ico"><img class="rpg-ui-ico" src="assets/ui/ui_dodge.png?v=34" alt="Lướt" /></span><span class="m-lbl">LƯỚT</span></button>
+        <button type="button" class="mob-act-btn" id="mob-btn-interact"><span class="m-ico" id="mob-f-ico"><img class="rpg-ui-ico" src="assets/ui/ui_interact.png?v=34" alt="F" /></span><span class="m-lbl" id="mob-f-lbl">F</span></button>
+        <button type="button" class="mob-act-btn" id="mob-btn-atk"><span class="m-ico" id="mob-atk-ico"><img class="rpg-ui-ico" src="assets/ui/ui_attack.png?v=34" alt="Đánh" /></span><span class="m-lbl" id="mob-atk-lbl">ĐÁNH</span></button>
       </div>
     `;
     document.body.appendChild(ctrlEl);
@@ -580,17 +581,19 @@
     // 2) Sync Primary Attack button icon/label to active Held Item!
     if (window.HOTBAR_SYSTEM && window.HOTBAR_SYSTEM.getActiveItem) {
       const it = window.HOTBAR_SYSTEM.getActiveItem();
-      let ico = '👊', lbl = 'ĐẤM';
-      if (it && it.kind === 'weapon') { ico = '⚔'; lbl = 'ĐÁNH'; }
-      else if (it && it.kind === 'axe') { ico = '🪓'; lbl = 'CHẶT'; }
-      else if (it && it.kind === 'pickaxe') { ico = '⛏'; lbl = 'ĐÀO'; }
-      else if (it && it.kind === 'consumable') { ico = '🍖'; lbl = 'ĂN'; }
-      const asig = `${ico}|${lbl}`;
+      let imgSrc = 'assets/ui/ui_attack.png?v=34', lbl = 'ĐÁNH';
+      if (it && it.file) { imgSrc = it.file; }
+      if (!it || it.kind === 'bare') { lbl = 'ĐẤM'; }
+      else if (it.kind === 'weapon') { lbl = 'ĐÁNH'; }
+      else if (it.kind === 'axe') { lbl = 'CHẶT'; }
+      else if (it.kind === 'pickaxe') { lbl = 'ĐÀO'; }
+      else if (it.kind === 'consumable') { imgSrc = it.file || 'assets/ui/ui_en.png?v=34'; lbl = 'ĂN'; }
+      const asig = `${imgSrc}|${lbl}`;
       if (asig !== lastAtkSig) {
         lastAtkSig = asig;
         const ie = document.getElementById('mob-atk-ico');
         const le = document.getElementById('mob-atk-lbl');
-        if (ie) ie.textContent = ico;
+        if (ie) ie.innerHTML = `<img class="rpg-ui-ico" src="${imgSrc}" alt="" />`;
         if (le) le.textContent = lbl;
       }
     }
@@ -603,7 +606,7 @@
       interactBtnEl.classList.toggle('ready', !!ctxInfo.hasInteract);
       const ie = document.getElementById('mob-f-ico');
       const le = document.getElementById('mob-f-lbl');
-      if (ie) ie.textContent = ctxInfo.icon || '✋';
+      if (ie) ie.innerHTML = ctxInfo.hasInteract ? `<span style="font-size:18px;line-height:1;">${ctxInfo.icon || '✦'}</span>` : '<img class="rpg-ui-ico" src="assets/ui/ui_interact.png?v=34" alt="F" />';
       if (le) le.textContent = ctxInfo.label || 'F';
     }
 
@@ -619,7 +622,7 @@
         lastQSig = qsig;
         const qi = document.getElementById('mob-q-ico');
         const qc = document.getElementById('mob-q-cd');
-        if (qi && sk) qi.textContent = sk.icon;
+        if (qi && sk) { if (rk === 'MEADOW') qi.innerHTML = '<img class="rpg-ui-ico" src="assets/ui/ui_wind_dash.png?v=34" alt="Q" />'; else qi.textContent = sk.icon; }
         if (qc) qc.textContent = cdTxt;
         qBtnEl.classList.toggle('is-cd', cd > 0.05);
       }
