@@ -2,7 +2,10 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="screen-orientation" content="landscape" />
 <link rel="icon" href="data:," />
 <title>ISO PLAYGROUND v5 — 600×600 Dense Biomes • Woodcutting • Inventory</title>
 <style>
@@ -399,6 +402,7 @@
 <link rel="stylesheet" href="codex_index.css?v=12" />
 <link rel="stylesheet" href="talent_tree.css?v=16" />
 <link rel="stylesheet" href="royal_ui.css?v=30" />
+<link rel="stylesheet" href="mobile_ui.css?v=32" />
 </head>
 <body>
 
@@ -572,17 +576,17 @@
 <script src="boss_system.js?v=29"></script>
 <script src="world_life.js?v=31"></script>
 <script src="adventure_world.js?v=31"></script>
-<script src="quest_system.js?v=30"></script>
+<script src="quest_system.js?v=32"></script>
 <script src="relics_system.js"></script>
 <script src="keybinds.js?v=6"></script>
-<script src="hotbar_system.js?v=30"></script>
+<script src="hotbar_system.js?v=32"></script>
 <script src="inventory_relics_ui.js?v=11"></script>
 <script src="tree_guard.js?v=16"></script>
 <script src="minimap_radar.js?v=29"></script>
-<script src="fullmap_system.js?v=30"></script>
+<script src="fullmap_system.js?v=32"></script>
 <script src="dev_tools.js?v=30"></script>
 <script src="training_dummy.js?v=12"></script>
-<script src="hero_skills_system.js?v=31"></script>
+<script src="hero_skills_system.js?v=32"></script>
 <script src="title_screen.js"></script>
 <script src="world_hub.js?v=15"></script>
 <script src="ground_renderer.js?v=3"></script>
@@ -607,6 +611,7 @@
 <script src="v24_systems.js?v=30"></script>
 <script src="v25_grand_overhaul.js?v=30"></script>
 <script src="perf_profiler.js?v=31"></script>
+<script src="mobile_controls.js?v=32"></script>
 <script>
 (() => {
   'use strict';
@@ -4153,9 +4158,10 @@
         const hw = gridToWorld(hero.gx, hero.gy);
         cam.x = cam.targetX = hw.wx;
         cam.y = cam.targetY = getGroundScreenY(hero.gx, hero.gy, LAND_ELEV, 0) - 20;
-        const recZoom = rz.isCastleInterior
+        const mobZoomScale = (window.MOBILE_CONTROLS && window.MOBILE_CONTROLS.isMobile) ? 0.78 : 1.0;
+        const recZoom = (rz.isCastleInterior
           ? (window.CASTLE_INTERIORS && window.CASTLE_INTERIORS.getRecommendedZoom ? window.CASTLE_INTERIORS.getRecommendedZoom(rz, hero) : 1.28)
-          : (rz.isHouseInterior && window.HOUSE_INTERIORS ? window.HOUSE_INTERIORS.HOUSE_ZOOM : 1.65);
+          : (rz.isHouseInterior && window.HOUSE_INTERIORS ? window.HOUSE_INTERIORS.HOUSE_ZOOM : 1.65)) * mobZoomScale;
         cam.zoom = cam.targetZoom = recZoom;
         cam.followHero = true;
 
@@ -4282,7 +4288,8 @@
       const hw = gridToWorld(hero.gx, hero.gy);
       cam.x = cam.targetX = hw.wx;
       cam.y = cam.targetY = getGroundScreenY(hero.gx, hero.gy, LAND_ELEV, hero.smoothElev) - 60;
-      cam.userBaseZoom = Math.max(0.85, Math.min(1.35, cam.userBaseZoom || 1.05));
+      const defOutZ = (window.MOBILE_CONTROLS && window.MOBILE_CONTROLS.isMobile) ? 0.84 : 1.05;
+      cam.userBaseZoom = Math.max(0.70, Math.min(1.35, cam.userBaseZoom || defOutZ));
       cam.zoom = cam.targetZoom = cam.userBaseZoom;
       cam.idleTimer = 0; cam.lookX = 0; cam.lookY = 0;
       cam.followHero = true;
@@ -4333,6 +4340,9 @@
 
   document.getElementById('btn-start').onclick = () => {
     if (transitioning) return;
+    if (window.MOBILE_CONTROLS && window.MOBILE_CONTROLS.isMobile) {
+      window.MOBILE_CONTROLS.requestLandscapeFullscreen();
+    }
     const initHubCam = (window.WORLD_HUB && window.WORLD_HUB.getDefaultCamera)
       ? window.WORLD_HUB.getDefaultCamera(canvas)
       : { x: 0, y: 220, zoom: fitOverworldZoom() };
@@ -4386,6 +4396,255 @@
     cam.followHero = true;
     cam.userBaseZoom = 1.05;
     cam.targetZoom = 1.05;
+  };
+
+  // =========================================================================
+  // 9.5. SHARED CONTEXT INTERACT + MOBILE ANALOG INPUT & SMART AUTO-AIM API
+  // =========================================================================
+  const mobInput = { sx: 0, sy: 0, sprint: false };
+
+  function performContextInteract() {
+    if (scene !== 'ZONE' || !activeZone) return false;
+    if (activeNpc) { advanceDialogue(); return true; }
+    if (window.DIALOGUE_SYSTEM && window.DIALOGUE_SYSTEM.isOpen && window.DIALOGUE_SYSTEM.isOpen()) {
+      window.DIALOGUE_SYSTEM.handleKey('f');
+      return true;
+    }
+    if (window.RPG_SYSTEMS && activeZone && (activeZone.isInterior || activeZone.isCave)) {
+      const nearObj = window.RPG_SYSTEMS.findNearestInteriorObject(activeZone, hero);
+      if (nearObj && window.RPG_SYSTEMS.handleInteriorAction(nearObj, activeZone)) return true;
+    }
+    if (window.SECRET_BOSS && window.SECRET_BOSS.handleOverworldInteract(activeZone, hero, { showToast, onEnterSecretBoss: enterSecretBossDimension })) return true;
+    if (window.BOSS_SYSTEM && window.BOSS_SYSTEM.handleInteract(activeZone, hero)) return true;
+    if (window.BIOME_MECHANICS && window.BIOME_MECHANICS.handleInteract(activeZone, hero, { showToast, addItem: addItemToInventory })) return true;
+    if (window.SURVIVAL_REBUILD && window.SURVIVAL_REBUILD.handleInteract(activeZone, hero, { showToast })) return true;
+    if (window.WORLD_EVENTS && window.WORLD_EVENTS.handleInteract && window.WORLD_EVENTS.handleInteract(activeZone, hero)) return true;
+    if (window.WORLD_LIFE && window.WORLD_LIFE.handleInteract(activeZone, hero, { showToast, addItem: addItemToInventory })) return true;
+    if (window.V25_OVERHAUL && window.V25_OVERHAUL.handleInteract && window.V25_OVERHAUL.handleInteract(activeZone, hero)) return true;
+    if (window.ADVENTURE_WORLD && window.ADVENTURE_WORLD.handleInteract(activeZone, hero, { showToast, addItem: addItemToInventory })) return true;
+    if (window.TRAINING_DUMMY && window.TRAINING_DUMMY.handleInteract(activeZone, hero, { showToast })) return true;
+
+    const npcD = nearestNpc ? Math.hypot(hero.gx - nearestNpc.gx, hero.gy - nearestNpc.gy) : 99;
+    const chopD = nearestChop ? Math.hypot(hero.gx - nearestChop.gx, hero.gy - nearestChop.gy) : 99;
+    const entD = nearestEnterable ? Math.hypot(hero.gx - nearestEnterable.gx, hero.gy - nearestEnterable.gy) : 99;
+    const exitD = (activeZone && activeZone.isCave && activeZone.portal) ? Math.hypot(hero.gx - activeZone.portal.gx, hero.gy - activeZone.portal.gy) : 99;
+    if (nearestNpc && npcD <= 2.6 && npcD <= entD + 0.5) {
+      openDialogue(nearestNpc); return true;
+    } else if (nearestCraftBench && window.CRAFTING) {
+      window.CRAFTING.openModal(); return true;
+    } else if (activeZone && activeZone.isCave && exitD <= (activeZone.isCastleInterior ? 5.2 : (activeZone.isHouseInterior ? 4.8 : 3.6))) {
+      exitCave(); return true;
+    } else if (nearestEnterable) {
+      enterBuilding(nearestEnterable); return true;
+    } else if (nearestNpc && npcD <= 3.8 && npcD <= chopD + 0.4) {
+      openDialogue(nearestNpc); return true;
+    } else if (nearestChop && chopD <= 3.3) {
+      chopProp(nearestChop); return true;
+    } else if (nearestWorldTree) {
+      inspectWorldTree(nearestWorldTree); return true;
+    }
+    return false;
+  }
+
+  function findSmartMobileAimGrid(maxRange = 14, preferChoppable = false) {
+    if (!activeZone || !hero) return null;
+    let best = null, bestD = maxRange;
+
+    // 1) Active Boss inside arena/world
+    if (!preferChoppable && window.BOSS_SYSTEM && window.BOSS_SYSTEM.isActive && window.BOSS_SYSTEM.isActive()) {
+      const b = window.BOSS_SYSTEM.state && window.BOSS_SYSTEM.state.boss;
+      if (b && b.hp > 0) {
+        const d = Math.hypot(b.gx - hero.gx, b.gy - hero.gy);
+        if (d <= bestD) { bestD = d; best = { gx: b.gx, gy: b.gy }; }
+      }
+    }
+    // 2) Wild Monsters
+    if (!preferChoppable && window.ADVENTURE_WORLD && window.ADVENTURE_WORLD.getZoneData) {
+      const adv = window.ADVENTURE_WORLD.getZoneData(activeZone);
+      if (adv && Array.isArray(adv.monsters)) {
+        for (let i = 0; i < adv.monsters.length; i++) {
+          const m = adv.monsters[i];
+          if (!m || m.hp <= 0) continue;
+          const d = Math.hypot(m.gx - hero.gx, m.gy - hero.gy);
+          if (d < bestD) { bestD = d; best = { gx: m.gx, gy: m.gy }; }
+        }
+      }
+    }
+    // 3) Training Dummy
+    if (!preferChoppable && window.TRAINING_DUMMY && window.TRAINING_DUMMY.getDummies) {
+      const dms = window.TRAINING_DUMMY.getDummies(activeZone);
+      if (dms) {
+        for (const dm of dms) {
+          const d = Math.hypot(dm.gx - hero.gx, dm.gy - hero.gy);
+          if (d < bestD) { bestD = d; best = { gx: dm.gx, gy: dm.gy }; }
+        }
+      }
+    }
+    // 4) Choppable Tree / Ore / Bush when holding Axe/Pickaxe or no mob nearby
+    if ((preferChoppable || !best) && nearestChop && !nearestChop.chopped) {
+      const d = Math.hypot(nearestChop.gx - hero.gx, nearestChop.gy - hero.gy);
+      if (d <= 4.5) return { gx: nearestChop.gx, gy: nearestChop.gy };
+    }
+    if (best) return best;
+
+    // Fallback: 5 tiles in Hero's current facing angle!
+    const ang = Number.isFinite(hero.facingAngle) ? hero.facingAngle : 0;
+    return { gx: hero.gx + Math.cos(ang) * 5, gy: hero.gy + Math.sin(ang) * 5 };
+  }
+
+  function isAnyUiModalOpen() {
+    return inventory.open || fullMapOpen
+      || !!(window.V25_OVERHAUL && window.V25_OVERHAUL.isOpen && window.V25_OVERHAUL.isOpen())
+      || !!(window.TALENT_TREE && window.TALENT_TREE.isOpen && window.TALENT_TREE.isOpen())
+      || !!(window.CODEX_INDEX && window.CODEX_INDEX.isOpen)
+      || !!(window.UI_SETTINGS && window.UI_SETTINGS.open)
+      || !!(window.CRAFTING && window.CRAFTING.open)
+      || !!(window.RPG_SYSTEMS && window.RPG_SYSTEMS.isOpen && window.RPG_SYSTEMS.isOpen())
+      || !!(window.QUEST_SYSTEM && window.QUEST_SYSTEM.isOpen && window.QUEST_SYSTEM.isOpen())
+      || !!(window.DIALOGUE_SYSTEM && window.DIALOGUE_SYSTEM.isOpen && window.DIALOGUE_SYSTEM.isOpen())
+      || !!activeNpc;
+  }
+
+  window.__GAME_MOBILE_API = {
+    getScene: () => scene,
+    getZone: () => activeZone,
+    getHero: () => hero,
+    getInventory: () => inventory,
+    isUiLocked: isAnyUiModalOpen,
+    setAnalogMove: (sx, sy, sprint) => {
+      mobInput.sx = sx || 0;
+      mobInput.sy = sy || 0;
+      mobInput.sprint = !!sprint;
+    },
+    onDeviceModeChanged: (mob) => {
+      if (!activeZone || activeZone.isInterior) return;
+      const targetZ = mob ? 0.84 : 1.05;
+      cam.userBaseZoom = targetZ;
+      cam.targetZoom = targetZ;
+    },
+    getNearestContext: () => {
+      if (scene !== 'ZONE' || !activeZone) return { hasInteract: false, icon: '✋', label: 'F' };
+      if (activeNpc) return { hasInteract: true, icon: '💬', label: 'Tiếp' };
+      if (activeZone.isCave && activeZone.portal) {
+        const exitD = Math.hypot(hero.gx - activeZone.portal.gx, hero.gy - activeZone.portal.gy);
+        if (exitD <= (activeZone.isCastleInterior ? 5.2 : (activeZone.isHouseInterior ? 4.8 : 3.6))) {
+          return { hasInteract: true, icon: '🚪', label: 'Ra ngoài' };
+        }
+      }
+      if (activeZone.isInterior && window.RPG_SYSTEMS && window.RPG_SYSTEMS.findNearestInteriorObject) {
+        const obj = window.RPG_SYSTEMS.findNearestInteriorObject(activeZone, hero);
+        if (obj) return { hasInteract: true, icon: obj.icon || '✨', label: 'Dùng' };
+      }
+      if (nearestCraftBench) return { hasInteract: true, icon: '⚒', label: 'Chế tạo' };
+      if (nearestEnterable) {
+        const isCastle = nearestEnterable.poiType === 'landmark';
+        return { hasInteract: true, icon: isCastle ? '👑' : '🚪', label: isCastle ? 'Vào ải' : 'Vào cửa' };
+      }
+      if (nearestNpc && Math.hypot(hero.gx - nearestNpc.gx, hero.gy - nearestNpc.gy) <= 3.8) {
+        return { hasInteract: true, icon: '💬', label: 'Nói' };
+      }
+      if (nearestChop && Math.hypot(hero.gx - nearestChop.gx, hero.gy - nearestChop.gy) <= 3.3) {
+        return { hasInteract: true, icon: '🪓', label: 'Chặt' };
+      }
+      return { hasInteract: false, icon: '✋', label: 'F' };
+    },
+    triggerInteract: () => {
+      if (isAnyUiModalOpen() && !activeNpc && !(window.DIALOGUE_SYSTEM && window.DIALOGUE_SYSTEM.isOpen && window.DIALOGUE_SYSTEM.isOpen())) return;
+      performContextInteract();
+    },
+    triggerAttack: (smartAim = true) => {
+      if (scene !== 'ZONE' || !activeZone || isAnyUiModalOpen()) return;
+      const it = (window.HOTBAR_SYSTEM && window.HOTBAR_SYSTEM.getActiveItem) ? window.HOTBAR_SYSTEM.getActiveItem() : null;
+      const preferChop = !!(it && (it.kind === 'axe' || it.kind === 'pickaxe'));
+      const aimG = smartAim ? findSmartMobileAimGrid(preferChop ? 5.5 : 11, preferChop) : null;
+      const tw = aimG ? gridToWorld(aimG.gx, aimG.gy) : gridToWorld(hero.gx + Math.cos(hero.facingAngle || 0) * 4, hero.gy + Math.sin(hero.facingAngle || 0) * 4);
+      const ty = aimG ? getGroundScreenY(aimG.gx, aimG.gy, LAND_ELEV, 0) : getGroundScreenY(hero.gx, hero.gy, LAND_ELEV, 0);
+      if (window.HELD_ITEM_ACTION && window.HELD_ITEM_ACTION.handleLeftClick) {
+        window.HELD_ITEM_ACTION.handleLeftClick(activeZone, hero, tw.wx, ty, {
+          gridToWorld, getGroundScreenY, LAND_ELEV, worldToGrid, chopProp, showToast
+        });
+      } else if (window.BOSS_SYSTEM) {
+        window.BOSS_SYSTEM.performAttack(activeZone, hero, hero.facingAngle || 0);
+      }
+    },
+    triggerSkill: (idx) => {
+      if (scene !== 'ZONE' || !activeZone || isAnyUiModalOpen() || !window.HERO_SKILLS) return;
+      const aimG = findSmartMobileAimGrid(18, false);
+      if (aimG && window.HERO_SKILLS.setAimGrid) window.HERO_SKILLS.setAimGrid(aimG.gx, aimG.gy);
+      window.HERO_SKILLS.castSlot(idx, activeZone, hero);
+    },
+    triggerDodge: () => {
+      if (scene !== 'ZONE' || !activeZone || isAnyUiModalOpen()) return;
+      if (window.SURVIVAL_REBUILD && window.SURVIVAL_REBUILD.triggerDodgeDash) {
+        const sx = mobInput.sx || ((keys.d ? 1 : 0) - (keys.a ? 1 : 0));
+        const sy = mobInput.sy || ((keys.s ? 1 : 0) - (keys.w ? 1 : 0));
+        if (window.SURVIVAL_REBUILD.triggerDodgeDash(hero, sx, sy) && window.RELICS_SYSTEM) {
+          window.RELICS_SYSTEM.onHeroDodge(activeZone, hero);
+        }
+      }
+    },
+    triggerBiomeQ: () => {
+      if (scene !== 'ZONE' || !activeZone || isAnyUiModalOpen()) return;
+      if (window.BIOME_MECHANICS) window.BIOME_MECHANICS.triggerQSkill(activeZone, hero, { showToast, addItem: addItemToInventory });
+      if (window.QUEST_SYSTEM && activeZone) window.QUEST_SYSTEM.onQSkillUsed(activeZone.regionKey || activeZone.key);
+    },
+    advanceDialogue: () => advanceDialogue(),
+    toggleBag: () => toggleInventory(),
+    toggleMap: () => toggleFullMap(),
+    toggleQuests: () => { if (window.QUEST_SYSTEM) window.QUEST_SYSTEM.toggleModal(); },
+    toggleJournal: () => { if (window.RPG_SYSTEMS) window.RPG_SYSTEMS.toggleJournalModal(); },
+    toggleCodex: () => { if (window.CODEX_INDEX) window.CODEX_INDEX.toggle(); },
+    toggleTalent: () => { if (window.TALENT_TREE) window.TALENT_TREE.toggle(); },
+    toggleSettings: () => { if (window.UI_SETTINGS) window.UI_SETTINGS.toggleModal(); },
+    toggleWorldHub: () => returnToOverworld(),
+    toggleReforge: () => { if (window.V25_OVERHAUL) window.V25_OVERHAUL.openModal('reforge'); },
+    toggleBounty: () => { if (window.V25_OVERHAUL) window.V25_OVERHAUL.openModal('bounty'); },
+    toggleDev: () => { if (window.DEV_TOOLS) window.DEV_TOOLS.toggle(); },
+    togglePerf: () => { if (window.PERF_PROFILER) window.PERF_PROFILER.toggle(); },
+    zoomBy: (factor) => {
+      if (scene !== 'ZONE' || isAnyUiModalOpen()) return;
+      const minZ = (!activeZone || !activeZone.isInterior)
+        ? (window.DEV_TOOLS ? window.DEV_TOOLS.getMinFullMapZoom(activeZone, canvas) : 0.055)
+        : 0.65;
+      const base = (!activeZone || !activeZone.isInterior) ? (cam.userBaseZoom || cam.targetZoom) : cam.targetZoom;
+      const nz = Math.max(minZ, Math.min(2.2, base * factor));
+      if (!activeZone || !activeZone.isInterior) cam.userBaseZoom = nz;
+      cam.targetZoom = nz;
+      if (window.DEV_TOOLS && window.DEV_TOOLS.refreshZoomReadout) window.DEV_TOOLS.refreshZoomReadout();
+    },
+    handleCanvasPan: (dx, dy) => {
+      if (scene !== 'ZONE' || isAnyUiModalOpen()) return;
+      cam.followHero = false;
+      cam.targetX -= dx / cam.zoom;
+      cam.targetY -= dy / cam.zoom;
+      cam.x = cam.targetX;
+      cam.y = cam.targetY;
+    },
+    handleCanvasTap: (clientX, clientY) => {
+      if (transitioning || scene === 'TITLE') return;
+      const w = screenToWorld(clientX, clientY);
+      if (scene === 'OVERWORLD') {
+        if (window.WORLD_HUB && window.WORLD_HUB.handleClick) {
+          window.WORLD_HUB.handleClick(w.wx, w.wy, enterZone);
+        } else {
+          const rk = detectOverworldIsland(w.wx, w.wy);
+          if (rk) enterZone(rk);
+        }
+        return;
+      }
+      if (scene === 'ZONE' && activeZone && !isAnyUiModalOpen()) {
+        if (window.DEV_TOOLS && window.DEV_TOOLS.state.clickTpEnabled) {
+          const g = worldToGrid(w.wx, w.wy + LAND_ELEV);
+          window.DEV_TOOLS.safeTeleport(g.gx, g.gy, '⚡ Tap-TP');
+          return;
+        }
+        if (window.HELD_ITEM_ACTION && window.HELD_ITEM_ACTION.handleLeftClick) {
+          window.HELD_ITEM_ACTION.handleLeftClick(activeZone, hero, w.wx, w.wy, {
+            gridToWorld, getGroundScreenY, LAND_ELEV, worldToGrid, chopProp, showToast
+          });
+        }
+      }
+    }
   };
 
   // =========================================================================
@@ -4597,62 +4856,7 @@
       // F = Context Interact: Advance Dialogue / Interior Object / Biome Mechanics / Crafting Bench / Enter Door / Talk NPC / Chop Bush or Tree
       if (!inInput && isAct('interact', k === 'f') && !inventory.open && !fullMapOpen && !settingsOpen && !craftOpen && !rpgOpen) {
         e.preventDefault();
-        if (activeNpc) {
-          advanceDialogue();
-          return;
-        }
-        if (window.RPG_SYSTEMS && activeZone && (activeZone.isInterior || activeZone.isCave)) {
-          const nearObj = window.RPG_SYSTEMS.findNearestInteriorObject(activeZone, hero);
-          if (nearObj && window.RPG_SYSTEMS.handleInteriorAction(nearObj, activeZone)) {
-            return;
-          }
-        }
-        if (window.SECRET_BOSS && window.SECRET_BOSS.handleOverworldInteract(activeZone, hero, { showToast, onEnterSecretBoss: enterSecretBossDimension })) {
-          return;
-        }
-        if (window.BOSS_SYSTEM && window.BOSS_SYSTEM.handleInteract(activeZone, hero)) {
-          return;
-        }
-        if (window.BIOME_MECHANICS && window.BIOME_MECHANICS.handleInteract(activeZone, hero, { showToast, addItem: addItemToInventory })) {
-          return;
-        }
-        if (window.SURVIVAL_REBUILD && window.SURVIVAL_REBUILD.handleInteract(activeZone, hero, { showToast })) {
-          return;
-        }
-        if (window.WORLD_EVENTS && window.WORLD_EVENTS.handleInteract && window.WORLD_EVENTS.handleInteract(activeZone, hero)) {
-          return;
-        }
-        if (window.WORLD_LIFE && window.WORLD_LIFE.handleInteract(activeZone, hero, { showToast, addItem: addItemToInventory })) {
-          return;
-        }
-        if (window.V25_OVERHAUL && window.V25_OVERHAUL.handleInteract && window.V25_OVERHAUL.handleInteract(activeZone, hero)) {
-          return;
-        }
-        if (window.ADVENTURE_WORLD && window.ADVENTURE_WORLD.handleInteract(activeZone, hero, { showToast, addItem: addItemToInventory })) {
-          return;
-        }
-        if (window.TRAINING_DUMMY && window.TRAINING_DUMMY.handleInteract(activeZone, hero, { showToast })) {
-          return;
-        }
-        const npcD = nearestNpc ? Math.hypot(hero.gx - nearestNpc.gx, hero.gy - nearestNpc.gy) : 99;
-        const chopD = nearestChop ? Math.hypot(hero.gx - nearestChop.gx, hero.gy - nearestChop.gy) : 99;
-        const entD = nearestEnterable ? Math.hypot(hero.gx - nearestEnterable.gx, hero.gy - nearestEnterable.gy) : 99;
-        const exitD = (activeZone && activeZone.isCave) ? Math.hypot(hero.gx - activeZone.portal.gx, hero.gy - activeZone.portal.gy) : 99;
-        if (nearestNpc && npcD <= 2.6 && npcD <= entD + 0.5) {
-          openDialogue(nearestNpc);
-        } else if (nearestCraftBench && window.CRAFTING) {
-          window.CRAFTING.openModal();
-        } else if (activeZone && activeZone.isCave && exitD <= (activeZone.isCastleInterior ? 5.2 : (activeZone.isHouseInterior ? 4.8 : 3.6))) {
-          exitCave();
-        } else if (nearestEnterable) {
-          enterBuilding(nearestEnterable);
-        } else if (nearestNpc && npcD <= 3.8 && npcD <= chopD + 0.4) {
-          openDialogue(nearestNpc);
-        } else if (nearestChop && chopD <= 3.3) {
-          chopProp(nearestChop);
-        } else if (nearestWorldTree) {
-          inspectWorldTree(nearestWorldTree);
-        }
+        performContextInteract();
       }
     }
   });
@@ -4966,8 +5170,9 @@
         keys.d = window.KEYBINDS.isDown('moveRight');
         keys.shift = window.KEYBINDS.isDown('sprint');
       }
+      const isSprinting = keys.shift || mobInput.sprint;
       const survRes = (window.SURVIVAL_REBUILD && window.SURVIVAL_REBUILD.update)
-        ? window.SURVIVAL_REBUILD.update(dt, activeZone, hero, { sprinting: keys.shift }, { moveHeroWithCollision: window.WORLD_EXT && window.WORLD_EXT.moveHeroWithCollision, zoneWalkable })
+        ? window.SURVIVAL_REBUILD.update(dt, activeZone, hero, { sprinting: isSprinting }, { moveHeroWithCollision: window.WORLD_EXT && window.WORLD_EXT.moveHeroWithCollision, zoneWalkable })
         : { canSprint: true, dashOverride: false };
       if (window.BOSS_SYSTEM && window.BOSS_SYSTEM.update) {
         window.BOSS_SYSTEM.update(dt, activeZone, hero);
@@ -5009,14 +5214,21 @@
         window.TUTORIAL_SYSTEM.update(dt, activeZone, hero);
       }
       const curMul = zoneSpeedMul(activeZone, Math.round(hero.gx), Math.round(hero.gy));
-      const sprintMul = (keys.shift && survRes.canSprint) ? 1.72 : 1.0;
+      const sprintMul = (isSprinting && survRes.canSprint) ? 1.72 : 1.0;
       hero.speedMul = curMul * sprintMul;
-      hudSpeedTag.textContent = (curMul > 1.4 ? '❄ ICE ' : (curMul > 1.15 ? '⚡ ROAD ' : '')) + (keys.shift ? '🏃 SPRINT' : '');
+      const _spdTxt = (curMul > 1.4 ? '❄ ICE ' : (curMul > 1.15 ? '⚡ ROAD ' : '')) + (isSprinting ? '🏃 SPRINT' : '');
+      if (_spdTxt !== update._lastSpdTxt) { update._lastSpdTxt = _spdTxt; hudSpeedTag.textContent = _spdTxt; }
 
-      // 1) WASD / Arrows movement (disabled while inventory, Full Map, Settings, Crafting, RPG, or Dialogue modal is open)
+      // 1) WASD / Arrows + Mobile 360° Analog Joystick movement (disabled while any modal is open)
       const uiLocked = inventory.open || fullMapOpen || !!(window.V25_OVERHAUL && window.V25_OVERHAUL.isOpen && window.V25_OVERHAUL.isOpen()) || !!(window.TALENT_TREE && window.TALENT_TREE.isOpen && window.TALENT_TREE.isOpen()) || !!(window.CODEX_INDEX && window.CODEX_INDEX.isOpen) || !!(window.UI_SETTINGS && window.UI_SETTINGS.open) || !!(window.CRAFTING && window.CRAFTING.open) || !!(window.RPG_SYSTEMS && window.RPG_SYSTEMS.isOpen()) || !!(window.QUEST_SYSTEM && window.QUEST_SYSTEM.isOpen()) || !!(window.DIALOGUE_SYSTEM && window.DIALOGUE_SYSTEM.isOpen());
       let sx = uiLocked ? 0 : ((keys.d ? 1 : 0) - (keys.a ? 1 : 0));
       let sy = uiLocked ? 0 : ((keys.s ? 1 : 0) - (keys.w ? 1 : 0));
+      let analogMag = 1.0;
+      if (!uiLocked && (mobInput.sx !== 0 || mobInput.sy !== 0)) {
+        sx = mobInput.sx;
+        sy = mobInput.sy;
+        analogMag = Math.min(1.0, Math.hypot(sx, sy));
+      }
       hero.moving = false;
       if (window.MINIMAP_RADAR) window.MINIMAP_RADAR.tickFogSave(activeZone, dt);
       if (window.ATMOSPHERE) {
@@ -5054,7 +5266,7 @@
         const len = Math.hypot(dgx, dgy) || 1;
         dgx /= len; dgy /= len;
 
-        const step = hero.baseSpeed * hero.speedMul * dt;
+        const step = hero.baseSpeed * hero.speedMul * analogMag * dt;
         if (window.WORLD_EXT && window.WORLD_EXT.moveHeroWithCollision) {
           window.WORLD_EXT.moveHeroWithCollision(activeZone, hero, dgx, dgy, step, zoneWalkable);
         } else {
@@ -5068,7 +5280,11 @@
         else if (sx > 0) hero.facingLeft = false;
         hero.facingAngle = Math.atan2(dgy, dgx);
         hero.isoDir = (sy < 0) ? (sx < 0 ? 'nw' : 'ne') : (sx < 0 ? 'sw' : 'se');
-        const walkFps = (keys.shift && survRes.canSprint) ? 14 : 10;
+        if (window.MOBILE_CONTROLS && window.MOBILE_CONTROLS.isMobile && window.HELD_ITEM_ACTION) {
+          window.HELD_ITEM_ACTION.state.aimAngle = hero.facingAngle;
+          window.HELD_ITEM_ACTION.state.aimScreenAng = Math.atan2(sy, sx);
+        }
+        const walkFps = (isSprinting && survRes.canSprint) ? 14 : 10;
         hero.animT += dt * walkFps;
         hero.moving = true;
         if (window.AudioSFX) {
@@ -6268,6 +6484,7 @@
       ctx.imageSmoothingEnabled = false;
       if (scene === 'ZONE' && activeZone) renderZone(activeZone, now);
       else renderOverworld(now);
+      if (window.MOBILE_CONTROLS && window.MOBILE_CONTROLS.isMobile) window.MOBILE_CONTROLS.tickSync(now);
       if (_pp && _pp.enabled) _pp.endFrame(now, performance.now() - _fT0, renderZone._lastDrawCount || 0);
     } catch (err) {
       if (now - _lastLoopErrMs > 2500) {

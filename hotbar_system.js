@@ -455,7 +455,15 @@
     host.querySelectorAll('[data-hb-idx]').forEach((btn) => {
       btn.onclick = (e) => {
         e.stopPropagation();
-        selectSlot(Number(btn.dataset.hbIdx));
+        const idx = Number(btn.dataset.hbIdx);
+        const alreadyActive = (idx === state.activeIndex);
+        selectSlot(idx);
+        if (alreadyActive && document.body.classList.contains('is-mobile')) {
+          const it = getActiveItem();
+          if (it && it.kind === 'consumable' && window.__GAME_MOBILE_API) {
+            window.__GAME_MOBILE_API.triggerAttack(false);
+          }
+        }
       };
     });
   }

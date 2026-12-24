@@ -245,6 +245,62 @@
       if (stageEl) stageEl.classList.remove('dragging');
     });
 
+    // v32 Mobile Touch Pan & Pinch Zoom on Full Map Pro!
+    let fmPinch0 = 0, fmLastTapMs = 0;
+    stageEl.addEventListener('touchstart', (e) => {
+      if (e.target.closest('.fm-pro-ctrls')) return;
+      if (e.touches.length === 2) {
+        e.preventDefault();
+        state.dragging = false;
+        fmPinch0 = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+        return;
+      }
+      if (e.touches.length === 1) {
+        e.preventDefault();
+        const t = e.touches[0];
+        const nowTap = performance.now();
+        if (nowTap - fmLastTapMs < 310 && window.DEV_TOOLS && window.DEV_TOOLS.safeTeleport) {
+          fmLastTapMs = 0;
+          const pos = stageToGrid(t.clientX, t.clientY);
+          if (pos) {
+            window.DEV_TOOLS.safeTeleport(pos.gx, pos.gy, lang() === 'en' ? '🗺 Full-Map Teleport' : '🗺 Dịch Chuyển Full Map');
+            closeModal();
+          }
+          return;
+        }
+        fmLastTapMs = nowTap;
+        state.dragging = true;
+        state.lastMx = t.clientX;
+        state.lastMy = t.clientY;
+      }
+    }, { passive: false });
+    stageEl.addEventListener('touchmove', (e) => {
+      if (!state.open) return;
+      if (e.touches.length === 2 && fmPinch0 > 10) {
+        e.preventDefault();
+        const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+        const ratio = d / fmPinch0;
+        if (Math.abs(ratio - 1) > 0.03) { setZoom(state.targetZoom * ratio); fmPinch0 = d; }
+        return;
+      }
+      if (state.dragging && e.touches.length === 1) {
+        e.preventDefault();
+        const t = e.touches[0];
+        const dx = t.clientX - state.lastMx, dy = t.clientY - state.lastMy;
+        state.lastMx = t.clientX; state.lastMy = t.clientY;
+        const z = state.hooks.getZone ? state.hooks.getZone() : null;
+        const N = (z && z.size) || 1568;
+        const b = (z && !z.isCave && !z.isInterior && z.bounds) ? z.bounds : { x0: 0, x1: N, y0: 0, y1: N };
+        const pxPerTile = (Math.min(canvasEl.width, canvasEl.height) / Math.max(b.x1 - b.x0, b.y1 - b.y0)) * state.zoom;
+        state.camX = state.targetX = Math.max(b.x0, Math.min(b.x1, state.camX - dx / pxPerTile));
+        state.camY = state.targetY = Math.max(b.y0, Math.min(b.y1, state.camY - dy / pxPerTile));
+      }
+    }, { passive: false });
+    stageEl.addEventListener('touchend', (e) => {
+      if (e.touches.length < 2) fmPinch0 = 0;
+      if (e.touches.length === 0) state.dragging = false;
+    }, { passive: true });
+
     return modalEl;
   }
 

@@ -527,6 +527,7 @@
   }
 
   function scheduleTooltip(q, anchorEl) {
+    if (document.body.classList.contains('is-mobile') || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches)) return;
     clearTimeout(hoverTimer);
     currentHoverAnchor = anchorEl;
     hoverTimer = setTimeout(() => {

@@ -2828,6 +2828,7 @@
     });
 
     barEl.addEventListener('mouseover', (e) => {
+      if (document.body.classList.contains('is-mobile') || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches)) return;
       const btn = e.target.closest('[data-hs-slot]');
       if (!btn) return;
       const idx = Number(btn.dataset.hsSlot);

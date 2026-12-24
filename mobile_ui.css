@@ -1,0 +1,759 @@
+/* ============================================================================
+ * ISO PLAYGROUND v32 — ADAPTIVE MOBILE LANDSCAPE UI & TOUCH CONTROLS
+ * Strictly scoped to `body.is-mobile` so PC layout stays 100% untouched!
+ * ============================================================================ */
+
+/* Touch & mobile viewport hygiene */
+body.is-mobile,
+body.is-mobile html,
+body.is-mobile canvas#game {
+  touch-action: none !important;
+  overscroll-behavior: none !important;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+}
+
+/* Always hide mobile-only UI on PC */
+body:not(.is-mobile) #mob-controls,
+body:not(.is-mobile) #mob-top-menu,
+body:not(.is-mobile) #mob-drawer,
+body:not(.is-mobile) #mob-rotate-overlay {
+  display: none !important;
+}
+
+/* ============================================================================
+ * 1. PORTRAIT -> LANDSCAPE ROTATE PROMPT OVERLAY
+ * ============================================================================ */
+#mob-rotate-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 24px;
+  text-align: center;
+  background: radial-gradient(circle at 50% 42%, rgba(28, 22, 48, 0.97), rgba(8, 6, 16, 0.99));
+  color: #fff4d6;
+  font-family: 'Segoe UI', system-ui, Consolas, monospace;
+}
+body.is-mobile.is-portrait:not(.mob-allow-portrait) #mob-rotate-overlay {
+  display: flex;
+}
+.mob-rot-phone {
+  width: 58px;
+  height: 94px;
+  border: 3px solid #ffe49c;
+  border-radius: 12px;
+  position: relative;
+  box-shadow: 0 0 24px rgba(255, 228, 156, 0.32), inset 0 0 12px rgba(94, 242, 255, 0.16);
+  animation: mobRotateHint 2.1s ease-in-out infinite;
+}
+.mob-rot-phone::before {
+  content: '';
+  position: absolute;
+  top: 7px; left: 50%; transform: translateX(-50%);
+  width: 18px; height: 3px; border-radius: 2px; background: rgba(255, 228, 156, 0.6);
+}
+.mob-rot-phone::after {
+  content: '▶';
+  position: absolute;
+  inset: 0; display: flex; align-items: center; justify-content: center;
+  font-size: 20px; color: #5ef2ff;
+}
+@keyframes mobRotateHint {
+  0%, 18%  { transform: rotate(0deg); }
+  48%, 78% { transform: rotate(-90deg); }
+  100%     { transform: rotate(0deg); }
+}
+.mob-rot-title {
+  font-size: 18px; font-weight: 900; letter-spacing: 0.8px; color: #ffe49c;
+  text-shadow: 0 2px 10px rgba(0,0,0,0.8);
+}
+.mob-rot-sub {
+  font-size: 12.5px; line-height: 1.45; color: #c7d4eb; max-width: 300px;
+}
+.mob-rot-btn {
+  padding: 12px 22px; border-radius: 12px;
+  border: 2px solid #ffe49c;
+  background: linear-gradient(180deg, #3b2d61, #1e1635);
+  color: #fff6d9; font: 900 13.5px/1.2 'Segoe UI', system-ui, sans-serif;
+  box-shadow: 0 6px 20px rgba(0,0,0,0.65);
+  cursor: pointer;
+}
+.mob-rot-btn:active { transform: scale(0.96); }
+.mob-rot-skip {
+  margin-top: 2px; padding: 7px 14px; border-radius: 8px;
+  border: 1px solid rgba(255,255,255,0.22);
+  background: rgba(255,255,255,0.06);
+  color: #a9b5d1; font: 700 11.5px/1.2 'Segoe UI', sans-serif;
+  cursor: pointer;
+}
+
+/* ============================================================================
+ * 2. MOBILE TITLE SCREEN & OVERWORLD HUB ADJUSTMENTS
+ * ============================================================================ */
+body.is-mobile .top-bar {
+  top: 6px !important;
+  padding: 0 12px !important;
+}
+body.is-mobile.in-zone .top-bar {
+  display: none !important;
+}
+body.is-mobile #title-logo-img {
+  max-width: min(360px, 64vw) !important;
+  max-height: 44vh !important;
+  object-fit: contain;
+}
+body.is-mobile .start-btn {
+  padding: 10px 26px !important;
+  font-size: 15px !important;
+}
+body.is-mobile #overworld-banner {
+  top: 34px !important;
+  padding: 5px 12px !important;
+  max-width: 88vw !important;
+}
+body.is-mobile #overworld-banner .ow-main {
+  font-size: 11px !important;
+}
+body.is-mobile #overworld-banner .ow-sub {
+  display: none !important;
+}
+
+/* ============================================================================
+ * 3. HIDE DESKTOP-ONLY / DUPLICATE CLUTTER ON MOBILE IN-ZONE
+ * ============================================================================ */
+body.is-mobile .controls-bar,
+body.is-mobile .hud-actions,
+body.is-mobile #poi-chips,
+body.is-mobile .biome-card .biome-label,
+body.is-mobile .biome-card .district-sub,
+body.is-mobile .biome-card .coords,
+body.is-mobile .biome-card .poi-progress,
+body.is-mobile .minimap-wrap .mm-cap,
+body.is-mobile #hero-skill-bar,
+body.is-mobile #hero-skill-tooltip,
+body.is-mobile #q-skill-hud,
+body.is-mobile #v25-quick-dock,
+body.is-mobile #held-item-banner,
+body.is-mobile #quest-tracker-hud,
+body.is-mobile #quest-howto-tooltip,
+body.is-mobile #perf-toggle-btn,
+body.is-mobile #surv-foods,
+body.is-mobile #tool-hud-badge {
+  display: none !important;
+}
+
+/* ============================================================================
+ * 4. COMPACT 4-CORNER MOBILE LANDSCAPE HUD (ZERO OVERLAP!)
+ * ============================================================================ */
+
+/* TOP-LEFT: Compact Biome Pill + Slim HP/MP/STA/EN Bars + Collapsed Quest Pill */
+body.is-mobile .hud-panel {
+  position: fixed !important;
+  top: max(5px, env(safe-area-inset-top)) !important;
+  left: max(8px, env(safe-area-inset-left)) !important;
+  width: auto !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  z-index: 40 !important;
+}
+body.is-mobile .biome-card {
+  padding: 3px 9px !important;
+  min-width: 0 !important;
+  border-radius: 7px !important;
+}
+body.is-mobile .biome-card .biome-name {
+  font-size: 11px !important;
+  line-height: 1.2 !important;
+  white-space: nowrap !important;
+}
+
+body.is-mobile #survival-hud {
+  position: fixed !important;
+  top: calc(max(5px, env(safe-area-inset-top)) + 25px) !important;
+  left: max(8px, env(safe-area-inset-left)) !important;
+  width: 152px !important;
+  padding: 5px 7px !important;
+  gap: 3px !important;
+  border-radius: 8px !important;
+  z-index: 40 !important;
+  transform: none !important;
+}
+body.is-mobile #survival-hud .surv-row {
+  gap: 4px !important;
+  margin: 0 !important;
+}
+body.is-mobile #survival-hud .surv-ico {
+  font-size: 10px !important;
+  width: 12px !important;
+}
+body.is-mobile #survival-hud .surv-bar {
+  height: 10px !important;
+  border-radius: 4px !important;
+}
+body.is-mobile #survival-hud .surv-val {
+  font-size: 8.5px !important;
+  line-height: 10px !important;
+}
+/* Level & Gold rows injected inside/under survival-hud */
+body.is-mobile #level-hud-bar,
+body.is-mobile .lv-hud-row {
+  font-size: 9px !important;
+  padding: 2px 5px !important;
+}
+body.is-mobile #rpg-gold-pill,
+body.is-mobile .rpg-gold-pill {
+  font-size: 10px !important;
+  padding: 2px 6px !important;
+}
+
+body.is-mobile #quest-tracker-v2 {
+  position: fixed !important;
+  top: calc(max(5px, env(safe-area-inset-top)) + 114px) !important;
+  left: max(8px, env(safe-area-inset-left)) !important;
+  width: 152px !important;
+  max-width: 162px !important;
+  z-index: 39 !important;
+  font-size: 10px !important;
+}
+body.is-mobile #quest-tracker-v2 .qtv2-head {
+  padding: 4px 7px !important;
+  font-size: 10px !important;
+}
+body.is-mobile #quest-tracker-v2 .qtv2-head-key {
+  display: none !important;
+}
+body.is-mobile #quest-tracker-v2 .qtv2-row {
+  padding: 4px 6px !important;
+}
+
+/* TOP-CENTER: Slim Compass + Boss HP Bar + Event/Blessing Pills */
+body.is-mobile #rpg-compass-bar {
+  top: max(5px, env(safe-area-inset-top)) !important;
+  left: 50% !important;
+  width: min(250px, 36vw) !important;
+  transform: translateX(-50%) scale(0.86) !important;
+  transform-origin: top center !important;
+  z-index: 42 !important;
+}
+body.is-mobile #boss-hp-hud {
+  top: calc(max(5px, env(safe-area-inset-top)) + 44px) !important;
+  width: min(300px, 44vw) !important;
+  padding: 5px 10px !important;
+  z-index: 43 !important;
+}
+body.is-mobile #v24-event-banner {
+  top: 46px !important;
+  padding: 3px 10px !important;
+  font-size: 10px !important;
+}
+body.is-mobile #v25-blessing-pill {
+  top: 72px !important;
+  padding: 3px 9px !important;
+  font-size: 9.5px !important;
+}
+body.is-mobile #v25-zone-banner .v25-zb-title { font-size: 16px !important; letter-spacing: 2px !important; }
+body.is-mobile #v25-zone-banner .v25-zb-sub { font-size: 9.5px !important; }
+body.is-mobile #v25-zone-banner .v25-zb-line { width: 180px !important; }
+body.is-mobile #v25-combo-hud {
+  right: max(10px, env(safe-area-inset-right)) !important;
+  top: 112px !important;
+  transform: scale(0.72) !important;
+  transform-origin: top right !important;
+}
+body.is-mobile #toast {
+  top: 48px !important;
+  max-width: 52vw !important;
+  padding: 5px 11px !important;
+  font-size: 11px !important;
+}
+body.is-mobile #tutorial-panel {
+  top: 46px !important;
+  left: 50% !important;
+  right: auto !important;
+  transform: translateX(-50%) !important;
+  max-width: min(270px, 44vw) !important;
+  padding: 6px 9px !important;
+  font-size: 10px !important;
+}
+
+/* TOP-RIGHT: Compact 84x84 Minimap + Compact Clock + Quick Menu Row */
+body.is-mobile .minimap-wrap {
+  position: fixed !important;
+  top: max(5px, env(safe-area-inset-top)) !important;
+  right: max(8px, env(safe-area-inset-right)) !important;
+  padding: 3px !important;
+  border-radius: 9px !important;
+  z-index: 42 !important;
+}
+body.is-mobile canvas#minimap {
+  width: 82px !important;
+  height: 82px !important;
+  display: block !important;
+  border-radius: 6px !important;
+}
+body.is-mobile .mob-clock-compact {
+  position: fixed !important;
+  top: calc(max(5px, env(safe-area-inset-top)) + 93px) !important;
+  right: max(8px, env(safe-area-inset-right)) !important;
+  transform: scale(0.78) !important;
+  transform-origin: top right !important;
+  z-index: 41 !important;
+}
+
+/* Mobile Top-Right Quick Utility Strip (to the left of Minimap) */
+#mob-top-menu {
+  position: fixed;
+  top: max(6px, env(safe-area-inset-top));
+  right: calc(max(8px, env(safe-area-inset-right)) + 96px);
+  z-index: 60;
+  display: none;
+  align-items: center;
+  gap: 5px;
+}
+body.is-mobile.in-zone:not(.ui-hidden) #mob-top-menu {
+  display: flex;
+}
+.mob-top-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  border: 1.5px solid rgba(230, 184, 106, 0.62);
+  background: linear-gradient(180deg, rgba(28, 22, 44, 0.92), rgba(12, 10, 22, 0.95));
+  color: #ffe8ad;
+  font-size: 15px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  padding: 0;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.58);
+  cursor: pointer;
+}
+.mob-top-btn:active { transform: scale(0.92); border-color: #5ef2ff; }
+.mob-top-btn .mob-badge {
+  position: absolute;
+  right: -3px; bottom: -3px;
+  min-width: 14px; height: 14px; padding: 0 3px;
+  border-radius: 7px;
+  background: #d97706; border: 1px solid #ffe49c;
+  color: #fff; font: 900 8.5px/12px Consolas, monospace;
+  text-align: center;
+}
+
+/* Expandable All-Features Drawer (every PC hotkey in 1 tap!) */
+#mob-drawer {
+  position: fixed;
+  top: calc(max(6px, env(safe-area-inset-top)) + 40px);
+  right: calc(max(8px, env(safe-area-inset-right)) + 96px);
+  z-index: 9500;
+  display: none;
+  grid-template-columns: repeat(3, minmax(76px, 1fr));
+  gap: 6px;
+  padding: 8px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(24, 19, 40, 0.97), rgba(11, 9, 20, 0.98));
+  border: 1.5px solid rgba(230, 184, 106, 0.72);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.85);
+}
+#mob-drawer.open { display: grid; }
+.mob-drw-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 7px 5px;
+  border-radius: 8px;
+  border: 1px solid rgba(230, 184, 106, 0.36);
+  background: rgba(255, 255, 255, 0.05);
+  color: #f6ebd1;
+  font: 800 9.5px/1.15 'Segoe UI', system-ui, sans-serif;
+  cursor: pointer;
+}
+.mob-drw-btn span.ico { font-size: 16px; line-height: 1.1; }
+.mob-drw-btn:active { background: rgba(230, 184, 106, 0.22); transform: scale(0.95); }
+
+/* ============================================================================
+ * 5. BOTTOM-CENTER COMPACT 8-SLOT HOTBAR ONLY (FITS BETWEEN THUMBS!)
+ * ============================================================================ */
+body.is-mobile #rpg-action-dock {
+  position: fixed !important;
+  bottom: max(5px, env(safe-area-inset-bottom)) !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  padding: 3px 5px !important;
+  gap: 3px !important;
+  border-radius: 10px !important;
+  z-index: 58 !important;
+  max-width: calc(100vw - 300px) !important;
+  overflow-x: auto !important;
+  -webkit-overflow-scrolling: touch;
+}
+body.is-mobile #rpg-action-dock > .dock-sep,
+body.is-mobile #rpg-action-dock > .dock-slot {
+  display: none !important;
+}
+body.is-mobile #dock-hotbar-8 {
+  display: flex !important;
+  gap: 3px !important;
+}
+body.is-mobile #dock-hotbar-8 .hb-slot {
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px !important;
+  border-radius: 7px !important;
+  padding: 2px !important;
+}
+body.is-mobile #dock-hotbar-8 .hb-slot-img {
+  width: 24px !important;
+  height: 24px !important;
+}
+body.is-mobile #dock-hotbar-8 .hb-slot-num {
+  font-size: 8px !important;
+  top: 1px !important;
+  left: 2px !important;
+}
+body.is-mobile #dock-hotbar-8 .hb-slot-qty {
+  font-size: 8.5px !important;
+  bottom: 0px !important;
+  right: 2px !important;
+}
+body.is-mobile #dock-hotbar-8 .hb-active-arrow {
+  display: none !important;
+}
+
+/* ============================================================================
+ * 6. MOBILE TOUCH CONTROLS OVERLAY (LEFT ANALOG STICK + RIGHT ARPG ARC)
+ * ============================================================================ */
+#mob-controls {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  pointer-events: none;
+  display: none;
+}
+body.is-mobile.in-zone:not(.ui-hidden) #mob-controls {
+  display: block;
+}
+body.is-mobile #mob-controls.modal-dim {
+  opacity: 0.14;
+  pointer-events: none;
+}
+body.is-mobile #mob-controls.modal-dim * {
+  pointer-events: none !important;
+}
+
+/* LEFT FLOATING ANALOG JOYSTICK ZONE */
+#mob-joy-zone {
+  position: fixed;
+  left: 0;
+  bottom: 0;
+  width: 32vw;
+  min-width: 175px;
+  max-width: 280px;
+  height: 58vh;
+  min-height: 170px;
+  pointer-events: auto;
+  touch-action: none;
+}
+#mob-joy-base {
+  position: fixed;
+  left: calc(max(18px, env(safe-area-inset-left)) + 52px);
+  bottom: calc(max(18px, env(safe-area-inset-bottom)) + 52px);
+  width: 108px;
+  height: 108px;
+  margin-left: -54px;
+  margin-bottom: -54px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(20, 16, 36, 0.32) 35%, rgba(230, 184, 106, 0.18) 100%);
+  border: 2px solid rgba(230, 184, 106, 0.52);
+  box-shadow: 0 0 18px rgba(0, 0, 0, 0.45), inset 0 0 12px rgba(255, 228, 156, 0.12);
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+  opacity: 0.72;
+}
+#mob-joy-base.active {
+  opacity: 1;
+  border-color: #ffe49c;
+}
+#mob-joy-base.sprinting {
+  border-color: #5ef2ff;
+  box-shadow: 0 0 22px rgba(94, 242, 255, 0.45), inset 0 0 14px rgba(94, 242, 255, 0.22);
+}
+#mob-joy-knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 44px;
+  height: 44px;
+  margin-left: -22px;
+  margin-top: -22px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff4d2, #d6a25e 70%, #7d5222 100%);
+  border: 2px solid #fff8e2;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65);
+  will-change: transform;
+}
+
+/* Manual Sprint Toggle Pill above Joystick */
+#mob-sprint-btn {
+  position: fixed;
+  left: max(14px, env(safe-area-inset-left));
+  bottom: calc(max(18px, env(safe-area-inset-bottom)) + 116px);
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(230, 184, 106, 0.52);
+  background: rgba(16, 13, 28, 0.84);
+  color: #e6dcc6;
+  font: 800 10px/1 Consolas, monospace;
+  pointer-events: auto;
+  touch-action: none;
+  cursor: pointer;
+}
+#mob-sprint-btn.on {
+  border-color: #5ef2ff;
+  background: rgba(18, 66, 86, 0.92);
+  color: #bffbff;
+  box-shadow: 0 0 12px rgba(94, 242, 255, 0.4);
+}
+
+/* RIGHT-HAND ARPG ACTION & SKILL CLUSTER */
+#mob-right-cluster {
+  position: fixed;
+  right: max(10px, env(safe-area-inset-right));
+  bottom: max(10px, env(safe-area-inset-bottom));
+  width: 222px;
+  height: 196px;
+  pointer-events: none;
+}
+
+.mob-act-btn {
+  position: absolute;
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: pointer;
+  padding: 0;
+  color: #fff6dc;
+  background: radial-gradient(circle at 35% 28%, rgba(44, 34, 68, 0.94), rgba(14, 11, 26, 0.96));
+  border: 2px solid rgba(230, 184, 106, 0.78);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 240, 195, 0.25);
+  transition: transform 0.08s ease;
+}
+.mob-act-btn:active,
+.mob-act-btn.pressed {
+  transform: scale(0.90);
+  border-color: #5ef2ff;
+  box-shadow: 0 0 18px rgba(94, 242, 255, 0.55);
+}
+
+/* Primary Attack / Use / Chop Button (Big Bottom-Right Thumb) */
+#mob-btn-atk {
+  right: 4px;
+  bottom: 4px;
+  width: 68px;
+  height: 68px;
+  border-width: 2.5px;
+  border-color: #ffe49c;
+  background: radial-gradient(circle at 35% 28%, #6a2538, #2b1020 75%, #160914 100%);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.78), 0 0 14px rgba(255, 110, 130, 0.32);
+}
+#mob-btn-atk .m-ico { font-size: 26px; line-height: 1; }
+#mob-btn-atk .m-lbl { font: 900 8.5px/1 Consolas, monospace; color: #ffe8ad; margin-top: 2px; }
+
+/* Context Interact [F] Button (Glows gold whenever something is interactable!) */
+#mob-btn-interact {
+  right: 78px;
+  bottom: 4px;
+  width: 52px;
+  height: 52px;
+  border-color: rgba(140, 220, 255, 0.65);
+  opacity: 0.72;
+}
+#mob-btn-interact.ready {
+  opacity: 1;
+  border-color: #ffe49c;
+  background: radial-gradient(circle at 35% 28%, #5e4414, #291c09 80%);
+  box-shadow: 0 0 18px rgba(255, 214, 102, 0.58);
+}
+#mob-btn-interact .m-ico { font-size: 19px; line-height: 1; }
+#mob-btn-interact .m-lbl {
+  font: 900 8px/1 'Segoe UI', sans-serif; color: #fff2c2;
+  margin-top: 2px; max-width: 48px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+/* Dodge Dash [Space] */
+#mob-btn-dodge {
+  right: 136px;
+  bottom: 6px;
+  width: 44px;
+  height: 44px;
+  border-color: rgba(94, 242, 255, 0.72);
+}
+#mob-btn-dodge .m-ico { font-size: 18px; line-height: 1; }
+#mob-btn-dodge .m-lbl { font: 900 7.5px/1 Consolas, monospace; color: #9ff8ff; }
+
+/* Biome Q-Skill */
+#mob-btn-q {
+  right: 4px;
+  bottom: 79px;
+  width: 46px;
+  height: 46px;
+  border-color: #7ce8ff;
+}
+#mob-btn-q .m-ico { font-size: 18px; line-height: 1; }
+#mob-btn-q .m-cd {
+  font: 900 8.5px/1 Consolas, monospace; color: #b8f8ff; margin-top: 1px;
+}
+#mob-btn-q.is-cd { opacity: 0.62; border-color: #5b6380; }
+
+/* 5 Hero Skills (Z, X, C, V, R) in clean ergonomic arc around Attack/Interact */
+.mob-sk-btn {
+  width: 40px;
+  height: 40px;
+  overflow: hidden;
+  border-width: 1.8px;
+  border-color: var(--sk-col, #e6b86a);
+}
+.mob-sk-btn img {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  pointer-events: none;
+  image-rendering: pixelated;
+}
+.mob-sk-btn .ms-mp {
+  position: absolute;
+  bottom: 1px;
+  left: 50%;
+  transform: translateX(-50%);
+  font: 900 7.5px/1 Consolas, monospace;
+  color: #8cf2ff;
+  text-shadow: 0 1px 2px #000;
+  pointer-events: none;
+}
+.mob-sk-btn .ms-mask {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: 0%;
+  background: rgba(6, 5, 14, 0.72);
+  pointer-events: none;
+}
+.mob-sk-btn .ms-cd {
+  position: absolute;
+  inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  font: 900 10.5px/1 Consolas, monospace;
+  color: #ffe49c;
+  text-shadow: 0 1px 4px #000;
+  pointer-events: none;
+}
+.mob-sk-btn.is-locked { filter: grayscale(0.9); opacity: 0.55; }
+.mob-sk-btn.low-mana { filter: brightness(0.65); }
+
+/* Exact arc positions for 5 skills (zero overlap with Attack/Interact/Dodge/Q!) */
+.mob-sk-btn[data-mob-sk="0"] { right: 57px;  bottom: 65px; }
+.mob-sk-btn[data-mob-sk="1"] { right: 103px; bottom: 63px; }
+.mob-sk-btn[data-mob-sk="2"] { right: 148px; bottom: 58px; }
+.mob-sk-btn[data-mob-sk="3"] { right: 57px;  bottom: 112px; }
+.mob-sk-btn[data-mob-sk="4"] { right: 103px; bottom: 110px; }
+
+/* ============================================================================
+ * 7. MOBILE-FRIENDLY MODALS & DIALOGUE (FIT SHORT LANDSCAPE HEIGHTS!)
+ * ============================================================================ */
+body.is-mobile #dialogue-box,
+body.is-mobile #rpg-dialogue-box {
+  bottom: 10px !important;
+  width: min(560px, 92vw) !important;
+  max-height: 44vh !important;
+  padding: 8px 11px !important;
+  z-index: 9520 !important;
+}
+body.is-mobile #dialogue-box .dlg-text,
+body.is-mobile #rpg-dialogue-box .dlg-text {
+  font-size: 12px !important;
+  line-height: 1.35 !important;
+}
+
+body.is-mobile .inv-window,
+body.is-mobile .ir-modal-card,
+body.is-mobile .craft-window,
+body.is-mobile .craft-modal-card,
+body.is-mobile .cdx-window,
+body.is-mobile .tt-card,
+body.is-mobile .rpg-modal-card,
+body.is-mobile .v25-modal-card,
+body.is-mobile .fm-pro-window,
+body.is-mobile .qj-window,
+body.is-mobile .settings-card {
+  width: min(96vw, 760px) !important;
+  max-width: 96vw !important;
+  max-height: 92vh !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch;
+}
+body.is-mobile #fm-pro-modal .fm-pro-body {
+  max-height: calc(92vh - 46px) !important;
+}
+body.is-mobile #fm-pro-sidebar {
+  width: 175px !important;
+  min-width: 155px !important;
+  font-size: 10.5px !important;
+}
+body.is-mobile #dev-tools-panel {
+  top: 8px !important;
+  right: 8px !important;
+  max-height: 90vh !important;
+  width: min(320px, 88vw) !important;
+  overflow-y: auto !important;
+}
+body.is-mobile #perf-profiler-panel {
+  top: 44px !important;
+  right: 8px !important;
+  max-height: 82vh !important;
+  overflow-y: auto !important;
+  z-index: 9700 !important;
+}
+
+/* Portrait fallback (if player explicitly clicks "Tiếp tục ở màn hình dọc") */
+body.is-mobile.is-portrait.mob-allow-portrait #rpg-action-dock {
+  max-width: 96vw !important;
+  bottom: 4px !important;
+}
+body.is-mobile.is-portrait.mob-allow-portrait #mob-joy-base {
+  bottom: 112px !important;
+  left: 66px !important;
+  width: 96px !important; height: 96px !important;
+  margin-left: -48px !important; margin-bottom: -48px !important;
+}
+body.is-mobile.is-portrait.mob-allow-portrait #mob-sprint-btn {
+  bottom: 168px !important;
+}
+body.is-mobile.is-portrait.mob-allow-portrait #mob-right-cluster {
+  bottom: 52px !important;
+  transform: scale(0.88);
+  transform-origin: bottom right;
+}
+body.is-mobile.is-portrait.mob-allow-portrait #mob-top-menu {
+  top: 96px !important;
+  right: 8px !important;
+}
+body.is-mobile.is-portrait.mob-allow-portrait #mob-drawer {
+  top: 136px !important;
+  right: 8px !important;
+}
+body.is-mobile.is-portrait.mob-allow-portrait #rpg-compass-bar {
+  display: none !important;
+}
