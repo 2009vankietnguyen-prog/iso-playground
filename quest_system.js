@@ -760,7 +760,8 @@
     const all = evaluateQuests(zone);
 
     el.querySelector('#qj-ribbon-title').textContent = tr('quest.journal_title');
-    el.querySelector('#qj-close-btn').textContent = lang() === 'en' ? '[ESC] CLOSE' : '[ESC] ĐÓNG';
+    const isMobQ = document.body.classList.contains('is-mobile');
+    el.querySelector('#qj-close-btn').textContent = isMobQ ? (lang() === 'en' ? '✕ Close' : '✕ Đóng') : (lang() === 'en' ? '[ESC] CLOSE' : '[ESC] ĐÓNG');
     el.querySelector('#qj-footer-bar').textContent = tr('quest.footer_hint');
 
     const mainList = all.filter((q) => q.cat === 'main' && !q.claimed);

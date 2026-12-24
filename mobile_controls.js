@@ -31,7 +31,8 @@
   let pinchDist0 = 0;
 
   // Cached DOM refs
-  let rotEl = null, topMenuEl = null, drawerEl = null, ctrlEl = null;
+  let rotEl = null, topMenuEl = null, clockPillEl = null, drawerEl = null, ctrlEl = null;
+  let extClockEl = null, extGoldEl = null, extRpgTopEl = null;
   let joyZoneEl = null, joyBaseEl = null, joyKnobEl = null, sprintBtnEl = null;
   let atkBtnEl = null, interactBtnEl = null, dodgeBtnEl = null, qBtnEl = null;
   let skillBtns = [];
@@ -70,7 +71,7 @@
 
     if (isMobile) {
       ensureMobileDom();
-      tagExternalClockWidget();
+      syncExternalWidgets();
       // Auto-collapse Quest Tracker on mobile so it doesn't eat the left side
       if (changedMob && window.QUEST_SYSTEM && window.QUEST_SYSTEM.state && !window.QUEST_SYSTEM.state.collapsed) {
         const qt = document.getElementById('quest-tracker-v2');
@@ -88,6 +89,9 @@
       resetJoystick();
       stopAtkHold();
       setDrawerOpen(false);
+      syncExternalWidgets();
+      const owMain = document.querySelector('#overworld-banner .ow-main');
+      if (owMain && owMain.dataset.pcText) { owMain.textContent = owMain.dataset.pcText; delete owMain.dataset.mobTextSet; }
       const a = api();
       if (changedMob && a && a.onDeviceModeChanged) a.onDeviceModeChanged(false);
     }
@@ -112,28 +116,72 @@
     }, 180);
   }
 
-  // Locate clock/weather widget injected by external ui_settings.js and compact it cleanly on mobile
-  function tagExternalClockWidget() {
-    if (clockTagged || !isMobile) return;
+  // Bulletproof scanner: hides bulky external clock box on mobile & dynamically docks Gold pill cleanly below #survival-hud!
+  function syncExternalWidgets() {
+    if (!isMobile) {
+      if (extClockEl) extClockEl.classList.remove('mob-ext-clock-hidden');
+      if (extGoldEl) { extGoldEl.classList.remove('mob-gold-docked'); extGoldEl.style.top = ''; }
+      if (extRpgTopEl) extRpgTopEl.classList.remove('mob-rpg-top-bar');
+      return;
+    }
+
     const kids = document.body.children;
-    for (let i = 0; i < kids.length; i++) {
-      const el = kids[i];
-      if (!el || el.nodeType !== 1) continue;
-      const idCls = `${el.id || ''} ${el.className || ''}`.toLowerCase();
-      if (/clock|weather|time-widget|ui-widget|day-widget/.test(idCls)) {
-        el.classList.add('mob-clock-compact');
-        clockTagged = true;
-        return;
+    if (!extClockEl || !extClockEl.isConnected) {
+      extClockEl = null;
+      for (let i = 0; i < kids.length; i++) {
+        const el = kids[i];
+        if (!el || el.nodeType !== 1) continue;
+        const id = el.id || '';
+        if (id.startsWith('mob-') || id === 'hud' || id === 'survival-hud' || id === 'rpg-compass-bar' || id === 'rpg-action-dock' || id === 'perf-toggle-btn' || id === 'perf-profiler-panel') continue;
+        const idCls = `${id} ${el.className || ''}`.toLowerCase();
+        const txt = (el.textContent || '').trim();
+        if (/clock|weather|time-widget|day-widget/.test(idCls) || (/\b\d{1,2}:\d{2}\b/.test(txt) && /(ngày|day|quang|mưa|sương|bão|tuyết|clear|rain|fog|fps)/i.test(txt) && txt.length < 90)) {
+          extClockEl = el;
+          break;
+        }
       }
-      // Fallback: check top-right floating box showing HH:MM clock text
-      if (el.id && el.id.startsWith('mob-')) continue;
-      if (el.id === 'hud' || el.id === 'perf-toggle-btn' || el.id === 'perf-profiler-panel') continue;
-      const txt = (el.textContent || '').trim();
-      if (/\b\d{2}:\d{2}\b/.test(txt) && txt.length < 48) {
-        el.classList.add('mob-clock-compact');
-        clockTagged = true;
-        return;
+    }
+    if (extClockEl) extClockEl.classList.add('mob-ext-clock-hidden');
+
+    // Locate Gold pill / RPG top-left bar (injected by external rpg_systems.js)
+    if (!extGoldEl || !extGoldEl.isConnected) {
+      extGoldEl = document.getElementById('rpg-gold-pill') || document.querySelector('.rpg-gold-pill');
+      if (!extGoldEl) {
+        for (let i = 0; i < kids.length; i++) {
+          const el = kids[i];
+          if (!el || el.nodeType !== 1 || (el.id && el.id.startsWith('mob-'))) continue;
+          const txt = (el.textContent || '').trim();
+          if (/\d+\s*G\b/.test(txt) && txt.length < 42) {
+            if (/Sổ Tay|Journal/i.test(txt)) { extRpgTopEl = el; }
+            else { extGoldEl = el; }
+          }
+        }
       }
+    }
+    if (extRpgTopEl && extRpgTopEl.isConnected) {
+      extRpgTopEl.classList.add('mob-rpg-top-bar');
+    }
+    const inZone = document.body.classList.contains('in-zone');
+    if (extGoldEl && extGoldEl.isConnected) {
+      if (inZone) {
+        extGoldEl.classList.add('mob-gold-docked');
+        const sh = document.getElementById('survival-hud');
+        if (sh) {
+          const r = sh.getBoundingClientRect();
+          if (r.height > 20) extGoldEl.style.top = Math.round(r.bottom + 4) + 'px';
+        }
+      } else {
+        extGoldEl.classList.remove('mob-gold-docked');
+        extGoldEl.style.top = '';
+      }
+    }
+
+    // Update clean mobile overworld banner prompt (replaces PC WASD text!)
+    const owMain = document.querySelector('#overworld-banner .ow-main');
+    if (owMain && !inZone && !owMain.dataset.mobTextSet) {
+      owMain.dataset.pcText = owMain.textContent;
+      owMain.textContent = '✦ CHẠM VÀO ĐẢO ĐỂ KHÁM PHÁ ✦';
+      owMain.dataset.mobTextSet = '1';
     }
   }
 
@@ -171,7 +219,7 @@
     topMenuEl.id = 'mob-top-menu';
     topMenuEl.innerHTML = `
       <button type="button" class="mob-top-btn" id="mob-t-bag" title="Túi đồ"><img class="rpg-ui-ico" src="assets/ui/ui_bag.png?v=34" alt="Bag" /><span class="mob-badge" id="mob-bag-badge">0</span></button>
-      <button type="button" class="mob-top-btn" id="mob-t-quest" title="Nhiệm vụ"><img class="rpg-ui-ico" src="assets/ui/ui_quest.png?v=34" alt="Quests" /></button>
+      <button type="button" class="mob-top-btn" id="mob-t-quest" title="Nhiệm vụ"><img class="rpg-ui-ico" src="assets/ui/ui_quest.png?v=34" alt="Quests" /><span class="mob-quest-dot" id="mob-quest-dot">!</span></button>
       <button type="button" class="mob-top-btn" id="mob-t-map" title="Bản đồ lớn"><img class="rpg-ui-ico" src="assets/ui/ui_map.png?v=34" alt="Map" /></button>
       <button type="button" class="mob-top-btn" id="mob-t-menu" title="Menu đầy đủ"><img class="rpg-ui-ico" src="assets/ui/ui_menu.png?v=34" alt="Menu" /></button>
     `;
@@ -183,6 +231,16 @@
     topMenuEl.querySelector('#mob-t-quest').onclick = () => { setDrawerOpen(false); api()?.toggleQuests(); };
     topMenuEl.querySelector('#mob-t-map').onclick = () => { setDrawerOpen(false); api()?.toggleMap(); };
     topMenuEl.querySelector('#mob-t-menu').onclick = () => setDrawerOpen(!drawerOpen);
+
+    // 2b) Ultra-Sleek Mini Clock & Weather Pill cleanly centered below the 78x78 Minimap!
+    clockPillEl = document.createElement('button');
+    clockPillEl.id = 'mob-clock-pill';
+    clockPillEl.type = 'button';
+    clockPillEl.title = 'Thời gian & Cài đặt';
+    clockPillEl.textContent = '☀ 12:00 • N1';
+    clockPillEl.onclick = (e) => { e.stopPropagation(); setDrawerOpen(false); api()?.toggleSettings(); };
+    clockPillEl.addEventListener('touchstart', (e) => e.stopPropagation(), { passive: true });
+    document.body.appendChild(clockPillEl);
 
     // 3) Expandable All-Features Drawer (every PC hotkey & tool!)
     drawerEl = document.createElement('div');
@@ -553,7 +611,7 @@
     if (!isMobile || !ctrlEl) return;
     if (now - lastSyncMs < 130) return;
     lastSyncMs = now;
-    if (!clockTagged) tagExternalClockWidget();
+    syncExternalWidgets();
 
     const a = api();
     if (!a) return;
@@ -608,6 +666,31 @@
       const le = document.getElementById('mob-f-lbl');
       if (ie) ie.innerHTML = ctxInfo.hasInteract ? `<span style="font-size:18px;line-height:1;">${ctxInfo.icon || '✦'}</span>` : '<img class="rpg-ui-ico" src="assets/ui/ui_interact.png?v=34" alt="F" />';
       if (le) le.textContent = ctxInfo.label || 'F';
+    }
+
+    // 3b) Sync Sleek Mini Clock Pill (☀ 11:06 • N2) directly from ATMOSPHERE
+    if (clockPillEl && window.ATMOSPHERE && window.ATMOSPHERE.worldTime) {
+      const wt = window.ATMOSPHERE.worldTime;
+      const tStr = window.ATMOSPHERE.getTimeString ? window.ATMOSPHERE.getTimeString() : '12:00';
+      const hr = wt.hour != null ? wt.hour : Math.floor((wt.minutes || 720) / 60);
+      const isNight = (hr >= 19 || hr < 5);
+      const wId = (window.ATMOSPHERE.weather && window.ATMOSPHERE.weather.current) || 'clear';
+      const wIco = (wId === 'rain' || wId === 'cyber_rain') ? '🌧' : (wId === 'snow' ? '❄' : (wId === 'mist' || wId === 'neon_fog' ? '🌫' : (isNight ? '🌙' : '☀')));
+      const cTxt = `${wIco} ${tStr} · N${wt.day || 1}`;
+      if (clockPillEl.textContent !== cTxt) clockPillEl.textContent = cTxt;
+    }
+
+    // 3c) Sync Quest Ready-To-Claim Red/Gold Badge on Top-Right Quest Scroll Button!
+    const zoneForQ = a.getZone();
+    if (zoneForQ && window.QUEST_SYSTEM && window.QUEST_SYSTEM.evaluateQuests) {
+      const allQ = window.QUEST_SYSTEM.evaluateQuests(zoneForQ);
+      let readyCnt = 0;
+      for (let i = 0; i < allQ.length; i++) if (allQ[i].readyToClaim) readyCnt++;
+      const dot = document.getElementById('mob-quest-dot');
+      if (dot) {
+        dot.classList.toggle('show', readyCnt > 0);
+        if (readyCnt > 0) dot.textContent = readyCnt > 9 ? '9+' : String(readyCnt);
+      }
     }
 
     // 4) Sync Biome [Q] Skill icon & cooldown
